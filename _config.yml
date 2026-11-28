@@ -1,0 +1,2 @@
+# GitHub Pages skips dot folders unless listed: Ora app autofill links.
+include: [".well-known"]
