@@ -1,0 +1,16 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.oracoach.app",
+      "sha256_cert_fingerprints": [
+        "D3:DF:43:FB:7D:71:44:4A:80:47:F9:2E:F9:1B:2E:1C:E0:D6:2F:12:32:15:62:CA:AD:9D:6F:C0:1F:8F:CF:4F",
+        "7E:D8:74:1B:F9:1F:D4:29:0D:4D:25:1D:7C:BF:E5:F7:4C:46:DC:5A:97:DF:E9:EE:F0:E1:DB:DF:86:CF:0F:6D",
+        "12:47:DC:3A:30:C8:C6:53:F7:55:8F:7C:D7:32:4E:E5:C4:4A:70:D5:C8:90:62:C1:AF:71:2C:C5:4B:5D:27:AE"
+      ]
+    }
+  }
+]
