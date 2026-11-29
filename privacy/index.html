@@ -19,7 +19,7 @@
 <div class="kicker">Privacy policy</div>
 <h1>Your training, <span class="grad">your data.</span></h1>
 <p class="lead">What Ora collects, why, who else handles it, and how to delete it.</p>
-<p class="meta">Effective November 23, 2026</p>
+<p class="meta">Effective November 29, 2026</p>
 
 <div class="card tldr"><strong>The short version</strong>
 <ul>
@@ -56,6 +56,7 @@
 <li><strong>Voice commands:</strong> the text of what you said, not the audio</li>
 <li><strong>Workout log import:</strong> lines from your log that Ora's own rules couldn't read</li>
 </ul>
+<p><strong>Talk to Orbi</strong> (voice calls with Orbi, part of Ora Pro) uses the microphone only while a call is open. Your voice streams from your phone to <a href="https://deepgram.com/">Deepgram</a>, which turns it into text; that text goes to Anthropic like a typed message. The text of Orbi's reply goes to <a href="https://elevenlabs.io/">ElevenLabs</a>, which turns it into Orbi's voice. Deepgram keeps the audio only as long as it takes to turn it into text and doesn't use it to train its models. Ora's servers never receive or store your voice. The call's transcript is kept on your phone with your Orbi chats.</p>
 <p>Ora's servers keep only usage counts, not your messages, what you import or the AI's replies (unless you turn on Cloud Backup, which backs up your Orbi chats), and your data is not used to train AI models. To improve Orbi, Ora also counts, without your messages or who you are, which topics people ask Orbi about and how often he couldn't help or had to be asked again (judged by the same AI model when you send a message), the thumbs up or down people give his answers, whether people apply the changes he suggests, and how many days with an Orbi chat are followed by a workout. Anthropic keeps what it receives through its API under its own <a href="https://www.anthropic.com/legal/commercial-terms">commercial terms</a> and privacy policy. To answer research questions, Orbi can search a short list of trusted research and training sites. Those web lookups go through Anthropic's search tool. Orbi gives training guidance, not medical advice.</p>
 
 <h2 id="social">Friends and groups</h2>
@@ -76,6 +77,7 @@
 <li><strong>Location:</strong> Ora uses your location only if you turn on "Remember where this gym is" for a gym, and asks for permission only then. It saves that gym's position on your phone. When a workout starts, it checks whether you're at one of those gyms so it can suggest it. Ora reads your location only while you're using the app, never in the background. Your location stays on your phone: it isn't sent to Ora's servers, cloud backup or Orbi, and friends never see it. A file you export with Import &amp; Export includes your saved gyms' positions. Turning the switch off deletes that gym's saved position.</li>
 <li><strong>Notifications:</strong> push notifications go through Firebase Cloud Messaging, which stores a device token for your account.</li>
 <li><strong>Voice logging:</strong> on Android, speech is recognized on your phone. On iPhone, Ora uses Apple's speech recognition, which may send audio to Apple.</li>
+<li><strong>Microphone:</strong> Ora uses the microphone only for voice logging, Talk to Orbi calls and the sound when you film a set to send your coach, and listens only while you're doing one of those. Talk to Orbi calls are described under <a href="#orbi">Orbi</a>.</li>
 </ul>
 
 <h2 id="coach">Sharing with a coach</h2>
@@ -96,13 +98,15 @@
 <ul>
 <li><strong>Google Firebase:</strong> accounts, the cloud database and backup, Ora's servers, push notifications and this website's visit counts</li>
 <li><strong>Anthropic:</strong> the AI model behind Orbi, program import, voice commands and workout log import</li>
+<li><strong>Deepgram:</strong> turns your voice into text during Talk to Orbi calls. It keeps the audio only as long as that takes and doesn't train on it</li>
+<li><strong>ElevenLabs:</strong> turns the text of Orbi's replies into speech during Talk to Orbi calls. It receives Orbi's reply text, never your voice</li>
 <li><strong>RevenueCat:</strong> manages Ora Pro subscriptions. It receives your Ora account ID and purchase history, never your card details</li>
 <li><strong>Apple and Google:</strong> sign-in, and Apple's speech recognition on iPhone</li>
 <li><strong>Resend:</strong> sends the waitlist and Ora Updates emails, and receives the email address and goal you gave when you joined the waitlist</li>
 <li><strong>GitHub Pages:</strong> hosts this website and keeps standard server logs (IP addresses)</li>
 <li><strong>Google Fonts and jsDelivr:</strong> deliver this website's fonts and code libraries, and receive your IP address and browser details when you load a page</li>
 </ul>
-<p>Ora has no ads, no third-party analytics or crash-reporting tools, and never sells your data. Ora Pro will be bought through the App Store or Google Play, so we never see your card details.</p>
+<p>Ora has no ads, no third-party analytics or crash-reporting tools, and never sells your data. Ora Pro is bought through the App Store or Google Play, so we never see your card details.</p>
 
 <h2 id="delete">Export and delete</h2>
 <p><strong>Export:</strong> Settings, Import &amp; Export saves your Ora data as a file on your phone.</p>
