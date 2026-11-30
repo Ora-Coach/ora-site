@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Friend invite | Ora</title>
+<meta name="description" content="A friend invited you to train with them on Ora.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="canonical" href="https://oracoach.app/invite/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Ora">
+<meta property="og:title" content="A friend invited you to Ora"><meta property="og:description" content="A friend invited you to train with them on Ora.">
+<meta property="og:image" content="https://oracoach.app/assets/gen/og-home.png">
+<meta name="theme-color" content="#05080F">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/ora-icon-32.png?v=2"><link rel="icon" type="image/png" sizes="192x192" href="/assets/ora-icon-192.png?v=2"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Roboto:wght@400;500;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/home/page.css?v=2026-11-15">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Ora Friend Invite", "url": "https://oracoach.app/invite/"}</script>
+<style>
+[hidden]{display:none!important}
+.invite{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+.invite code{display:block;margin-top:6px;font:700 30px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:3px;color:#fff;word-break:break-all}
+.invite .btns{display:flex;gap:10px;flex-wrap:wrap}
+ol.steps{padding-left:22px;line-height:1.8}
+.stores{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 4px}
+</style>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<nav><a href="/"><img src="/assets/home/ora_logo.webp" alt="Ora home"></a><a class="l" href="/privacy/">Privacy</a><a class="l" href="/support/">Support</a><a class="cta" href="/#join">Get early access</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
+<main id="main" tabindex="-1">
+<div class="head"><img src="/assets/home/chibi_thumbsup.webp" alt="" width="120" height="120"><div>
+<div class="kicker">Friend invite</div>
+<h1>A friend invited you <span class="grad">to Ora.</span></h1>
+<p class="lead">Ora is a lifting app with an AI coach, Orbi, that tells you what to do next. Your friends see when you train, so it's easier to keep showing up.</p></div></div>
+
+<div class="card invite" id="invite"><div><b>Your friend's code</b><code id="code">&nbsp;</code></div>
+<div class="btns"><button class="cta ghost" id="copy" type="button">Copy code</button></div></div>
+<p id="bad" hidden>This invite link is missing its code. Ask your friend to send it again, or to read you the code (it starts with ORA-).</p>
+
+<h2>Get Ora</h2>
+<div class="stores"><a class="cta" id="ios" href="https://apps.apple.com/app/id6777463062">Download on the App Store</a><a class="cta ghost" id="android" href="https://play.google.com/store/apps/details?id=com.oracoach.app">Get it on Google Play</a></div>
+
+<h2>Add your friend in three steps</h2>
+<ol class="steps"><li>Download Ora and create your account.</li><li>Open Social, then Add Friends.</li><li>Enter the code above.</li></ol>
+<p>You'll be friends right away, and you both get +200 XP once you finish 3 workouts. Enter the code within your first week on Ora, since codes only work on new accounts.</p>
+</main>
+<footer><span>© 2026 Orbi Labs LLC · oracoach.app</span><div><a href="/">Home</a><a href="/wiki/">Wiki</a><a href="/privacy/">Privacy</a><a href="/health-data/">Consumer Health Data Privacy Policy</a><a href="/accessibility/">Accessibility</a><a href="/team/">Team</a><a href="/tools/">Lifting Tools</a><a href="/exercises/">Exercise Guides</a><a href="/support/">Support</a></div></footer>
+<script>
+(() => {
+  // The code stays on this page: stats.js sends only the path.
+  const ua = navigator.userAgent || '';
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  if (ios) document.getElementById('android').hidden = true;
+  if (android) {
+    document.getElementById('ios').hidden = true;
+    document.getElementById('android').classList.remove('ghost');
+  }
+  const code = (new URLSearchParams(location.search).get('code') || '').replace(/\s+/g, '').toUpperCase();
+  if (!/^ORA-[A-HJKMNP-Z2-9]{6}$/.test(code)) {
+    document.getElementById('invite').hidden = true;
+    document.getElementById('bad').hidden = false;
+    return;
+  }
+  document.getElementById('code').textContent = code;
+  const copy = document.getElementById('copy');
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(code); copy.textContent = 'Copied'; }
+    catch (_) { copy.textContent = 'Select the code to copy'; }
+  });
+})();
+</script>
+<script src="/assets/stats.js" defer></script></body></html>
