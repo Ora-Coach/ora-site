@@ -61,7 +61,7 @@ function render() {
   } else { $('bar').innerHTML = ''; $('barNote').textContent = 'Lighter than an empty bar.'; }
   const lefts = [[0, 'All-out'], [1, '1 left'], [2, '2 left'], [3, '3 left']];
   let h = '<tr><th>Reps</th>' + lefts.map(([l, t]) => `<th>${t}<small>RPE ${10 - l}</small></th>`).join('') + '</tr>';
-  for (let n = 1; n <= 12; n++) h += `<tr><td>${n} rep${n > 1 ? 's' : ''}</td>` + lefts.map(([l]) => `<td class="${n === reps && l === rir ? 'hi' : ''}">${fmt(round(target(m, n, l)))}</td>`).join('') + '</tr>';
+  for (let n = 1; n <= 12; n++) h += `<tr><td>${n} rep${n > 1 ? 's' : ''}</td>` + lefts.map(([l]) => `<td data-k="${n}-${l}" class="${n === reps && l === rir ? 'hi' : ''}">${fmt(round(target(m, n, l)))}</td>`).join('') + '</tr>';
   planM = m; plan();
   $('gridRpe').innerHTML = h;
   h = '<tr><th>Reps</th><th>Weight</th><th>% of 1RM</th></tr>';
@@ -86,7 +86,25 @@ function render() {
   document.querySelectorAll('#lifts a').forEach(a => a.href = PAGES[a.dataset.k] + qs);
 }
 ['w', 'r', 'bw'].forEach(id => $(id).addEventListener('input', render));
-function plan() { const n = Math.min(12, Math.max(1, Math.round(+$('pr').value || 1))); $('pAns').textContent = planM ? fmt(round(target(planM, n, planL))) + ' ' + unit : '-'; }
+function plan() {
+  const n = Math.min(12, Math.max(1, Math.round(+$('pr').value || 1)));
+  // The planned set is outlined in the chart below.
+  document.querySelectorAll('#gridRpe td.pl').forEach(td => td.classList.remove('pl'));
+  const cell = document.querySelector(`#gridRpe td[data-k="${n}-${planL}"]`); if (cell) cell.classList.add('pl');
+  if (!planM) { $('pAns').textContent = '-'; return; }
+  const t = round(target(planM, n, planL));
+  $('pAns').textContent = fmt(t) + ' ' + unit;
+  // Details for wide screens: share of max, effort, and the plates to load.
+  $('psPct').textContent = Math.round(t / planM * 100) + '%';
+  $('psRpe').textContent = 'RPE ' + (10 - planL);
+  $('psLeft').textContent = planL ? `${planL} rep${planL > 1 ? 's' : ''} left` : 'all-out';
+  $('psMax').textContent = fmt(shown(planM)) + ' ' + unit;
+  const bar = unit === 'lb' ? 45 : 20, pl = OraBar.load(t, unit, bar);
+  if (pl) {
+    $('psBar').innerHTML = OraBar.draw(pl.out);
+    $('psNote').textContent = `${n} × ${fmt(t)} ${unit}: a ${pl.bar} ${unit} bar plus ${pl.out.length ? pl.out.map(x => x[0]).join(' + ') + ' ' + unit + ' on each side' : 'no plates'}.`;
+  } else { $('psBar').innerHTML = ''; $('psNote').textContent = 'Lighter than an empty bar.'; }
+}
 $('pr').oninput = plan;
 $('pr-').onclick = () => { $('pr').value = Math.max(1, (+$('pr').value || 1) - 1); plan(); };
 $('pr+').onclick = () => { $('pr').value = Math.min(12, (+$('pr').value || 1) + 1); plan(); };

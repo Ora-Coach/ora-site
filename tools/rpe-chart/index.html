@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Roboto:wght@400;500;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/home/page.css?v=2026-11-15">
-<link rel="stylesheet" href="/assets/tools/tools.css?v=2026-11-22">
+<link rel="stylesheet" href="/assets/tools/tools.css?v=2026-11-30c">
 <script type="application/ld+json">[
 {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Ora","item":"https://oracoach.app/"},{"@type":"ListItem","position":2,"name":"Lifting Tools","item":"https://oracoach.app/tools/"},{"@type":"ListItem","position":3,"name":"RPE Chart","item":"https://oracoach.app/tools/rpe-chart/"}]},
 {"@context":"https://schema.org","@type":"WebApplication","name":"Ora RPE Chart","url":"https://oracoach.app/tools/rpe-chart/","applicationCategory":"HealthApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Orbi Labs LLC"}},
@@ -22,13 +22,14 @@
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
 <nav><a href="/"><img src="/assets/home/ora_logo.webp" alt="Ora home"></a><a class="l" href="/privacy/">Privacy</a><a class="l" href="/support/">Support</a><a class="cta" href="/#join">Get early access</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
-<main id="main" tabindex="-1">
+<main id="main" class="tw" tabindex="-1">
 <div class="head"><img src="/assets/home/chibi_thinking.webp" alt="" width="120" height="120"><div>
 <div class="kicker">FREE TOOL</div>
 <h1>RPE <span class="grad">Chart</span></h1>
 <p class="lead">The percent of your max for every rep count and RPE. Add your max to turn it into weights, then tap any cell to see the set.</p></div></div>
 
-<section class="calc" aria-label="RPE chart">
+<section class="calc c-rpe" aria-label="RPE chart">
+ <div class="cl">
  <div class="inputs two">
   <div class="box"><div class="bl"><span>Your 1RM</span><div class="seg"><button type="button" id="lb" class="on">lb</button><button type="button" id="kg">kg</button></div></div>
    <div class="stepper big"><button type="button" class="st" data-d="-1" aria-label="Less weight">−</button><input id="m" type="number" inputmode="decimal" placeholder="e.g. 315" min="0" step="any" aria-label="Your one rep max"><span class="u" id="mu">lb</span><button type="button" class="st" data-d="1" aria-label="More weight">+</button></div>
@@ -38,10 +39,14 @@
    <div class="opts"><span>Half steps</span><div class="seg" id="half"><button type="button" data-v="0">Off</button><button type="button" data-v="1" class="on">On</button></div></div></div>
  </div>
  <div class="res"><img src="/assets/home/chibi_coach.webp" alt=""><div><small id="selLabel">THIS SET</small><b id="selOut">-</b><span class="sub" id="selNote"></span><div class="chips" id="selChips"></div></div><button class="share" id="share" type="button">Copy link</button></div>
+ </div>
+ <div class="cr">
  <div class="tbl rpe"><table id="grid" aria-label="Percent of one rep max by reps and RPE"></table></div>
  <p class="hint">Rows are reps in the set, columns are how hard it was. Tap a cell to see that set above.</p>
+ </div>
 </section>
 
+<div class="duo"><div>
 <h2>The RPE scale</h2>
 <p>RPE (rating of perceived exertion) rates a set by how many more good reps you could have done. This is the reps-in-reserve version used in strength training.</p>
 <div class="tbl"><table class="scale">
@@ -57,6 +62,7 @@
 <tr><td>1-4</td><td>Lots</td><td>Very light to light effort.</td></tr>
 </table></div>
 
+</div><div>
 <h2>How to use RPE in training</h2>
 <ul>
 <li><strong>Pick a target, not just a weight.</strong> "5 reps at RPE 8" means a set of 5 that leaves about 2 in the tank. The chart gives the starting weight.</li>
@@ -65,13 +71,16 @@
 <li><strong>Expect to get better at it.</strong> Most people are unsure at first. Ratings near failure (8-10) tend to be the most accurate.</li>
 </ul>
 
+</div></div>
 <div class="cta-card"><img src="/assets/home/chibi_thumbsup.webp" alt=""><div><b>Ora asks how each set felt</b><p>Rate a set in one tap and Ora sets your next weight from it, so a heavy day and a great day each get the right load. Tap Why on any set to see where the number came from.</p><a class="cta" href="/#join">Get early access</a></div></div>
 
+<div class="duo"><div>
 <h2>How the chart is built</h2>
 <p>Each cell uses the Epley formula with reps in reserve, the same math as our <a href="/tools/1rm-calculator/">1RM calculator</a> and the Ora app:</p>
 <p class="formula">% of 1RM = 100 ÷ (1 + (reps + RIR) ÷ 30)</p>
 <p>RIR is 10 − RPE. A single at RPE 10 is 100%, your max as lifted. Other published RPE charts can differ by a percent or two, since each comes from a different formula or data set. Use the chart for your first set, then adjust.</p>
 
+</div><div>
 <h2>Questions</h2>
 <details><summary>What does RPE 8 mean?</summary><p>RPE 8 means you finished the set with about 2 more good reps in you. On this chart, 5 reps at RPE 8 is about 81% of your one rep max.</p></details>
 <details><summary>What is the difference between RPE and RIR?</summary><p>They describe the same thing from two sides. RIR (reps in reserve) counts the reps you had left, and RPE rates the effort out of 10. For hard sets, RPE = 10 − RIR, so 2 reps in reserve is RPE 8.</p></details>
@@ -80,6 +89,7 @@
 <details><summary>How do I get better at rating RPE?</summary><p>Write down the RPE right after each set and compare it with what happens on later sets. People tend to judge reps left more accurately the closer they are to failure, so ratings of 8-10 are usually more reliable than ratings of 6.</p></details>
 <details><summary>Why do RPE charts give different percentages?</summary><p>Each chart comes from a different formula or data set, so they can differ by a percent or two. Treat any chart as a starting weight and adjust from how the first set feels.</p></details>
 
+</div></div>
 <h2>More free tools</h2>
 <div class="more"><a href="/tools/1rm-calculator/">1RM Calculator<span>Your max from any set, with RPE</span></a><a href="/tools/plate-calculator/">Plate Calculator<span>What to put on each side of the bar</span></a><a href="/tools/1rm-calculator/squat/">Squat 1RM<span>Plus bench, deadlift and press</span></a><a href="/tools/">All Lifting Tools<span>Volume, DOTS and more</span></a></div>
 

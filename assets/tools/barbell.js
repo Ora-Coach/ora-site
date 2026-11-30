@@ -67,26 +67,30 @@
   }
 
   // SVG of a barbell loaded with `list` (plates on one side, collar outward).
+  // Gradient ids get a per-drawing prefix: a page can show more than one bar, and
+  // a repeated id would paint one bar's plates with another bar's colours.
+  let drawn = 0;
   function draw(list) {
+    const uid = 'ob' + (++drawn);
     const W = 680, k = 0.42; // px per mm
     const big = Math.max(160, ...list.map(x => x[2])), H = Math.round(big * k + 34), cy = H - 14 - big * k / 2; // the bar rests on its biggest plates
     const sleeveL = 168, collarW = 14, shaftL = W - 2 * (sleeveL + collarW + 12);
     const thick = list.map(p => Math.max(9, p[3] * k * 1.25)), fit = Math.min(1, (sleeveL - 14) / (thick.reduce((a, b) => a + b + 1, 0) || 1));
     const xS = 12 + sleeveL + collarW, xE = xS + shaftL;
     let defs = '', g = '';
-    defs += '<linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2f7"/><stop offset=".45" stop-color="#a9b3c2"/><stop offset="1" stop-color="#5d6676"/></linearGradient>';
-    defs += '<pattern id="knurl" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="url(#steel)"/><path d="M0 0V5" stroke="#00000022" stroke-width="1"/></pattern>';
-    g += `<rect x="${xS}" y="${cy - 6}" width="${shaftL}" height="12" rx="3" fill="url(#steel)"/>`;
-    g += `<rect x="${xS + 40}" y="${cy - 6}" width="${shaftL / 2 - 70}" height="12" fill="url(#knurl)"/><rect x="${xS + shaftL / 2 + 30}" y="${cy - 6}" width="${shaftL / 2 - 70}" height="12" fill="url(#knurl)"/>`;
+    defs += `<linearGradient id="${uid}steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2f7"/><stop offset=".45" stop-color="#a9b3c2"/><stop offset="1" stop-color="#5d6676"/></linearGradient>`;
+    defs += `<pattern id="${uid}knurl" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="url(#${uid}steel)"/><path d="M0 0V5" stroke="#00000022" stroke-width="1"/></pattern>`;
+    g += `<rect x="${xS}" y="${cy - 6}" width="${shaftL}" height="12" rx="3" fill="url(#${uid}steel)"/>`;
+    g += `<rect x="${xS + 40}" y="${cy - 6}" width="${shaftL / 2 - 70}" height="12" fill="url(#${uid}knurl)"/><rect x="${xS + shaftL / 2 + 30}" y="${cy - 6}" width="${shaftL / 2 - 70}" height="12" fill="url(#${uid}knurl)"/>`;
     for (const s of [-1, 1]) {
       const inner = s < 0 ? xS : xE;
       const cx = s < 0 ? inner - collarW : inner;
-      g += `<rect x="${cx}" y="${cy - 17}" width="${collarW}" height="34" rx="3" fill="url(#steel)" stroke="#00000040"/>`;
+      g += `<rect x="${cx}" y="${cy - 17}" width="${collarW}" height="34" rx="3" fill="url(#${uid}steel)" stroke="#00000040"/>`;
       const sx = s < 0 ? cx - sleeveL : cx + collarW;
-      g += `<rect x="${sx}" y="${cy - 11}" width="${sleeveL}" height="22" rx="4" fill="url(#steel)" stroke="#00000030"/>`;
+      g += `<rect x="${sx}" y="${cy - 11}" width="${sleeveL}" height="22" rx="4" fill="url(#${uid}steel)" stroke="#00000030"/>`;
       let pos = s < 0 ? cx : cx + collarW;
       list.forEach(([wt, col, dia], i) => {
-        const h = dia * k, t = thick[i] * fit, x = s < 0 ? pos - t : pos, y = cy - h / 2, id = `p${s}${i}`;
+        const h = dia * k, t = thick[i] * fit, x = s < 0 ? pos - t : pos, y = cy - h / 2, id = `${uid}p${s}${i}`;
         defs += `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${shade(col, -45)}"/><stop offset=".35" stop-color="${shade(col, 25)}"/><stop offset=".7" stop-color="${col}"/><stop offset="1" stop-color="${shade(col, -55)}"/></linearGradient>`;
         g += `<rect x="${x}" y="${y}" width="${t}" height="${h}" rx="${Math.min(5, t / 2)}" fill="url(#${id})" stroke="${shade(col, -70)}" stroke-width="1"/>`;
         g += `<rect x="${x + 1.5}" y="${y + 3}" width="${t - 3}" height="5" rx="2" fill="#ffffff2a"/>`;
