@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Roboto:wght@400;500;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/home/page.css?v=2026-11-15">
-<link rel="stylesheet" href="/assets/tools/tools.css?v=2026-11-22">
+<link rel="stylesheet" href="/assets/tools/tools.css?v=2026-11-30">
 <script type="application/ld+json">[
 {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Ora","item":"https://oracoach.app/"},{"@type":"ListItem","position":2,"name":"Lifting Tools","item":"https://oracoach.app/tools/"},{"@type":"ListItem","position":3,"name":"Training Volume Calculator","item":"https://oracoach.app/tools/volume-calculator/"}]},
 {"@context":"https://schema.org","@type":"WebApplication","name":"Ora Training Volume Calculator","url":"https://oracoach.app/tools/volume-calculator/","applicationCategory":"HealthApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Orbi Labs LLC"}},
@@ -27,7 +27,7 @@
 ]}]</script>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
-<nav><a href="/"><img src="/assets/home/ora_logo.webp" alt="Ora home"></a><a class="l" href="/privacy/">Privacy</a><a class="l" href="/support/">Support</a><a class="cta" href="/#join">Get early access</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
+<nav><a href="/"><img src="/assets/home/ora_logo.webp" alt="Ora home"></a><a class="l" href="/privacy/">Privacy</a><a class="l" href="/support/">Support</a><a class="cta" href="/#join">Get Ora</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
 <main id="main" tabindex="-1">
 <div class="head"><img src="/assets/home/chibi_thinking.webp" alt="" width="120" height="120"><div>
 <div class="kicker">FREE TOOL</div>
@@ -59,7 +59,7 @@
 <li><strong>Above 20</strong> can work for some muscles and some people, but it's easy to dig a recovery hole. Watch whether your lifts still go up.</li>
 </ul>
 
-<div class="cta-card"><img src="/assets/home/chibi_thumbsup.webp" alt=""><div><b>Ora shows this in your plan</b><p>Ora's training blocks show the sets each muscle gets every week, so you can see where a plan is light before it costs you progress. Tap Why on any set to see where the number came from.</p><a class="cta" href="/#join">Get early access</a></div></div>
+<div class="cta-card"><img src="/assets/home/chibi_thumbsup.webp" alt=""><div><b>Ora shows this in your plan</b><p>Ora's training blocks show the sets each muscle gets every week, so you can see where a plan is light before it costs you progress. Tap Why on any set to see where the number came from.</p><div class="stores"><a class="cta" data-store="ios" href="https://apps.apple.com/app/id6777463062">Download on the App Store</a><a class="cta ghost" data-store="android" href="https://play.google.com/store/apps/details?id=com.oracoach.app">Get it on Google Play</a></div></div></div>
 
 <h2>Questions</h2>
 <details><summary>How many sets per muscle per week should I do?</summary><p>Most research on muscle growth finds that about 10 or more hard sets per muscle per week tends to beat fewer, and many lifters grow well in the 10-20 range. Beginners can grow on less. More than 20 can work, but only if you recover from it.</p></details>
@@ -172,6 +172,20 @@ const q = new URLSearchParams(location.search).get('w');
 if (q) rows = q.split('-').map(p => p.split('.')).filter(([k, s]) => EX[k] && +s >= 0).map(([k, s]) => [k, Math.min(40, Math.round(+s))]).slice(0, 40);
 else rows = PRESETS['Upper/lower 4×'].map(r => r.slice());
 render();
+})();
+</script>
+<script>
+// Store buttons: the App Store on iPhone and iPad, Google Play on Android,
+// both elsewhere (the same check as /invite/).
+(() => {
+  const ua = navigator.userAgent || '';
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  document.querySelectorAll('[data-store="android"]').forEach((a) => {
+    if (ios) a.style.display = 'none';
+    else if (android) a.classList.remove('ghost');
+  });
+  if (android) document.querySelectorAll('[data-store="ios"]').forEach((a) => { a.style.display = 'none'; });
 })();
 </script>
 <script src="/assets/stats.js" defer></script></body></html>

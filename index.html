@@ -1,21 +1,21 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ora: AI Lifting Coach and Gym Workout Tracker</title>
-<meta name="description" content="Ora is an AI lifting coach and gym workout tracker: Orbi plans training from sports science, and XP, ranks and friends keep you going. Free beta on iPhone.">
+<meta name="description" content="Ora is an AI lifting coach and gym workout tracker: Orbi plans training from sports science, and XP, ranks and friends keep you going. Free on iPhone and Android.">
 <meta name="author" content="Ora">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://oracoach.app/">
 <meta property="og:locale" content="en_US">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Ora | Coached like a pro. Hooked like a game.">
-<meta property="og:description" content="Ora pairs Orbi, an AI training coach built on sports-science research, with a lifting app that makes progress addictive: two-tap logging, XP, ranks, badges and friends. Free in private beta on iPhone.">
+<meta property="og:description" content="Ora pairs Orbi, an AI training coach built on sports-science research, with a lifting app that makes progress addictive: two-tap logging, XP, ranks, badges and friends. Free on iPhone and Android.">
 <meta property="og:url" content="https://oracoach.app/">
 <meta property="og:site_name" content="Ora">
 <meta property="og:image" content="https://oracoach.app/assets/gen/og-home.png">
 <meta property="og:image:alt" content="Ora: Coached like a pro. Hooked like a game. With Orbi, the 3D kettlebell coach.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Ora | Coached like a pro. Hooked like a game.">
-<meta name="twitter:description" content="Ora pairs Orbi, an AI training coach built on sports-science research, with a lifting app that makes progress addictive: two-tap logging, XP, ranks, badges and friends. Free in private beta on iPhone.">
+<meta name="twitter:description" content="Ora pairs Orbi, an AI training coach built on sports-science research, with a lifting app that makes progress addictive: two-tap logging, XP, ranks, badges and friends. Free on iPhone and Android.">
 <meta name="twitter:image" content="https://oracoach.app/assets/gen/og-home.png">
 <meta name="theme-color" content="#05080F">
 <!-- MEASUREMENT: visits are counted by /assets/stats.js (Ora's own, no
@@ -32,7 +32,7 @@
    "@id": "https://oracoach.app/#website",
    "url": "https://oracoach.app/",
    "name": "Ora",
-   "description": "Ora pairs Orbi, an AI training coach built on sports-science research, with a lifting app that makes progress addictive: two-tap logging, XP, ranks, badges and friends. Free in private beta on iPhone.",
+   "description": "Ora pairs Orbi, an AI training coach built on sports-science research, with a lifting app that makes progress addictive: two-tap logging, XP, ranks, badges and friends. Free on iPhone and Android.",
    "inLanguage": "en-US"
   },
   {
@@ -61,18 +61,26 @@
    "@id": "https://oracoach.app/#software",
    "name": "Ora",
    "applicationCategory": "HealthApplication",
-   "operatingSystem": "iOS",
+   "operatingSystem": "iOS, Android",
+   "downloadUrl": [
+    "https://apps.apple.com/app/id6777463062",
+    "https://play.google.com/store/apps/details?id=com.oracoach.app"
+   ],
+   "installUrl": [
+    "https://apps.apple.com/app/id6777463062",
+    "https://play.google.com/store/apps/details?id=com.oracoach.app"
+   ],
    "publisher": {
     "@id": "https://oracoach.app/#org"
    },
-   "description": "Ora pairs Orbi, an AI training coach built on sports-science research, with a lifting app that makes progress addictive: two-tap logging, XP, ranks, badges and friends. Free in private beta on iPhone.",
+   "description": "Ora pairs Orbi, an AI training coach built on sports-science research, with a lifting app that makes progress addictive: two-tap logging, XP, ranks, badges and friends. Free on iPhone and Android.",
    "offers": [
     {
      "@type": "Offer",
      "name": "Ora",
      "price": "0",
      "priceCurrency": "USD",
-     "description": "Free during the private beta. Logging, progress, rewards and friends stay free."
+     "description": "Free to download on the App Store and Google Play. Logging, progress, rewards and friends stay free."
     },
     {
      "@type": "Offer",
@@ -514,13 +522,18 @@ main:focus{outline:none}
  .links.cols{margin-top:16px;gap:8px 56px}.links.cols div{gap:5px}
 }
 footer .wl{max-width:680px}footer .wl .wlrow{max-width:520px;margin-left:auto;margin-right:auto}
+/* launch: store buttons first, then the Ora Updates sign-up (2026-11-30) */
+footer .stores{justify-content:center;margin:0 0 16px}
+@media (min-width:861px){footer .stores{margin-bottom:10px}footer p.lead{margin-bottom:12px}}
+@media (max-width:520px){footer .stores .cta{width:100%;justify-content:center}}
 footer .form-status{font-weight:600;color:#9DB2D3}
 footer .consent{max-width:640px;margin:2px auto 0;line-height:1.55;text-wrap:balance}
 @media (min-width:861px) and (max-height:840px){
  footer{padding-top:84px;padding-bottom:10px}
- footer .slot{width:max(100px,15vh);margin-bottom:-8px}
+ footer .slot{width:max(86px,12.5vh);margin-bottom:-8px}
  footer h2{font-size:clamp(34px,3.6vw,48px);margin-bottom:4px}
- footer p.lead{font-size:16px;margin-bottom:12px}
+ footer p.lead{font-size:16px;margin-bottom:10px}
+ footer .stores{margin-bottom:8px}footer .stores .cta{padding:9px 18px}
  footer .goals{margin-top:8px}footer .form-status{margin-top:4px}
  .faq{margin-top:12px}.faq details{padding:7px 4px}
  .links.cols{margin-top:12px;gap:6px 56px;font-size:13px}.links.cols div{gap:3px}
@@ -539,7 +552,7 @@ footer .consent{max-width:640px;margin:2px auto 0;line-height:1.55;text-wrap:bal
 <a class="skip" href="#main">Skip to content</a>
 <script>(function(){function f(){var b=innerWidth<=860?1:Math.max(1,Math.min(innerWidth/1500,innerHeight/940,1.8));document.documentElement.style.setProperty('--big',b.toFixed(3))}f();addEventListener('resize',f)})()</script>
 <div class="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div><canvas id="dust" aria-hidden="true"></canvas><div class="grain" aria-hidden="true"></div>
-<nav><a href="/" class="home"><img src="/assets/home/ora_logo.webp" alt="Ora"></a><a class="l" href="#coach">Orbi</a><a class="l" href="#science">Science</a><a class="l" href="#rewards">Rewards</a><a class="l" href="#plan">Plans</a><a class="l" href="#pro">Pricing</a><a class="l" href="#free">Free Tools</a><a class="cta" href="#join">Get early access</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
+<nav><a href="/" class="home"><img src="/assets/home/ora_logo.webp" alt="Ora"></a><a class="l" href="#coach">Orbi</a><a class="l" href="#science">Science</a><a class="l" href="#rewards">Rewards</a><a class="l" href="#plan">Plans</a><a class="l" href="#pro">Pricing</a><a class="l" href="#free">Free Tools</a><a class="cta" href="#join">Get Ora</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
 <div id="orbi" role="img" aria-label="Orbi, Ora's coach. Drag to spin him, tap to make him hop."></div>
 
 <main id="main" tabindex="-1">
@@ -547,8 +560,8 @@ footer .consent{max-width:640px;margin:2px auto 0;line-height:1.55;text-wrap:bal
   <div class="kicker">AI training coach · workout app · game</div>
   <h1><span class="line"><span class="w">Coached</span> <span class="w">like</span> <span class="w">a</span> <span class="w grad">pro.</span></span><br><span class="line"><span class="w">Hooked</span> <span class="w">like</span> <span class="w">a</span> <span class="w grad">game.</span></span></h1>
   <p class="lead">Ora pairs <b>Orbi</b>, an AI training coach built on sports-science research, with a workout app that makes progress addictive. Log in two taps, train smarter every session, and level up every time you lift.</p>
-  <div class="btns"><a class="cta" href="#join">Get early access</a><a class="cta ghost" href="#coach">Meet Orbi</a></div>
-  <div class="micro">Free on iPhone during the beta · No credit card</div>
+  <div class="btns"><a class="cta" data-store="ios" href="https://apps.apple.com/app/id6777463062">Download on the App Store</a><a class="cta ghost" data-store="android" href="https://play.google.com/store/apps/details?id=com.oracoach.app">Get it on Google Play</a><a class="cta ghost" href="#coach">Meet Orbi</a></div>
+  <div class="micro">Free on iPhone and Android · No credit card</div>
   <div class="stats">
     <div class="stat"><img src="/assets/home/chibi_lifting.webp" alt=""><b data-count="1800" data-suffix="+">1,800+</b><span>exercises</span></div>
     <div class="stat"><img src="/assets/home/badge_founding_member.webp" alt=""><b data-count="47">47</b><span>badges to unlock</span></div>
@@ -685,9 +698,9 @@ footer .consent{max-width:640px;margin:2px auto 0;line-height:1.55;text-wrap:bal
       <div class="pp">$119.99<small>/yr or $14.99/mo</small></div>
       <ul><li><b>Everything in Free</b></li><li>Orbi, your AI training coach</li><li>Smart programs that adapt to how training goes</li><li>Weekly check-ins and in-session adjustments</li><li>Founding Member badge</li></ul>
       <div class="alt">14-day free trial on both. Your price is kept while your subscription stays active. Available Nov 30 – Dec 31, 2026, while the first 100 spots last.</div>
-      <a class="cta" href="#join">Get early access</a></div>
+      <div class="btns"><a class="cta" data-store="ios" href="https://apps.apple.com/app/id6777463062" aria-label="Download Ora on the App Store">App Store</a><a class="cta ghost" data-store="android" href="https://play.google.com/store/apps/details?id=com.oracoach.app" aria-label="Get Ora on Google Play">Google Play</a></div></div>
   </div>
-  <div class="fine">After the Founding offer: Ora Pro is $24.99/mo (no trial) or $149.99/yr with a 14-day free trial. Purchases open at launch, and beta testers get first access to Founding pricing. Subscriptions renew automatically until you cancel. A free trial becomes a paid subscription unless you cancel at least 24 hours before it ends.</div>
+  <div class="fine">After the Founding offer: Ora Pro is $24.99/mo (no trial) or $149.99/yr with a 14-day free trial. Ora Pro is bought in the app through the App Store or Google Play. Subscriptions renew automatically until you cancel. A free trial becomes a paid subscription unless you cancel at least 24 hours before it ends.</div>
 </div><div class="slot mid pro-slot" data-slot></div></section>
 
 <section id="free" data-hue="#0e2f66"><div class="copy ctr">
@@ -711,13 +724,14 @@ footer .consent{max-width:640px;margin:2px auto 0;line-height:1.55;text-wrap:bal
 
 
 <footer id="join" data-hue="#0b2a6b"><div class="slot" data-slot></div><h2>Your next PR <span class="grad">starts here.</span></h2>
-<p class="lead">Ora is in private beta on iPhone. Get early access, and Orbi will save you a Founding spot.</p>
+<p class="lead">Ora is out now on iPhone and Android. Download it free, and grab a Founding spot while the first 100 last.</p>
+<div class="btns stores"><a class="cta" data-store="ios" href="https://apps.apple.com/app/id6777463062">Download on the App Store</a><a class="cta ghost" data-store="android" href="https://play.google.com/store/apps/details?id=com.oracoach.app">Get it on Google Play</a></div>
 <form class="wl" id="waitlist-form" novalidate>
-  <div class="wlrow"><label class="sr" for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com"><button class="cta" id="waitlist-submit" type="submit">Get early access</button></div>
+  <div class="wlrow"><label class="sr" for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com"><button class="cta" id="waitlist-submit" type="submit">Subscribe</button></div>
   <fieldset class="goals"><legend class="sr">Training for</legend><span class="gl" aria-hidden="true">Training for</span><label><input type="radio" name="primary_goal" value="powerlifting"><span>Strength</span></label><label><input type="radio" name="primary_goal" value="bodybuilding"><span>Size</span></label><label><input type="radio" name="primary_goal" value="powerbuilding"><span>Both</span></label></fieldset>
   <div class="hp" aria-hidden="true"><label for="company">Company</label><input id="company" name="company" type="text" tabindex="-1" autocomplete="off"></div>
-  <div class="form-status" id="waitlist-status" role="status" aria-live="polite">Email only. No spam.</div>
-  <p class="consent">By joining, you agree to get emails about Ora's beta and launch, plus Ora Updates: a short email from Eric, Ora's founder, every two weeks. Unsubscribe anytime with the link in any email. <a href="/privacy/#waitlist">Privacy</a></p>
+  <div class="form-status" id="waitlist-status" role="status" aria-live="polite">Ora Updates: a short email every two weeks. No spam.</div>
+  <p class="consent">By subscribing, you agree to get Ora Updates, a short email from Eric, Ora's founder, every two weeks, plus the occasional email about Ora. Unsubscribe anytime with the link in any email. <a href="/privacy/#waitlist">Privacy</a></p>
 </form>
 <div class="faq">
   <details><summary>Is Orbi a real coach?</summary><p>Orbi is an AI coach. It reads your logged training and goals, and every number it suggests comes from Ora's tested training rules, which are built on published research. It explains its reasoning and never changes your plan without your OK.</p></details>
@@ -731,7 +745,21 @@ footer .consent{max-width:640px;margin:2px auto 0;line-height:1.55;text-wrap:bal
 </div>
 
 <div class="small">© 2026 Orbi Labs LLC · oracoach.app</div></footer>
-<script src="/assets/waitlist.js?v=2026-11-21" defer></script>
+<script src="/assets/waitlist.js?v=2026-11-30" defer></script>
+<script>
+// Store buttons: the App Store on iPhone and iPad, Google Play on Android,
+// both elsewhere (the same check as /invite/).
+(() => {
+  const ua = navigator.userAgent || '';
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  document.querySelectorAll('[data-store="android"]').forEach((a) => {
+    if (ios) a.style.display = 'none';
+    else if (android) a.classList.remove('ghost');
+  });
+  if (android) document.querySelectorAll('[data-store="ios"]').forEach((a) => { a.style.display = 'none'; });
+})();
+</script>
 
 <div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="popName"><div class="card"><div class="rays"></div><img class="hero" id="popImg" alt=""><div class="k">New Badge</div><div class="n" id="popName"></div><div style="color:var(--sub);font-size:14px" id="popHow"></div><button class="cta" id="popClose" style="margin-top:16px">Nice!</button></div></div>
 

@@ -1,7 +1,7 @@
-/* Ora beta waitlist.
-   Sign-ups POST to Ora's own joinWaitlist endpoint (Ora's Firebase), which
-   stores them for the admin dashboard's Waitlist card. If that fails, the
-   visitor is asked to email support instead. */
+/* Ora Updates sign-up (the beta waitlist until launch, 2026-11-30).
+   Sign-ups still POST to Ora's own joinWaitlist endpoint (Ora's Firebase),
+   which stores them for the admin dashboard's Waitlist card. If that fails,
+   the visitor is asked to email support instead. */
 const FORM_ENDPOINT = 'https://us-central1-ora-app-ericzhu.cloudfunctions.net/joinWaitlist';
 
 const form = document.querySelector('#waitlist-form');
@@ -26,9 +26,9 @@ const setStatus = (message, type) => {
 };
 
 const mailtoFallback = (email) => {
-  const subject = 'Ora beta access request';
+  const subject = 'Ora Updates sign-up';
   const body = [
-    'I would like to join the Ora beta.',
+    'I would like to get Ora Updates.',
     '',
     `Email: ${email}`,
     `Primary goal: ${getPrimaryGoal()}`,
@@ -51,7 +51,7 @@ if (form && emailInput && companyInput && submitButton) {
 
     // honeypot: bots fill the hidden "company" field — silently accept, do nothing
     if (companyInput.value) {
-      setStatus("You're on the list. Your first Ora Updates email is on the way, and we'll email you when your beta spot opens.", 'success');
+      setStatus("You're subscribed. Your first Ora Updates email is on the way.", 'success');
       return;
     }
 
@@ -63,8 +63,8 @@ if (form && emailInput && companyInput && submitButton) {
 
     const original = submitButton.textContent;
     submitButton.disabled = true;
-    submitButton.textContent = 'Joining…';
-    setStatus('Joining the beta queue…');
+    submitButton.textContent = 'Subscribing…';
+    setStatus('Subscribing…');
 
     try {
       // URL-encoded, so the browser sends it without a CORS preflight.
@@ -81,8 +81,8 @@ if (form && emailInput && companyInput && submitButton) {
 
       if (res.ok) {
         form.reset();
-        setStatus("You're on the list. Your first Ora Updates email is on the way, and we'll email you when your beta spot opens.", 'success');
-        submitButton.textContent = 'Joined ✓';
+        setStatus("You're subscribed. Your first Ora Updates email is on the way.", 'success');
+        submitButton.textContent = 'Subscribed ✓';
         // leave disabled to prevent double-submits
       } else {
         throw new Error('Bad response');
@@ -90,7 +90,7 @@ if (form && emailInput && companyInput && submitButton) {
     } catch (err) {
       submitButton.disabled = false;
       submitButton.textContent = original;
-      setStatus(`Something went wrong. Email ${supportEmail} and we'll add you.`, 'error');
+      setStatus(`Something went wrong. Email ${supportEmail} and we'll sign you up.`, 'error');
     }
   });
 }
