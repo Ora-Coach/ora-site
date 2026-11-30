@@ -31,14 +31,15 @@ ol.steps{padding-left:22px;line-height:1.8}
 
 <div class="card invite" id="invite"><div><b>Your friend's code</b><code id="code">&nbsp;</code></div>
 <div class="btns"><button class="cta ghost" id="copy" type="button">Copy code</button></div></div>
+<p id="nocode" hidden>Add your friend by their username in Ora (Social, then Add Friends), or ask them for their friend code.</p>
 <p id="bad" hidden>This invite link is missing its code. Ask your friend to send it again, or to read you the code (it starts with ORA-).</p>
 
 <h2>Get Ora</h2>
 <div class="stores"><a class="cta" id="ios" href="https://apps.apple.com/app/id6777463062">Download on the App Store</a><a class="cta ghost" id="android" href="https://play.google.com/store/apps/details?id=com.oracoach.app">Get it on Google Play</a></div>
 
 <h2>Add your friend in three steps</h2>
-<ol class="steps"><li>Download Ora and create your account.</li><li>Open Social, then Add Friends.</li><li>Enter the code above.</li></ol>
-<p>You'll be friends right away, and you both get +200 XP once you finish 3 workouts. Enter the code within your first week on Ora, since codes only work on new accounts.</p>
+<ol class="steps"><li>Download Ora and create your account.</li><li>Open Social, then Add Friends.</li><li id="step3">Enter the code above.</li></ol>
+<p id="bonus">You'll be friends right away, and you both get +200 XP once you finish 3 workouts. Enter the code within your first week on Ora, since codes only work on new accounts.</p>
 </main>
 <footer><span>© 2026 Orbi Labs LLC · oracoach.app</span><div><a href="/">Home</a><a href="/wiki/">Wiki</a><a href="/privacy/">Privacy</a><a href="/health-data/">Consumer Health Data Privacy Policy</a><a href="/accessibility/">Accessibility</a><a href="/team/">Team</a><a href="/tools/">Lifting Tools</a><a href="/exercises/">Exercise Guides</a><a href="/support/">Support</a></div></footer>
 <script>
@@ -54,8 +55,12 @@ ol.steps{padding-left:22px;line-height:1.8}
   }
   const code = (new URLSearchParams(location.search).get('code') || '').replace(/\s+/g, '').toUpperCase();
   if (!/^ORA-[A-HJKMNP-Z2-9]{6}$/.test(code)) {
+    // No code (a share card's QR or a plain link): just help them get Ora.
     document.getElementById('invite').hidden = true;
-    document.getElementById('bad').hidden = false;
+    if (code) document.getElementById('bad').hidden = false;
+    document.getElementById('nocode').hidden = false;
+    document.getElementById('bonus').textContent = 'With their friend code (it starts with ORA-), you\'re friends right away and you both get +200 XP once you finish 3 workouts. Codes only work in your first week on Ora.';
+    document.getElementById('step3').textContent = 'Search for your friend\'s username, or enter their friend code.';
     return;
   }
   document.getElementById('code').textContent = code;
