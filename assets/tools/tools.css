@@ -55,6 +55,9 @@
 .tabs button.on{background:#fff;color:#05080F;border-color:#fff}
 .plan{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:16px 18px;border-radius:18px;background:#0b1424;border:1px solid #3d8bff44;margin:6px 0 14px}
 .pq{color:#cfe0ff;font-size:16px}
+.pl-row{display:contents}
+.pset{display:none}
+td.pl{box-shadow:inset 0 0 0 2px var(--blue2);color:#fff;font-weight:700}
 .stepper.sm{gap:6px}.stepper.sm input{width:52px;flex:none;font-size:24px}.stepper.sm .st{width:34px;height:34px;font-size:18px}
 .seg2{display:flex;background:#ffffff0d;border-radius:12px;padding:3px}
 .seg2 button{border:0;background:none;color:var(--sub);font:700 15px Roboto;width:38px;height:34px;border-radius:9px;cursor:pointer}
@@ -209,3 +212,49 @@ ol.steps li:before{content:counter(s);position:absolute;left:0;top:8px;width:30p
 .exgrid b{display:block;font:700 18px Fredoka;color:#fff;padding:0 4px}.exgrid span{display:block;font-size:13.5px;color:var(--sub);padding:0 4px}
 .exgrid.small{grid-template-columns:repeat(4,1fr)}.exgrid.small b{font-size:15px}
 @media (max-width:680px){.facts{grid-template-columns:1fr}.exgrid,.exgrid.small{grid-template-columns:repeat(2,1fr)}}
+/* Tool pages on wide screens (<main class="tw">): a wide container like the exercise hub,
+   calculators with inputs left and results right, paired sections, text kept near 70ch.
+   Below 1200px the 780px layout above is unchanged. */
+@media (min-width:1200px){
+ main.tw,main.tw+footer{max-width:1760px}
+ .tw :is(p,ul,ol,details):not(.formula){max-width:70ch}
+ .tw .calc{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);column-gap:28px;align-items:start;padding:26px}
+ .tw .calc>div>:first-child{margin-top:0}
+ .tw .calc.c-rpe{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+ .tw .c-rpe .inputs.two{grid-template-columns:1fr}
+ .tw .calc.c-vol{grid-template-areas:"pre out" "week out";grid-template-rows:auto 1fr}
+ .tw .c-vol>.presets{grid-area:pre}.tw .c-vol>.weekbox{grid-area:week;margin-top:0}.tw .c-vol>.cr{grid-area:out}
+ .tw #tab-rpe:not([hidden]),.tw #tab-reps:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto 1fr;column-gap:28px;align-items:start}
+ .tw #tab-rpe>.plan{margin-top:0}
+ .tw #tab-rpe>.tbl{max-height:none}
+ .tw [id^="tab-"]>.tbl{grid-column:2;grid-row:1/span 3}
+ .tw [id^="tab-"]>p{margin-top:0}
+ .tw #pct{grid-template-columns:repeat(8,1fr)}
+ .tw #cmp{grid-template-columns:repeat(6,1fr)}
+ .tw .duo #cmp{grid-template-columns:repeat(3,1fr)}
+ .tw .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(40px,4vw,96px);align-items:start;margin-top:38px}
+ .tw .duo>div>:first-child{margin-top:0}
+ .tw .duo .more{grid-template-columns:repeat(2,1fr)}
+ .tw .conv{max-width:70ch}
+ .tw .formula{width:fit-content;max-width:100%}
+ /* Plan a set: the sentence on two rows, the answer as a result panel on the right */
+ .tw .plan{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 18px;padding:20px 22px}
+ .tw .pl-row{display:flex;flex-wrap:nowrap;white-space:nowrap;align-items:center;gap:10px 12px;grid-column:1}
+ .tw .pans{grid-column:2;grid-row:1/span 2;align-self:stretch;margin:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;padding-left:20px;border-left:1px solid #3d8bff33}
+ .tw .pans small{margin-bottom:6px}.tw .pans b{font-size:40px}
+ .tw .pset{display:block;padding:18px 22px 16px;border-radius:18px;background:#0b1424;border:1px solid var(--line);margin:0 0 14px}
+ .tw .pstats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+ .tw .pstats>div{padding:12px 14px;border-radius:14px;background:#ffffff08;border:1px solid var(--line)}
+ .tw .pstats b{display:block;font:700 26px/1.1 Fredoka;color:#fff}.tw .pstats span{display:block;font-size:13px;color:var(--sub);margin-top:4px}
+ .tw .pset .bar{margin-top:14px}.tw .pset .hint{max-width:none}
+ .tw [id^="tab-"]>p{font-size:14.5px;line-height:1.6;color:var(--sub);background:#ffffff06;border:1px solid var(--line);border-left:3px solid #3d8bff88;border-radius:14px;padding:13px 16px;max-width:none}
+ /* Tools hub: equal tiles, art on top, the 1RM lift chips pinned to the tile's bottom.
+    One row of 5. */
+ .tw .hub{grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+ .tw .hub>a,.tw .hubcard{display:flex;flex-direction:column;padding:22px 22px 20px}
+ .tw .hub>a,.tw .hubcard>a{flex-direction:column;gap:12px}
+ .tw .hub img{width:64px}
+ .tw .hub b{font-size:19px}.tw .hub span{margin-top:4px}
+ .tw .hubcard .lifts-mini{margin-top:auto;padding-top:14px}
+}
+@media (min-width:1500px){.tw .hub b{font-size:21px}}
