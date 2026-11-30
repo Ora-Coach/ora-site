@@ -1,0 +1,82 @@
+/* Compare pages (/compare/...). Loaded after page.css and tools.css. */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.verdict p{margin:10px 0 0}.verdict p:first-of-type{margin-top:4px}
+.tbl.vs{max-height:none;overflow:visible;margin:14px 0 8px}
+.tbl.vs table{table-layout:fixed}
+.tbl.vs col.f{width:28%}
+.tbl.vs th,.tbl.vs td{text-align:left;vertical-align:top;font-variant-numeric:normal;line-height:1.45}
+.tbl.vs th{position:static}
+.tbl.vs thead th{font:700 15px Fredoka;letter-spacing:0;text-transform:none;color:#fff}
+.tbl.vs thead th.us{color:#9cc6ff}
+.tbl.vs tbody th{font:700 14px Roboto;color:#fff;letter-spacing:0;text-transform:none;background:none}
+.tbl.vs td{color:#dce8ff;font-size:15px}
+.tbl.vs td.us,.tbl.vs tr.us th,.tbl.vs tr.us td{background:#156cf614}
+.tbl.vs td small{display:block;color:#7f93b4;font-size:12.5px;margin-top:2px}
+.tbl.vs tr:last-child th,.tbl.vs tr:last-child td{border-bottom:0}
+a.src{font-size:11px;font-weight:700;vertical-align:super;line-height:0;margin-left:2px;text-decoration:none}
+.checked{color:#7f93b4;font-size:13.5px;margin:6px 2px 0}
+ol.srcs{font-size:13.5px;color:var(--sub);padding-left:22px}ol.srcs li{margin:4px 0;overflow-wrap:anywhere}
+.srcs-app{font:700 16px Fredoka;color:#fff;margin:18px 0 4px}
+.best{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+.best .card{margin:0}.best h3{margin:0 0 6px;font:700 20px Fredoka}
+.disclose{font-size:14px;color:#9cc6ff;margin:4px 0 8px!important}
+.picks{margin:6px 0 0;padding-left:20px}
+.picks.covers li{margin:9px 0}
+.vp-arrow{color:#3D8BFF;font-weight:700;margin:0 3px}.picks li{margin:6px 0}
+.app h2{margin-bottom:4px}
+.app .tag{display:inline-block;font:700 12px Roboto;letter-spacing:.4px;color:#9cc6ff;border:1px solid #3d8bff66;border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:middle}
+.app dl{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin:12px 0 0}
+.app dt{color:#7f93b4;font-weight:700;font-size:14px}
+.app dd{margin:0;color:#dce8ff}
+/* Many-column table: a table on wide screens, one card per app on phones */
+.tbl.vs.wide col.f{width:15%}
+@media (max-width:680px){
+ .best{grid-template-columns:1fr}
+ .tbl.vs col.f{width:27%}
+ .tbl.vs th,.tbl.vs td{padding:9px 6px;font-size:13.5px}
+ .tbl.vs tbody th{font-size:13px}
+ .tbl.vs td small{font-size:11.5px}
+ .app dl{grid-template-columns:1fr;gap:2px}
+ .app dd{margin-bottom:8px}
+ .tbl.vs.wide{border:0;background:none}
+ .tbl.vs.wide table,.tbl.vs.wide tbody,.tbl.vs.wide tr,.tbl.vs.wide th,.tbl.vs.wide td{display:block;width:auto}
+ .tbl.vs.wide colgroup,.tbl.vs.wide thead{display:none}
+ .tbl.vs.wide tr{border:1px solid var(--line);border-radius:16px;margin:0 0 12px;background:#05080F99;overflow:hidden}
+ .tbl.vs.wide tbody th{font:700 17px Fredoka;padding:12px 14px 6px;border-bottom:0}
+ .tbl.vs.wide td{padding:4px 14px;border-bottom:0;font-size:14px}
+ .tbl.vs.wide td:last-child{padding-bottom:12px}
+ .tbl.vs.wide td:before{content:attr(data-label);display:block;color:#7f93b4;font-size:12px;font-weight:700}
+}
+/* "What you get for the price": plan cards (look follows the homepage .plan cards) */
+.vp{margin:14px 0 6px}
+.vp-tier{font:400 13px 'Luckiest Guy';letter-spacing:1.5px;color:var(--blue2);margin:18px 0 8px;text-transform:uppercase}
+.vp-row,.vp-grid3{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
+.vp-grid3{grid-template-columns:1fr 1fr}
+.vp-card{position:relative;padding:18px 20px 16px;border-radius:20px;background:#ffffff0a;border:1px solid #ffffff1c}
+.vp-card.ora{background:linear-gradient(180deg,#1d3d7e,#12224a);border:1.5px solid #3D8BFF;box-shadow:0 16px 48px #156cf633}
+.vp-badge{position:absolute;top:-11px;right:16px;font:400 11.5px 'Luckiest Guy';letter-spacing:1px;padding:4px 10px;border-radius:999px;background:#ffd45c;color:#3a2500}
+.vp-name{font:700 18px Fredoka;color:#fff;line-height:1.2}
+.vp-name span{font:500 14px Roboto;color:var(--sub);margin-left:4px}
+.vp-src{margin-left:4px;opacity:.7}
+.vp-src a.src{font-size:10px;margin-left:3px;color:#7f93b4}
+.vp-price{font:700 22px/1.2 Fredoka;color:#fff;margin:6px 0 2px}
+.vp-chip{display:inline-block;margin:4px 0 2px;padding:3px 10px;border-radius:999px;background:#ffd45c22;border:1px solid #ffd45c66;color:#ffe49a;font:500 12px Roboto}
+.vp-note{color:#7f93b4;font-size:12.5px;margin-top:2px}
+.vp-sub{font:700 12px Roboto;letter-spacing:.6px;text-transform:uppercase;color:#7f93b4;margin:12px 0 0}
+.vp-list{list-style:none;margin:10px 0 0;padding:0}
+.vp-sub+.vp-list{margin-top:4px}
+.vp-list li{position:relative;padding:3px 0 3px 26px;font-size:14.5px;line-height:1.35;color:#dce6f5}
+.vp-list li:before{content:'';position:absolute;left:0;top:5px;width:16px;height:16px;border-radius:50%;background:#ffffff14 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.3l2.2 2.2 4.8-5' fill='none' stroke='%237f93b4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.vp-card.ora .vp-list li:before{background:#3D8BFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.3l2.2 2.2 4.8-5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.vp-list li.vp-inc{color:#9fb3d1;font-style:italic}
+.vp-list li.vp-inc:before{opacity:.55}
+.vp-take{margin:16px 0 8px;padding:18px 22px;border-radius:20px;background:linear-gradient(180deg,#156cf626,#156cf60d);border:1px solid #3d8bff55}
+.vp-take-h{font:700 18px Fredoka;color:#fff}
+.vp-take p{margin:6px 0 0;color:#dce6f5}
+
+@media (max-width:680px){
+ .vp-row,.vp-grid3{grid-template-columns:1fr;gap:16px}
+ .vp-card{padding:16px}
+ .vp-price{font-size:20px}
+ .vp-list li{font-size:14px}
+}
