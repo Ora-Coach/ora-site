@@ -40,6 +40,7 @@ compiled app artifacts. See `ARCHITECTURE.md` for the split-domain architecture.
   drawing) and, for the six 1RM pages, `assets/tools/1rm.js`. The six 1RM pages
   share their calculator markup, so a change to it goes into all six.
 - `/exercises/`: exercise guides for popular lifts only (Eric, 2026-11-22: ~100 max, art checked by eye). Images come from app.oracoach.app/media/exercises/ (Ora repo `web_media/`), not this repo. Styles in `assets/tools/exercise.css`.
+- `/compare/`: honest app comparisons, with a hub at `/compare/` (linked from every footer as Compare Apps): `/compare/ora-vs-hevy/`, `/compare/ora-vs-strong/`, `/compare/ora-vs-fitbod/` and `/compare/best-ai-workout-apps/`. Every fact about another app is footnoted to that app's own site, help center or store listing, with the date checked; a fact that can't be sourced is left out, never guessed. They share `assets/compare/compare.css` (on top of `page.css` and `tools.css`). `<!-- LAUNCH: ... -->` comments mark the platform wording and CTAs to change when Ora is on the App Store.
 - `/robots.txt` (AI-training crawlers may not collect `/assets/`; images for the exercise pages are served from app.oracoach.app/media/, which blocks them entirely) and `/sitemap.xml`.
 
 The old SEO pages, guides and sponsor page were removed on 2026-10-08.
