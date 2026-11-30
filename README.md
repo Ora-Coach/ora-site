@@ -19,7 +19,9 @@ compiled app artifacts. See `ARCHITECTURE.md` for the split-domain architecture.
   (`assets/home/orbi3d.js`), full-page section navigation on desktop, and the
   beta waitlist (`assets/waitlist.js`). three.js and GSAP load from jsDelivr at
   pinned versions; every other asset is in `assets/home/`.
-- `/invite/?code=ORA-XXXXXX` - friend invite landing page (Bring a Friend links from the app): shows the code with Copy, App Store / Google Play buttons (the device's store first) and how to enter the code. `noindex`; the code never leaves the page.
+- `/invite/?code=ORA-XXXXXX` - friend invite landing page (Bring a Friend links from the app): shows the code with Copy, Open in Ora (`ora://friend?code=`), App Store / Google Play buttons (the device's store first) and how to enter the code. `noindex`; the code never leaves the page.
+- `/group/?code=CODE` - group invite landing page (group share links from the app): shows the code with Copy, an Open in Ora button (`ora://group?code=`), the store buttons and how to join with the code. `noindex`; the code never leaves the page.
+- `/duel/?code=ORA-XXXXXX` - duel invite landing page (duel share links; the code is the sender's friend code): code with Copy, Open in Ora (`ora://duel?code=`), the store buttons and how to add the friend and duel. `noindex`; the code never leaves the page.
 - `/privacy/` - privacy policy. `/terms/` - terms of use. `/health-data/` - Consumer
   Health Data Privacy Policy (Washington MHMDA, Nevada SB 370). `/accessibility/` -
   accessibility statement. `/support/` - support and FAQ. `/team/` - founder and
