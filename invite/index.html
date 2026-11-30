@@ -30,7 +30,7 @@ ol.steps{padding-left:22px;line-height:1.8}
 <p class="lead">Ora is a lifting app with an AI coach, Orbi, that tells you what to do next. Your friends see when you train, so it's easier to keep showing up.</p></div></div>
 
 <div class="card invite" id="invite"><div><b>Your friend's code</b><code id="code">&nbsp;</code></div>
-<div class="btns"><button class="cta ghost" id="copy" type="button">Copy code</button></div></div>
+<div class="btns"><a class="cta" id="open" href="#">Open in Ora</a><button class="cta ghost" id="copy" type="button">Copy code</button></div></div>
 <p id="nocode" hidden>Add your friend by their username in Ora (Social, then Add Friends), or ask them for their friend code.</p>
 <p id="bad" hidden>This invite link is missing its code. Ask your friend to send it again, or to read you the code (it starts with ORA-).</p>
 
@@ -39,9 +39,9 @@ ol.steps{padding-left:22px;line-height:1.8}
 
 <h2>Add your friend in three steps</h2>
 <ol class="steps"><li>Download Ora and create your account.</li><li>Open Social, then Add Friends.</li><li id="step3">Enter the code above.</li></ol>
-<p id="bonus">You'll be friends right away, and you both get +200 XP once you finish 3 workouts. Enter the code within your first week on Ora, since codes only work on new accounts.</p>
+<p id="bonus">New to Ora? You'll be friends right away, and you both get +200 XP once you finish 3 workouts (enter the code in your first week). Already on Ora? The code sends them a friend request.</p>
 </main>
-<footer><span>© 2026 Orbi Labs LLC · oracoach.app</span><div><a href="/">Home</a><a href="/wiki/">Wiki</a><a href="/privacy/">Privacy</a><a href="/health-data/">Consumer Health Data Privacy Policy</a><a href="/accessibility/">Accessibility</a><a href="/team/">Team</a><a href="/tools/">Lifting Tools</a><a href="/exercises/">Exercise Guides</a><a href="/support/">Support</a></div></footer>
+<footer><span>© 2026 Orbi Labs LLC · oracoach.app</span><div><a href="/">Home</a><a href="/wiki/">Wiki</a><a href="/privacy/">Privacy</a><a href="/health-data/">Consumer Health Data Privacy Policy</a><a href="/accessibility/">Accessibility</a><a href="/team/">Team</a><a href="/tools/">Lifting Tools</a><a href="/exercises/">Exercise Guides</a><a href="/compare/">Compare Apps</a><a href="/support/">Support</a></div></footer>
 <script>
 (() => {
   // The code stays on this page: stats.js sends only the path.
@@ -59,11 +59,12 @@ ol.steps{padding-left:22px;line-height:1.8}
     document.getElementById('invite').hidden = true;
     if (code) document.getElementById('bad').hidden = false;
     document.getElementById('nocode').hidden = false;
-    document.getElementById('bonus').textContent = 'With their friend code (it starts with ORA-), you\'re friends right away and you both get +200 XP once you finish 3 workouts. Codes only work in your first week on Ora.';
+    document.getElementById('bonus').textContent = 'New to Ora? With your friend\'s code (it starts with ORA-), you\'re friends right away and you both get +200 XP once you finish 3 workouts. Enter it in your first week.';
     document.getElementById('step3').textContent = 'Search for your friend\'s username, or enter their friend code.';
     return;
   }
   document.getElementById('code').textContent = code;
+  document.getElementById('open').href = 'ora://friend?code=' + encodeURIComponent(code);
   const copy = document.getElementById('copy');
   copy.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(code); copy.textContent = 'Copied'; }
