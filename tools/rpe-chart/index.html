@@ -14,14 +14,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Roboto:wght@400;500;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/home/page.css?v=2026-11-15">
-<link rel="stylesheet" href="/assets/tools/tools.css?v=2026-11-30c">
+<link rel="stylesheet" href="/assets/tools/tools.css?v=2026-11-30d">
 <script type="application/ld+json">[
 {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Ora","item":"https://oracoach.app/"},{"@type":"ListItem","position":2,"name":"Lifting Tools","item":"https://oracoach.app/tools/"},{"@type":"ListItem","position":3,"name":"RPE Chart","item":"https://oracoach.app/tools/rpe-chart/"}]},
 {"@context":"https://schema.org","@type":"WebApplication","name":"Ora RPE Chart","url":"https://oracoach.app/tools/rpe-chart/","applicationCategory":"HealthApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Orbi Labs LLC"}},
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What does RPE 8 mean?","acceptedAnswer":{"@type":"Answer","text":"RPE 8 means you finished the set with about 2 more good reps in you. On this chart, 5 reps at RPE 8 is about 81% of your one rep max."}},{"@type":"Question","name":"What is the difference between RPE and RIR?","acceptedAnswer":{"@type":"Answer","text":"They describe the same thing from two sides. RIR (reps in reserve) counts the reps you had left, and RPE rates the effort out of 10. For hard sets, RPE = 10 − RIR, so 2 reps in reserve is RPE 8."}},{"@type":"Question","name":"What RPE should I train at?","acceptedAnswer":{"@type":"Answer","text":"Most programs keep the bulk of their working sets around RPE 7-9, a few reps short of failure, with all-out sets used sparingly. Lighter technique work can sit around RPE 6."}},{"@type":"Question","name":"Is RPE 10 the same as failing a rep?","acceptedAnswer":{"@type":"Answer","text":"Not quite. RPE 10 means you couldn't have done another rep with good form. You finished the last one; there just wasn't another in you."}},{"@type":"Question","name":"How do I get better at rating RPE?","acceptedAnswer":{"@type":"Answer","text":"Write down the RPE right after each set and compare it with what happens on later sets. People tend to judge reps left more accurately the closer they are to failure, so ratings of 8-10 are usually more reliable than ratings of 6."}},{"@type":"Question","name":"Why do RPE charts give different percentages?","acceptedAnswer":{"@type":"Answer","text":"Each chart comes from a different formula or data set, so they can differ by a percent or two. Treat any chart as a starting weight and adjust from how the first set feels."}}]}]</script>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
-<nav><a href="/"><img src="/assets/home/ora_logo.webp" alt="Ora home"></a><a class="l" href="/privacy/">Privacy</a><a class="l" href="/support/">Support</a><a class="cta" href="/#join">Get early access</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
+<nav><a href="/"><img src="/assets/home/ora_logo.webp" alt="Ora home"></a><a class="l" href="/privacy/">Privacy</a><a class="l" href="/support/">Support</a><a class="cta" href="/#join">Get Ora</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
 <main id="main" class="tw" tabindex="-1">
 <div class="head"><img src="/assets/home/chibi_thinking.webp" alt="" width="120" height="120"><div>
 <div class="kicker">FREE TOOL</div>
@@ -72,7 +72,7 @@
 </ul>
 
 </div></div>
-<div class="cta-card"><img src="/assets/home/chibi_thumbsup.webp" alt=""><div><b>Ora asks how each set felt</b><p>Rate a set in one tap and Ora sets your next weight from it, so a heavy day and a great day each get the right load. Tap Why on any set to see where the number came from.</p><a class="cta" href="/#join">Get early access</a></div></div>
+<div class="cta-card"><img src="/assets/home/chibi_thumbsup.webp" alt=""><div><b>Ora asks how each set felt</b><p>Rate a set in one tap and Ora sets your next weight from it, so a heavy day and a great day each get the right load. Tap Why on any set to see where the number came from.</p><div class="stores"><a class="cta" data-store="ios" href="https://apps.apple.com/app/id6777463062">Download on the App Store</a><a class="cta ghost" data-store="android" href="https://play.google.com/store/apps/details?id=com.oracoach.app">Get it on Google Play</a></div></div></div>
 
 <div class="duo"><div>
 <h2>How the chart is built</h2>
@@ -154,6 +154,20 @@ if (qr >= 1 && qr <= 12) sel[0] = qr;
 if (qc >= 6 && qc <= 10 && qc * 2 === Math.round(qc * 2)) { sel[1] = qc; if (qc % 1) half = 1; }
 seg('show', show); seg('half', half);
 render();
+})();
+</script>
+<script>
+// Store buttons: the App Store on iPhone and iPad, Google Play on Android,
+// both elsewhere (the same check as /invite/).
+(() => {
+  const ua = navigator.userAgent || '';
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  document.querySelectorAll('[data-store="android"]').forEach((a) => {
+    if (ios) a.style.display = 'none';
+    else if (android) a.classList.remove('ghost');
+  });
+  if (android) document.querySelectorAll('[data-store="ios"]').forEach((a) => { a.style.display = 'none'; });
 })();
 </script>
 <script src="/assets/stats.js" defer></script></body></html>

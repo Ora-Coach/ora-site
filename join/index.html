@@ -18,10 +18,11 @@
 .invite code{display:block;margin-top:6px;font:700 30px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:3px;color:#fff;word-break:break-all}
 .invite .btns{display:flex;gap:10px;flex-wrap:wrap}
 ol.steps{padding-left:22px;line-height:1.8}
+.stores{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 4px}
 </style>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
-<nav><a href="/"><img src="/assets/home/ora_logo.webp" alt="Ora home"></a><a class="l" href="/privacy/">Privacy</a><a class="l" href="/support/">Support</a><a class="cta" href="/#join">Get early access</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
+<nav><a href="/"><img src="/assets/home/ora_logo.webp" alt="Ora home"></a><a class="l" href="/privacy/">Privacy</a><a class="l" href="/support/">Support</a><a class="cta" href="/#join">Get Ora</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
 <main id="main" tabindex="-1">
 <div class="head"><img src="/assets/home/chibi_thumbsup.webp" alt="" width="120" height="120"><div>
 <div class="kicker">Coach invite</div>
@@ -37,12 +38,21 @@ ol.steps{padding-left:22px;line-height:1.8}
 <p>Open in Ora fills in the code for you. If nothing happens, enter it yourself. You can disconnect your coach at any time in the same place.</p>
 
 <h2>Don't have Ora yet?</h2>
-<p>Ora is in private beta on iPhone. <a href="/#join">Join the waitlist</a> and we'll email you when your spot opens. Invite codes last 14 days, so ask your coach for a new one if this one runs out.</p>
+<div class="stores"><a class="cta" id="ios" href="https://apps.apple.com/app/id6777463062">Download on the App Store</a><a class="cta ghost" id="android" href="https://play.google.com/store/apps/details?id=com.oracoach.app">Get it on Google Play</a></div>
+<p>Download Ora free and create your account, then follow the steps above. Invite codes last 14 days, so ask your coach for a new one if this one runs out.</p>
 </main>
 <footer><span>© 2026 Orbi Labs LLC · oracoach.app</span><div><a href="/">Home</a><a href="/wiki/">Wiki</a><a href="/privacy/">Privacy</a><a href="/health-data/">Consumer Health Data Privacy Policy</a><a href="/accessibility/">Accessibility</a><a href="/team/">Team</a><a href="/tools/">Lifting Tools</a><a href="/exercises/">Exercise Guides</a><a href="/compare/">Compare Apps</a><a href="/support/">Support</a></div></footer>
 <script>
 (() => {
   // The code stays on this page: stats.js sends only the path.
+  const ua = navigator.userAgent || '';
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  if (ios) document.getElementById('android').hidden = true;
+  if (android) {
+    document.getElementById('ios').hidden = true;
+    document.getElementById('android').classList.remove('ghost');
+  }
   const code = (new URLSearchParams(location.search).get('code') || '').trim();
   if (!/^[A-Za-z0-9_-]{6,64}$/.test(code)) {
     document.getElementById('invite').hidden = true;

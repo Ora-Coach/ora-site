@@ -14,14 +14,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Roboto:wght@400;500;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/home/page.css?v=2026-11-15">
-<link rel="stylesheet" href="/assets/tools/tools.css?v=2026-11-30c">
+<link rel="stylesheet" href="/assets/tools/tools.css?v=2026-11-30d">
 <script type="application/ld+json">[
 {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Ora","item":"https://oracoach.app/"},{"@type":"ListItem","position":2,"name":"Lifting Tools","item":"https://oracoach.app/tools/"},{"@type":"ListItem","position":3,"name":"Plate Calculator","item":"https://oracoach.app/tools/plate-calculator/"}]},
 {"@context":"https://schema.org","@type":"WebApplication","name":"Ora Plate Calculator","url":"https://oracoach.app/tools/plate-calculator/","applicationCategory":"HealthApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Orbi Labs LLC"}},
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I work out what plates to put on the bar?","acceptedAnswer":{"@type":"Answer","text":"Take the bar's weight away from the total, then halve what's left. That's the weight for each side. Load it with the biggest plates first. For 225 lb on a 45 lb bar: 225 − 45 = 180, so 90 lb a side, which is two 45s."}},{"@type":"Question","name":"How much does a barbell weigh?","acceptedAnswer":{"@type":"Answer","text":"A standard men's Olympic bar weighs 20 kg (44 lb), which US gyms count as 45 lb. A women's Olympic bar weighs 15 kg (33 lb), often counted as 35 lb. Technique, EZ curl, trap and Smith machine bars vary, so check the label."}},{"@type":"Question","name":"Is a 45 lb plate the same as a 20 kg plate?","acceptedAnswer":{"@type":"Answer","text":"Close, but not the same. A 20 kg plate is about 44.1 lb and a 45 lb plate is about 20.4 kg. Over several plates the difference adds up, so don't mix them on one bar."}},{"@type":"Question","name":"Why can't I load the exact weight I want?","acceptedAnswer":{"@type":"Answer","text":"Plates go on in pairs, so the smallest jump is twice your smallest plate: 5 lb with 2.5 lb plates, or 2.5 kg with 1.25 kg plates. The calculator shows the closest weights you can load with the plates you have."}},{"@type":"Question","name":"How much do barbell collars weigh?","acceptedAnswer":{"@type":"Answer","text":"Spring clips weigh almost nothing. Competition collars used in powerlifting weigh 2.5 kg each, 5 kg for the pair, and count toward the total."}}]}]</script>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
-<nav><a href="/"><img src="/assets/home/ora_logo.webp" alt="Ora home"></a><a class="l" href="/privacy/">Privacy</a><a class="l" href="/support/">Support</a><a class="cta" href="/#join">Get early access</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
+<nav><a href="/"><img src="/assets/home/ora_logo.webp" alt="Ora home"></a><a class="l" href="/privacy/">Privacy</a><a class="l" href="/support/">Support</a><a class="cta" href="/#join">Get Ora</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
 <main id="main" class="tw" tabindex="-1">
 <div class="head"><img src="/assets/home/chibi_lifting.webp" alt="" width="120" height="120"><div>
 <div class="kicker">FREE TOOL</div>
@@ -72,7 +72,7 @@
 <p>1 kg is 2.2046 lb. Kilogram plates are color-coded in competition: 25 kg red, 20 kg blue, 15 kg yellow, 10 kg green and 5 kg white. Pound plates don't have a standard color, so read the number on the plate.</p>
 <div class="pct conv" id="conv"></div>
 
-<div class="cta-card"><img src="/assets/home/chibi_thumbsup.webp" alt=""><div><b>Ora picks weights your gym can load</b><p>Ora sets your next weight from how the last set felt, then rounds it to the smallest jump your bars, dumbbells and machines allow. You set those once and every suggestion fits your gym.</p><a class="cta" href="/#join">Get early access</a></div></div>
+<div class="cta-card"><img src="/assets/home/chibi_thumbsup.webp" alt=""><div><b>Ora picks weights your gym can load</b><p>Ora sets your next weight from how the last set felt, then rounds it to the smallest jump your bars, dumbbells and machines allow. You set those once and every suggestion fits your gym.</p><div class="stores"><a class="cta" data-store="ios" href="https://apps.apple.com/app/id6777463062">Download on the App Store</a><a class="cta ghost" data-store="android" href="https://play.google.com/store/apps/details?id=com.oracoach.app">Get it on Google Play</a></div></div></div>
 
 <div class="duo"><div>
 <h2>Questions</h2>
@@ -190,6 +190,20 @@ if (qb.startsWith('c') && parseFloat(qb.slice(1)) >= 0) { barSel = 'c'; $('cbar'
 else if (BARS[unit].some(x => String(x[0]) === qb)) barSel = +qb;
 if (q.get('collars') === '1') $('collars').checked = true;
 render();
+})();
+</script>
+<script>
+// Store buttons: the App Store on iPhone and iPad, Google Play on Android,
+// both elsewhere (the same check as /invite/).
+(() => {
+  const ua = navigator.userAgent || '';
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  document.querySelectorAll('[data-store="android"]').forEach((a) => {
+    if (ios) a.style.display = 'none';
+    else if (android) a.classList.remove('ghost');
+  });
+  if (android) document.querySelectorAll('[data-store="ios"]').forEach((a) => { a.style.display = 'none'; });
 })();
 </script>
 <script src="/assets/stats.js" defer></script></body></html>

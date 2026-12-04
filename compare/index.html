@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Roboto:wght@400;500;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/home/page.css?v=2026-11-15">
-<link rel="stylesheet" href="/assets/tools/tools.css?v=2026-11-22b">
+<link rel="stylesheet" href="/assets/tools/tools.css?v=2026-11-30d">
 <link rel="stylesheet" href="/assets/compare/compare.css?v=2026-11-30e">
 <script type="application/ld+json">[
 {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Ora","item":"https://oracoach.app/"},{"@type":"ListItem","position":2,"name":"Compare","item":"https://oracoach.app/compare/"}]},
@@ -23,8 +23,7 @@
 ]</script>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
-<!-- LAUNCH: nav CTA "Get early access" -> download / App Store link when Ora launches. -->
-<nav><a href="/"><img src="/assets/home/ora_logo.webp" alt="Ora home"></a><a class="l" href="/privacy/">Privacy</a><a class="l" href="/support/">Support</a><a class="cta" href="/#join">Get early access</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
+<nav><a href="/"><img src="/assets/home/ora_logo.webp" alt="Ora home"></a><a class="l" href="/privacy/">Privacy</a><a class="l" href="/support/">Support</a><a class="cta" href="/#join">Get Ora</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
 <main id="main" tabindex="-1">
 <div class="crumbs"><a href="/">Ora</a> › Compare</div>
 <div class="head"><img src="/assets/home/chibi_thinking.webp" alt="" width="120" height="120"><div>
@@ -46,10 +45,23 @@
 <li>Prices are in US dollars and change often. If something is out of date, tell us and we'll fix it.</li>
 </ul>
 
-<!-- LAUNCH: CTA card. "Ora is in private beta on iPhone" and the "Get early access" button -> App Store and Google Play links once Ora launches. -->
-<div class="cta-card"><img src="/assets/home/chibi_thumbsup.webp" alt=""><div><b>Try the coach that shows its work</b><p>Logging, progress, rewards and friends are free. Ora is in private beta on iPhone; join and Orbi will save you a Founding spot.</p><a class="cta" href="/#join">Get early access</a></div></div>
+<div class="cta-card"><img src="/assets/home/chibi_thumbsup.webp" alt=""><div><b>Try the coach that shows its work</b><p>Logging, progress, rewards and friends are free. Ora is out now on iPhone and Android, and the Founding offer runs while the first 100 spots last.</p><div class="stores"><a class="cta" data-store="ios" href="https://apps.apple.com/app/id6777463062">Download on the App Store</a><a class="cta ghost" data-store="android" href="https://play.google.com/store/apps/details?id=com.oracoach.app">Get it on Google Play</a></div></div></div>
 
 <p class="meta">Spotted something out of date? Email <a href="mailto:support@oracoach.app">support@oracoach.app</a>. Other apps' names are trademarks of their owners; Ora isn't affiliated with them.</p>
 </main>
 <footer><span>© 2026 Orbi Labs LLC · oracoach.app</span><div><a href="/">Home</a><a href="/wiki/">Wiki</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/health-data/">Consumer Health Data Privacy Policy</a><a href="/accessibility/">Accessibility</a><a href="/team/">Team</a><a href="/tools/">Lifting Tools</a><a href="/exercises/">Exercise Guides</a><a href="/compare/">Compare Apps</a><a href="/support/">Support</a></div></footer>
+<script>
+// Store buttons: the App Store on iPhone and iPad, Google Play on Android,
+// both elsewhere (the same check as /invite/).
+(() => {
+  const ua = navigator.userAgent || '';
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  document.querySelectorAll('[data-store="android"]').forEach((a) => {
+    if (ios) a.style.display = 'none';
+    else if (android) a.classList.remove('ghost');
+  });
+  if (android) document.querySelectorAll('[data-store="ios"]').forEach((a) => { a.style.display = 'none'; });
+})();
+</script>
 <script src="/assets/stats.js" defer></script></body></html>

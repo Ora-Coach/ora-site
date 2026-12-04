@@ -16,8 +16,9 @@ compiled app artifacts. See `ARCHITECTURE.md` for the split-domain architecture.
 ## Site shape
 
 - `/` - Ora marketing homepage: one plain HTML page with the 3D Orbi coach
-  (`assets/home/orbi3d.js`), full-page section navigation on desktop, and the
-  beta waitlist (`assets/waitlist.js`). three.js and GSAP load from jsDelivr at
+  (`assets/home/orbi3d.js`), full-page section navigation on desktop, App Store and
+  Google Play buttons (the device's store only, as on `/invite/`), and the Ora
+  Updates sign-up (`assets/waitlist.js`). three.js and GSAP load from jsDelivr at
   pinned versions; every other asset is in `assets/home/`.
 - `/invite/?code=ORA-XXXXXX` - friend invite landing page (Bring a Friend links from the app): shows the code with Copy, Open in Ora (`ora://friend?code=`), App Store / Google Play buttons (the device's store first) and how to enter the code. `noindex`; the code never leaves the page.
 - `/group/?code=CODE` - group invite landing page (group share links from the app): shows the code with Copy, an Open in Ora button (`ora://group?code=`), the store buttons and how to join with the code. `noindex`; the code never leaves the page.
@@ -40,7 +41,7 @@ compiled app artifacts. See `ARCHITECTURE.md` for the split-domain architecture.
   drawing) and, for the six 1RM pages, `assets/tools/1rm.js`. The six 1RM pages
   share their calculator markup, so a change to it goes into all six.
 - `/exercises/`: exercise guides for popular lifts only (Eric, 2026-11-22: ~100 max, art checked by eye). Images come from app.oracoach.app/media/exercises/ (Ora repo `web_media/`), not this repo. Styles in `assets/tools/exercise.css`.
-- `/compare/`: honest app comparisons, with a hub at `/compare/` (linked from every footer as Compare Apps): `/compare/ora-vs-hevy/`, `/compare/ora-vs-strong/`, `/compare/ora-vs-fitbod/` and `/compare/best-ai-workout-apps/`. Every fact about another app is footnoted to that app's own site, help center or store listing, with the date checked; a fact that can't be sourced is left out, never guessed. They share `assets/compare/compare.css` (on top of `page.css` and `tools.css`). `<!-- LAUNCH: ... -->` comments mark the platform wording and CTAs to change when Ora is on the App Store.
+- `/compare/`: honest app comparisons, with a hub at `/compare/` (linked from every footer as Compare Apps): `/compare/ora-vs-hevy/`, `/compare/ora-vs-strong/`, `/compare/ora-vs-fitbod/` and `/compare/best-ai-workout-apps/`. Every fact about another app is footnoted to that app's own site, help center or store listing, with the date checked; a fact that can't be sourced is left out, never guessed. They share `assets/compare/compare.css` (on top of `page.css` and `tools.css`). Their CTA cards, like the tool pages', show the store buttons.
 - `/robots.txt` (AI-training crawlers may not collect `/assets/`; images for the exercise pages are served from app.oracoach.app/media/, which blocks them entirely) and `/sitemap.xml`.
 
 The old SEO pages, guides and sponsor page were removed on 2026-10-08.
@@ -50,8 +51,9 @@ The old SEO pages, guides and sponsor page were removed on 2026-10-08.
 There is no framework, package manager, install step, or build command in this
 repository. The site is plain static HTML/CSS/JS and public image assets.
 
-The beta form is static: it opens a prefilled email to
-`support@oracoach.app` instead of posting to a private backend.
+The Ora Updates form (the beta waitlist until launch) posts to Ora's
+`joinWaitlist` endpoint; if no endpoint is set it opens a prefilled email to
+`support@oracoach.app`.
 
 ## GitHub Pages deployment
 

@@ -14,14 +14,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Roboto:wght@400;500;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/home/page.css?v=2026-11-15">
-<link rel="stylesheet" href="/assets/tools/tools.css?v=2026-11-30c">
+<link rel="stylesheet" href="/assets/tools/tools.css?v=2026-11-30d">
 <script type="application/ld+json">[
 {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Ora","item":"https://oracoach.app/"},{"@type":"ListItem","position":2,"name":"Lifting Tools","item":"https://oracoach.app/tools/"},{"@type":"ListItem","position":3,"name":"1RM Calculator","item":"https://oracoach.app/tools/1rm-calculator/"},{"@type":"ListItem","position":4,"name":"Bench Press","item":"https://oracoach.app/tools/1rm-calculator/bench-press/"}]},
 {"@context":"https://schema.org","@type":"WebApplication","name":"Ora Bench Press 1RM Calculator","url":"https://oracoach.app/tools/1rm-calculator/bench-press/","applicationCategory":"HealthApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Orbi Labs LLC"}},
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I calculate my bench press 1 rep max?","acceptedAnswer":{"@type":"Answer","text":"Take a hard set, add the reps you did to the reps you had left, divide by 30 and add 1, then multiply by the weight. For example, 185 lb for 5 reps with 2 left is 185 × (1 + 7 ÷ 30) ≈ 228 lb. The calculator above does this for you."}},{"@type":"Question","name":"How do I find my bench press max without testing it?","acceptedAnswer":{"@type":"Answer","text":"Bench a set you can do for 2-6 good reps, note how many you had left (RPE), and enter it above. The estimate is close enough to plan training, and you skip the risk of failing a true max."}},{"@type":"Question","name":"Do bounced reps count?","acceptedAnswer":{"@type":"Answer","text":"They inflate the estimate. Use reps where the bar touches your chest without bouncing off it, and where you fully lock out."}},{"@type":"Question","name":"Are paused bench reps weaker than touch-and-go?","acceptedAnswer":{"@type":"Answer","text":"Usually a little, because the pause takes away the stretch at the bottom. If you compete in powerlifting, where the pause is required, estimate from paused sets."}},{"@type":"Question","name":"Does this work for dumbbell bench press?","acceptedAnswer":{"@type":"Answer","text":"Yes for the estimate: enter the weight of one dumbbell and you get a one-dumbbell max. Ignore the plate loading, which is for a barbell."}},{"@type":"Question","name":"What is RPE and RIR?","acceptedAnswer":{"@type":"Answer","text":"RPE rates how hard a set was on a 1-10 scale. RIR (reps in reserve) is how many more reps you could have done. RPE 8 means about 2 reps in reserve."}},{"@type":"Question","name":"How accurate is a 1RM calculator?","acceptedAnswer":{"@type":"Answer","text":"It's an estimate. 1RM formulas are most accurate for sets of about 10 reps or fewer taken close to failure. Your true max on a given day can be a few percent higher or lower."}}]}]</script>
 </head><body data-lift="bench">
 <a class="skip" href="#main">Skip to content</a>
-<nav><a href="/"><img src="/assets/home/ora_logo.webp" alt="Ora home"></a><a class="l" href="/privacy/">Privacy</a><a class="l" href="/support/">Support</a><a class="cta" href="/#join">Get early access</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
+<nav><a href="/"><img src="/assets/home/ora_logo.webp" alt="Ora home"></a><a class="l" href="/privacy/">Privacy</a><a class="l" href="/support/">Support</a><a class="cta" href="/#join">Get Ora</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
 <main id="main" class="tw" tabindex="-1">
 <div class="head"><img src="/assets/home/chibi_lifting.webp" alt="" width="120" height="120"><div>
 <div class="kicker">FREE TOOL</div>
@@ -110,7 +110,7 @@
 <div class="fsum" id="fsum"></div><div class="cmp" id="cmp"></div>
 
 </div></div>
-<div class="cta-card"><img src="/assets/home/chibi_thumbsup.webp" alt=""><div><b>Ora does this for every set</b><p>Log a set in two taps and Ora sets up your next one from how hard it felt, and tracks your estimated max as it climbs. Tap Why on any set to see where the number came from.</p><a class="cta" href="/#join">Get early access</a></div></div>
+<div class="cta-card"><img src="/assets/home/chibi_thumbsup.webp" alt=""><div><b>Ora does this for every set</b><p>Log a set in two taps and Ora sets up your next one from how hard it felt, and tracks your estimated max as it climbs. Tap Why on any set to see where the number came from.</p><div class="stores"><a class="cta" data-store="ios" href="https://apps.apple.com/app/id6777463062">Download on the App Store</a><a class="cta ghost" data-store="android" href="https://play.google.com/store/apps/details?id=com.oracoach.app">Get it on Google Play</a></div></div></div>
 
 <div class="duo"><div>
 <h2>How the calculator works</h2>
@@ -144,4 +144,18 @@
 <footer><span>© 2026 Orbi Labs LLC · oracoach.app</span><div><a href="/">Home</a><a href="/wiki/">Wiki</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/health-data/">Consumer Health Data Privacy Policy</a><a href="/accessibility/">Accessibility</a><a href="/team/">Team</a><a href="/tools/">Lifting Tools</a><a href="/exercises/">Exercise Guides</a><a href="/compare/">Compare Apps</a><a href="/support/">Support</a></div></footer>
 <script src="/assets/tools/barbell.js?v=2026-11-30"></script>
 <script src="/assets/tools/1rm.js?v=2026-11-30"></script>
+<script>
+// Store buttons: the App Store on iPhone and iPad, Google Play on Android,
+// both elsewhere (the same check as /invite/).
+(() => {
+  const ua = navigator.userAgent || '';
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  document.querySelectorAll('[data-store="android"]').forEach((a) => {
+    if (ios) a.style.display = 'none';
+    else if (android) a.classList.remove('ghost');
+  });
+  if (android) document.querySelectorAll('[data-store="ios"]').forEach((a) => { a.style.display = 'none'; });
+})();
+</script>
 <script src="/assets/stats.js" defer></script></body></html>
