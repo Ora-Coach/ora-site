@@ -45,3 +45,5 @@ main:focus{outline:none}
   .card{padding:18px}
   .center .head{align-items:center}
 }
+/* Cards sit over the animated skyline (/assets/skyline.js): a solid navy backing under their tint keeps the city lights from showing through. */
+.card,.toc a{background-color:#0d1526e6}
