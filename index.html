@@ -150,17 +150,7 @@
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 @property --hue{syntax:'<color>';inherits:true;initial-value:#0b2a6b}
 :root{transition:--hue 1.4s ease}
-.bg{position:fixed;inset:0;z-index:-3;background:radial-gradient(120% 80% at 50% 120%,#071a3d,transparent 60%),var(--navy);overflow:hidden}
-.bg i{position:absolute;border-radius:50%;filter:blur(80px);opacity:.75;will-change:transform}
-.bg .b1{width:62vw;height:62vw;left:38vw;top:-18vw;background:radial-gradient(circle,var(--hue),transparent 68%);animation:drift1 26s ease-in-out infinite alternate}
-.bg .b2{width:52vw;height:52vw;left:-14vw;top:38vh;background:radial-gradient(circle,#0e3a9a,transparent 68%);animation:drift2 32s ease-in-out infinite alternate}
-.bg .b3{width:40vw;height:40vw;left:30vw;top:62vh;background:radial-gradient(circle,color-mix(in srgb,var(--hue) 60%,#3d8bff),transparent 70%);opacity:.45;animation:drift3 38s ease-in-out infinite alternate}
-@keyframes drift1{to{transform:translate(-14vw,10vh) scale(1.15)}}
-@keyframes drift2{to{transform:translate(18vw,-12vh) scale(.9)}}
-@keyframes drift3{to{transform:translate(-20vw,-16vh) scale(1.2)}}
-#dust{position:fixed;inset:0;z-index:-2;width:100%;height:100%;pointer-events:none}
-.grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.06;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-@media (prefers-reduced-motion:reduce){.bg i,.board:before,.crewside:before{animation:none}}
+@media (prefers-reduced-motion:reduce){.board:before,.crewside:before{animation:none}}
 
 body{margin:0;background:var(--navy);color:var(--ink);font-family:Roboto,system-ui,sans-serif;overflow-x:hidden}
 nav{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:22px;padding:10px 10px 10px 18px;border-radius:999px;background:#0b1424b3;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #ffffff1a;white-space:nowrap}
@@ -404,6 +394,7 @@ main:focus{outline:none}
 .plan .tag{position:absolute;top:-12px;right:18px;font:400 12px 'Luckiest Guy';letter-spacing:1px;padding:5px 10px;border-radius:999px;background:#ffd45c;color:#3a2500}
 .pn{font:700 22px Fredoka}.pn span{font:500 14px Roboto;color:var(--sub)}
 .pp{font:700 40px Fredoka;margin:6px 0 10px}.pp small{font:500 14px Roboto;color:var(--sub);margin-left:6px}
+.ppy{margin:-6px 0 12px;font-size:15px;color:var(--sub)}.ppy b{color:#fff;font-weight:700}.save{display:inline-block;margin-left:8px;padding:3px 10px;border-radius:999px;background:#2fd17a26;border:1px solid #2fd17a66;color:#7CF2B0;font-weight:700;font-size:13px;white-space:nowrap}
 .plan ul{margin:0 0 14px;padding:0;list-style:none}.plan li{padding:5px 0 5px 24px;position:relative;font-size:14.5px;color:#dce6f5}.plan li:before{content:'✓';position:absolute;left:0;color:#7CF2B0;font-weight:900}
 .plan .alt{font-size:13px;color:var(--sub);margin-bottom:14px}
 .cta.big{padding:16px 30px;font-size:18px}
@@ -428,8 +419,6 @@ main:focus{outline:none}
 }
 @media (max-width:860px){
   /* Phones: keep the look, drop the per-frame work Safari struggles with. */
-  .bg i{animation:none;filter:blur(50px)}
-  .grain{display:none}
   .board:before{display:none}
   /* Seven days in a chat bubble: tighter, and "PR day" becomes "PR". */
   .week{gap:3px}.week span{font-size:9.5px;padding:5px 0;letter-spacing:-.2px}.week i{font-size:8.5px}.week b{display:none}
@@ -535,10 +524,12 @@ footer .consent{max-width:640px;margin:2px auto 0;line-height:1.55;text-wrap:bal
 .prolock img{height:30px;width:auto;display:block}
 .pn.prolock .protag{font:700 19px/1 Fredoka,Roboto,sans-serif;color:#0F1F2E;margin-left:2px}
 .prolock span:last-child{font:500 15px Roboto;color:var(--sub);margin-left:4px}
+/* Cards sit over the animated skyline (/assets/skyline.js): a solid navy backing under their tint keeps the city lights from showing through. */
+.stat,.freegrid a,.sc,.plan,.ticks li,.tablewrap,.friend,.wlrow,.hint,.ghost,.screens span,.screens button,.pills span,.goals label span{background-color:#0d1526e6}
+.copy p,.copy li,.fine,.lead,.kicker{text-shadow:0 1px 2px #05080fd9,0 0 12px #05080fb3}.grad{text-shadow:none}
 </style></head><body>
 <a class="skip" href="#main">Skip to content</a>
 <script>(function(){function f(){var b=innerWidth<=860?1:Math.max(1,Math.min(innerWidth/1500,innerHeight/940,1.8));document.documentElement.style.setProperty('--big',b.toFixed(3))}f();addEventListener('resize',f)})()</script>
-<div class="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div><canvas id="dust" aria-hidden="true"></canvas><div class="grain" aria-hidden="true"></div>
 <nav><a href="/" class="home"><img src="/assets/home/ora_logo.webp" alt="Ora"></a><a class="l" href="#coach">Orbi</a><a class="l" href="#science">Science</a><a class="l" href="#rewards">Rewards</a><a class="l" href="#plan">Plans</a><a class="l" href="#pro">Pricing</a><a class="l" href="#free">Free Tools</a><a class="cta" href="#join">Get early access</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
 <div id="orbi" role="img" aria-label="Orbi, Ora's coach. Drag to spin him, tap to make him hop."></div>
 
@@ -682,12 +673,13 @@ footer .consent{max-width:640px;margin:2px auto 0;line-height:1.55;text-wrap:bal
     <div class="plan reveal"><div class="pn">Ora</div><div class="pp">Free</div>
       <ul><li>Two-tap logging and 1,800+ exercises</li><li>Progress, PRs and strength trends</li><li>XP, ranks, badges, titles and gear</li><li>Friends, duels, leagues and weekly ranks</li></ul></div>
     <div class="plan pro reveal"><div class="tag">Founding offer</div><div class="pn prolock"><img src="/assets/home/ora_logo.webp" alt="Ora"><span class="protag">PRO</span><span>with Orbi</span></div>
-      <div class="pp">$119.99<small>/yr or $14.99/mo</small></div>
+      <div class="pp">$14.99<small>/month</small></div>
+      <div class="ppy">or <b>$119.99</b>/year <span class="save">Save $59.89 a Year</span></div>
       <ul><li><b>Everything in Free</b></li><li>Orbi, your AI training coach</li><li>Smart programs that adapt to how training goes</li><li>Weekly check-ins and in-session adjustments</li><li>Founding Member badge</li></ul>
       <div class="alt">14-day free trial on both. Your price is kept while your subscription stays active. Available Nov 30 – Dec 31, 2026, while the first 100 spots last.</div>
       <a class="cta" href="#join">Get early access</a></div>
   </div>
-  <div class="fine">After the Founding offer: Ora Pro is $24.99/mo (no trial) or $149.99/yr with a 14-day free trial. Purchases open at launch, and beta testers get first access to Founding pricing. Subscriptions renew automatically until you cancel. A free trial becomes a paid subscription unless you cancel at least 24 hours before it ends.</div>
+  <div class="fine">After the Founding offer: Ora Pro is $24.99/mo (no trial) or $149.99/yr with a 14-day free trial, which saves $149.89 a year. Purchases open at launch, and beta testers get first access to Founding pricing. Subscriptions renew automatically until you cancel. A free trial becomes a paid subscription unless you cancel at least 24 hours before it ends.</div>
 </div><div class="slot mid pro-slot" data-slot></div></section>
 
 <section id="free" data-hue="#0e2f66"><div class="copy ctr">
@@ -979,31 +971,6 @@ function stepAt(st, i) {
 }
 if (!reduce) { rise('#sci .sc', '#sci', .1); rise('#table', '#table', 0); rise('.plans .plan', '.plans', .15); }
 
-// ---- Background: drifting particles with depth (they move with the scroll at
-// different speeds, so the page feels deep) -----------------------------------
-(function dust() {
-  const c = document.getElementById('dust'), g = c.getContext('2d');
-  const phone = matchMedia('(max-width: 860px)').matches;
-  let W = 0, H = 0, dpr = phone ? 1 : Math.min(devicePixelRatio, 2); // specks need no retina detail on phones
-  const N = phone ? 50 : 140;
-  const parts = Array.from({ length: N }, () => ({ x: Math.random(), y: Math.random(), z: 0.2 + Math.random() * 0.8, tw: Math.random() * 6.28, sp: 0.4 + Math.random() }));
-  const size = () => { W = c.width = innerWidth * dpr; H = c.height = innerHeight * dpr; };
-  size(); addEventListener('resize', size);
-  function draw(t) {
-    g.clearRect(0, 0, W, H);
-    const sy = scrollY;
-    for (const p of parts) {
-      // Depth: near particles drift faster and move more with the scroll.
-      const y = ((p.y * H - sy * dpr * p.z * 0.25 - (reduce ? 0 : t * 0.006 * p.z * dpr)) % H + H) % H;
-      const a = (reduce ? 0.5 : 0.35 + 0.35 * Math.sin(t / 900 * p.sp + p.tw)) * p.z;
-      const r = (0.6 + p.z * 1.6) * dpr;
-      g.beginPath(); g.fillStyle = p.z > 0.75 ? `rgba(160,205,255,${a})` : `rgba(110,160,255,${a * 0.8})`;
-      g.arc(p.x * W, y, r, 0, 6.283); g.fill();
-    }
-    requestAnimationFrame(draw);
-  }
-  requestAnimationFrame(draw);
-})();
 
 // ---- Train together: live clocks, and the weekly ranks animate in -----------
 document.querySelectorAll('.clock').forEach(el => {
@@ -1162,4 +1129,4 @@ document.querySelectorAll('.cheer').forEach(btn => btn.addEventListener('click',
   }
   btn.innerHTML = 'Sent!'; btn.disabled = true;
 }));
-</script><script src="/assets/stats.js" defer></script></body></html>
+</script><script src="/assets/stats.js" defer></script><script src="/assets/skyline.js" data-mode="home" defer></script></body></html>

@@ -125,6 +125,7 @@ main{padding:14px 16px 30px}.art .ibox{float:none;width:auto;margin:0 0 14px}.mp
 body{position:relative;background:#070b14}
 .bd{position:absolute;top:0;left:0;right:0;height:640px;z-index:-1;overflow:hidden;background:url(/assets/xp/wiki/seasons_iron_autumn.webp) center 38%/cover no-repeat}
 .bd:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#070b1440 0%,#070b1488 30%,#070b14d9 62%,#070b14 100%)}
+.bd{-webkit-mask:linear-gradient(180deg,#000 55%,transparent);mask:linear-gradient(180deg,#000 55%,transparent)}
 .bd:after{content:'';position:absolute;inset:0;background:radial-gradient(45% 55% at 62% 18%,#f5a54226,transparent 70%),radial-gradient(40% 50% at 15% 10%,#3d8bff1f,transparent 70%)}
 .top{background:#0a1020b8;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .side{background:linear-gradient(180deg,#0a1020b3,#070b14 640px)}
