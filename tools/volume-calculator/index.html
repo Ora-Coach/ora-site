@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Roboto:wght@400;500;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/home/page.css?v=2026-11-15">
-<link rel="stylesheet" href="/assets/tools/tools.css?v=2026-11-22">
+<link rel="stylesheet" href="/assets/tools/tools.css?v=2026-11-30c">
 <script type="application/ld+json">[
 {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Ora","item":"https://oracoach.app/"},{"@type":"ListItem","position":2,"name":"Lifting Tools","item":"https://oracoach.app/tools/"},{"@type":"ListItem","position":3,"name":"Training Volume Calculator","item":"https://oracoach.app/tools/volume-calculator/"}]},
 {"@context":"https://schema.org","@type":"WebApplication","name":"Ora Training Volume Calculator","url":"https://oracoach.app/tools/volume-calculator/","applicationCategory":"HealthApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Orbi Labs LLC"}},
@@ -28,22 +28,25 @@
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
 <nav><a href="/"><img src="/assets/home/ora_logo.webp" alt="Ora home"></a><a class="l" href="/privacy/">Privacy</a><a class="l" href="/support/">Support</a><a class="cta" href="/#join">Get early access</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
-<main id="main" tabindex="-1">
+<main id="main" class="tw" tabindex="-1">
 <div class="head"><img src="/assets/home/chibi_thinking.webp" alt="" width="120" height="120"><div>
 <div class="kicker">FREE TOOL</div>
 <h1>Training Volume <span class="grad">Calculator</span></h1>
 <p class="lead">Add the exercises you do in a week and how many hard sets. See the sets each muscle gets, and which ones are low or high.</p></div></div>
 
-<section class="calc" aria-label="Training volume calculator">
+<section class="calc c-vol" aria-label="Training volume calculator">
  <div class="presets"><span>Start from</span><div class="pills" id="presets"></div></div>
+ <div class="cr">
  <div class="vol first" id="vol" aria-label="Weekly sets per muscle"></div>
  <div class="legend"><span><i class="lo"></i>Under 10</span><span><i class="ok"></i>10-20, where most lifters grow</span><span><i class="hi"></i>Over 20</span></div>
  <div class="res"><img src="/assets/home/chibi_coach.webp" alt=""><div><small>YOUR WEEK</small><b id="out">-</b><span class="sub" id="note"></span><div class="chips" id="chips"></div></div><button class="share" id="share" type="button">Copy link</button></div>
+ </div>
  <div class="box full weekbox"><div class="bl"><span>Your week</span><em>Hard sets per week</em></div>
   <div id="rows"></div>
   <div class="addrow"><select id="addSel" aria-label="Exercise to add"></select><button type="button" class="share" id="add">Add exercise</button></div></div>
 </section>
 
+<div class="duo"><div>
 <h2>How the sets are counted</h2>
 <ul>
 <li><strong>Hard sets only.</strong> Count working sets taken within about 3 reps of failure (RPE 7 or higher). Warm-ups don't count.</li>
@@ -51,6 +54,7 @@
 <li><strong>Per week, not per workout.</strong> Add up every session. Squatting 3 sets on Monday and 3 on Thursday is 6 sets a week.</li>
 </ul>
 
+</div><div>
 <h2>How much volume do you need?</h2>
 <p>Research on muscle growth finds more weekly sets tend to build more muscle, up to a point. A 2017 meta-analysis found that 10 or more sets per muscle per week led to more growth than fewer sets. Many lifters do well between 10 and 20.</p>
 <ul>
@@ -59,8 +63,10 @@
 <li><strong>Above 20</strong> can work for some muscles and some people, but it's easy to dig a recovery hole. Watch whether your lifts still go up.</li>
 </ul>
 
+</div></div>
 <div class="cta-card"><img src="/assets/home/chibi_thumbsup.webp" alt=""><div><b>Ora shows this in your plan</b><p>Ora's training blocks show the sets each muscle gets every week, so you can see where a plan is light before it costs you progress. Tap Why on any set to see where the number came from.</p><a class="cta" href="/#join">Get early access</a></div></div>
 
+<div class="duo"><div>
 <h2>Questions</h2>
 <details><summary>How many sets per muscle per week should I do?</summary><p>Most research on muscle growth finds that about 10 or more hard sets per muscle per week tends to beat fewer, and many lifters grow well in the 10-20 range. Beginners can grow on less. More than 20 can work, but only if you recover from it.</p></details>
 <details><summary>What counts as a hard set?</summary><p>A working set taken close to failure, usually within about 3 reps of it (RPE 7 or higher). Warm-up sets and easy sets don't count.</p></details>
@@ -68,6 +74,7 @@
 <details><summary>Is it better to split a muscle's sets across the week?</summary><p>Spreading them over two or more sessions makes each session more manageable and keeps the sets higher quality. Research suggests weekly volume matters more than how often you train a muscle, as long as the sets are hard.</p></details>
 <details><summary>What if a muscle is way above 20 sets?</summary><p>That's a lot of work for one muscle. If you're recovering well and still progressing, it may be fine. If the lifts stall or joints ache, move some of those sets to muscles that are lower.</p></details>
 
+</div><div>
 <h2>More free tools</h2>
 <div class="more"><a href="/tools/1rm-calculator/">1RM Calculator<span>Your max from any set, with RPE</span></a><a href="/tools/rpe-chart/">RPE Chart<span>Percent of max for every rep and RPE</span></a><a href="/tools/">All Lifting Tools<span>Plates, DOTS and more</span></a></div>
 
@@ -77,6 +84,7 @@
 <li>Schoenfeld BJ, Grgic J, Krieger J. How many times per week should a muscle be trained to maximize muscle hypertrophy? A systematic review and meta-analysis. J Sports Sci, 2019.</li>
 <li>Zourdos MC et al. Novel resistance training-specific RPE scale measuring repetitions in reserve. J Strength Cond Res, 2016.</li>
 </ul>
+</div></div>
 <p class="meta">Training guidance, not medical advice. Stop a set if something hurts.</p>
 </main>
 <footer><span>© 2026 Orbi Labs LLC · oracoach.app</span><div><a href="/">Home</a><a href="/wiki/">Wiki</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/health-data/">Consumer Health Data Privacy Policy</a><a href="/accessibility/">Accessibility</a><a href="/team/">Team</a><a href="/tools/">Lifting Tools</a><a href="/exercises/">Exercise Guides</a><a href="/compare/">Compare Apps</a><a href="/support/">Support</a></div></footer>
@@ -174,4 +182,4 @@ else rows = PRESETS['Upper/lower 4×'].map(r => r.slice());
 render();
 })();
 </script>
-<script src="/assets/stats.js" defer></script></body></html>
+<script src="/assets/stats.js" defer></script><script src="/assets/skyline.js" data-mode="calm" defer></script></body></html>

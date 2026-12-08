@@ -71,3 +71,112 @@ main.exw{max-width:1100px;display:grid;grid-template-columns:330px minmax(0,1fr)
  .stepc,.fix,.swaps{grid-template-columns:1fr}.exgrid,.exgrid.small{grid-template-columns:repeat(2,1fr)}
  .jump a{font-size:12px}.sets th,.sets td{padding:10px 8px;font-size:14px}
 }
+/* Hub pages (/exercises/, /exercises/all/, /exercises/<group>/): side rail on computers, muscle tabs + filter sheet on phones (Eric picked layout B, 2026-11-30).
+   Every class here starts with x so nothing reaches the guide pages. Search and equipment filters need JS; the tiles and links work without it. */
+main.xm{max-width:1760px}
+.xsr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.xm :focus-visible,.xsheet :focus-visible{outline:2px solid #9cc6ff;outline-offset:2px}
+.xhead{display:flex;align-items:center;gap:16px;margin-bottom:24px}
+.xhead img{width:88px;height:auto;flex:none;filter:drop-shadow(0 10px 20px #156cf644)}
+.xhead h1{font-size:clamp(34px,5vw,48px);margin:0 0 8px}
+.xintro{font-size:16.5px;line-height:1.6;color:var(--sub);max-width:70ch;margin:0}
+.xhead.xg{display:block}
+.xsbar{position:sticky;top:82px;z-index:10;margin:0 -8px 16px;padding:8px;border-radius:16px;background:#070d19e6;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.xsrow{display:flex;gap:8px}
+.xsearch{flex:1;display:none;align-items:center;gap:8px;height:44px;padding:0 8px 0 14px;border-radius:12px;background:#ffffff0a;border:1px solid #ffffff1f;color:#7f93b4;transition:border-color .15s,box-shadow .15s;cursor:text}
+.js .xsearch{display:flex}
+.xsearch:hover{border-color:#ffffff33}
+.xsearch:focus-within{border-color:#3D8BFF;box-shadow:0 0 0 3px #3d8bff2e}
+.xsearch input{flex:1;min-width:0;height:100%;background:none;border:0;outline:none;color:#fff;font:500 15px Roboto,system-ui,sans-serif}
+.xsearch input::placeholder{color:#7f93b4}
+.xsearch input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.xsearch kbd{font:600 12px/18px Roboto,system-ui,sans-serif;color:#9DB2D3;border:1px solid #ffffff26;border-bottom-width:2px;border-radius:6px;padding:0 7px;margin-right:4px}
+.xsearch:focus-within kbd,.xsearch.has kbd{display:none}
+.xclr{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;border:0;background:#ffffff12;color:#cfdbef;cursor:pointer}
+.xclr:hover{background:#ffffff22;color:#fff}
+.xclr[hidden],.xfbtn,.xtabs,.xeq{display:none}
+.xbl{display:grid;grid-template-columns:224px minmax(0,1fr);gap:24px;align-items:start}
+.xrail{position:sticky;top:158px;max-height:calc(100vh - 174px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ffffff30 transparent;padding:8px;border-radius:16px;background:#ffffff06;border:1px solid #ffffff14}
+.xrh{margin:8px 8px 4px;font:700 11.5px Roboto,system-ui,sans-serif;letter-spacing:.7px;text-transform:uppercase;color:#7f93b4}
+.xrail ul{list-style:none;margin:0;padding:0}.xrail li{margin:0}
+.xrail hr{border:0;border-top:1px solid #ffffff14;margin:8px}
+.js .xeq{display:block}
+.xmb{display:flex;align-items:center;justify-content:space-between;gap:8px;height:36px;padding:0 10px;border-radius:10px;color:#cfdbef;font:600 14px Roboto,system-ui,sans-serif;text-decoration:none}
+.xmb:hover{background:#ffffff0a;color:#fff}
+.xmb[aria-current]{background:#156CF6;color:#fff}
+.xmb[aria-current] .xcnt{color:#dbe8ff}
+.xck{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:10px;color:#cfdbef;font:500 14px Roboto,system-ui,sans-serif;cursor:pointer}
+.xck:hover{background:#ffffff0a;color:#fff}
+.xck input{width:16px;height:16px;margin:0;accent-color:#156CF6;flex:none}
+.xck .xcnt{margin-left:auto}
+.xcnt{font:500 13px Roboto,system-ui,sans-serif;color:#7f93b4}
+.xbh{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:0 0 12px}
+.xbh h2{font:700 22px/1.2 Fredoka;margin:0}
+.xbh.xsp{margin-top:32px}
+.xactive{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.xactive:empty{display:none}
+.xpill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 10px;border-radius:999px;background:#156cf626;border:1px solid #3d8bff55;color:#dbe8ff;font:600 12.5px Roboto,system-ui,sans-serif;cursor:pointer}
+.xpill.xtxt{background:none;border-color:transparent;color:#9cc6ff;padding:0 6px}
+.xsec{margin:0 0 24px}
+.xsec[hidden]{display:none}
+.xsec>h2{display:flex;align-items:baseline;gap:8px;margin:0 0 8px;font:700 12px Roboto,system-ui,sans-serif;letter-spacing:.7px;text-transform:uppercase;color:#9DB2D3}
+.xsec>h2 .xcnt{font-size:12px}
+.xgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:8px}
+.xv.xcut,.xsec.xcut{display:none}
+.xmore{display:flex;justify-content:center;margin:0 0 24px}
+.xmore[hidden]{display:none}
+.xmore .xbtn2{margin:0}
+.xv{display:flex;flex-direction:column;min-width:0;padding:8px 8px 12px;border-radius:14px;background:#ffffff06;border:1px solid #ffffff14;color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+.xv[hidden]{display:none}
+.xv:hover{border-color:#3d8bff66;background:#156cf60f;color:var(--ink)}
+.xv img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:10px;background:#fff;object-fit:contain;margin-bottom:8px}
+.xv b{font:700 14.5px/1.25 Fredoka;color:#fff;padding:0 4px}
+.xv small{font-size:12px;line-height:1.35;color:#8ea3c4;padding:0 4px;margin-top:2px}
+.xgroups{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+.xgcard{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-height:124px;padding:16px;border-radius:18px;background:#ffffff0a;border:1px solid #ffffff1c;color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+.xgcard:hover{border-color:#3D8BFF;background:#156cf614;color:var(--ink)}
+.xgcard b{display:block;font:700 19px/1.2 Fredoka;color:#fff}
+.xgcard svg{position:absolute;top:16px;right:16px;color:#7f93b4}
+.xgcard:hover svg{color:#9cc6ff}
+.xgcard .xth{display:flex;gap:6px}
+.xgcard .xth img{width:44px;height:44px;border-radius:9px;background:#fff;object-fit:contain}
+.xall{display:inline-block;margin:12px 0 0;font-weight:600;text-decoration:none}
+.xempty{margin:0 0 16px;padding:24px 16px;border-radius:16px;border:1px dashed #ffffff26;text-align:center;color:var(--sub)}
+.xempty[hidden]{display:none}
+.xempty b{display:block;font:700 18px Fredoka;color:#fff;margin-bottom:4px}
+.xbtn2{display:inline-flex;align-items:center;justify-content:center;height:40px;margin-top:12px;padding:0 16px;border-radius:12px;background:#ffffff0d;border:1px solid #ffffff26;color:#fff;font:600 14px Roboto,system-ui,sans-serif;cursor:pointer}
+.xbtn2:hover{border-color:#3d8bff88}
+.xsheet[hidden]{display:none}
+.xsheet{position:fixed;inset:0;z-index:40}
+.xscrim{position:absolute;inset:0;background:#000000a0}
+.xpanel{position:absolute;left:0;right:0;bottom:0;max-height:80vh;overflow-y:auto;padding:8px 16px calc(16px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:#0d1626;border-top:1px solid #ffffff1f;box-shadow:0 -12px 40px #00000080;animation:xup .2s ease-out}
+@keyframes xup{from{transform:translateY(40px);opacity:0}}
+.xgrab{width:40px;height:4px;border-radius:4px;background:#ffffff33;margin:0 auto 8px}
+.xpanel h2{font:700 18px Fredoka;margin:8px 0}
+.xpanel .xck{height:44px;font-size:15px}
+.xsheetbtns{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:16px}
+.xsheetbtns .xbtn2{margin:0;height:44px}
+.xprimary{height:44px;border:0;border-radius:12px;background:#156CF6;color:#fff;font:700 15px Roboto,system-ui,sans-serif;cursor:pointer}
+@media (max-width:900px){.xbl{grid-template-columns:200px minmax(0,1fr);gap:16px}.xgroups{grid-template-columns:1fr 1fr}}
+@media (max-width:700px){
+ .xhead{gap:12px;margin-bottom:16px}.xhead img{width:64px}
+ .xintro{font-size:15.5px}
+ .xsearch input{font-size:16px}
+ .xsearch kbd{display:none}
+ .xbl{display:block}
+ .xrail{display:none}
+ .js .xfbtn{display:inline-flex;align-items:center;gap:6px;flex:none;height:44px;padding:0 12px;border-radius:12px;background:#ffffff0a;border:1px solid #ffffff1f;color:#dbe8ff;font:600 14px Roboto,system-ui,sans-serif;cursor:pointer}
+ .xfbtn .xbadge{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#156CF6;color:#fff;font:700 11px/18px Roboto,system-ui,sans-serif;text-align:center}
+ .xfbtn .xbadge[hidden]{display:none}
+ .xtabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -8px -2px;padding:0 8px 2px}
+ .js .xtabs{margin-top:8px}
+ .xtabs::-webkit-scrollbar{display:none}
+ .xtabs a{flex:none;display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 12px;border-radius:999px;border:1px solid #ffffff1a;color:#9DB2D3;font:600 13px Roboto,system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+ .xtabs a .xcnt{font-size:12px}
+ .xtabs a[aria-current]{background:#156CF6;border-color:#156CF6;color:#fff}
+ .xtabs a[aria-current] .xcnt{color:#dbe8ff}
+ .xgrid{grid-template-columns:1fr 1fr}
+ .xgrid .xv img{aspect-ratio:auto;height:104px}
+ .xgcard{min-height:112px;padding:12px;gap:12px}.xgcard b{font-size:17px}.xgcard svg{top:12px;right:12px}
+ .xgcard .xth img{width:36px;height:36px}
+}
