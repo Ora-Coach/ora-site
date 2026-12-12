@@ -47,18 +47,4 @@
 <p class="meta">Training guidance, not medical advice. Stop a set if something hurts.</p>
 </main>
 <footer><span>© 2026 Orbi Labs LLC · oracoach.app</span><div><a href="/">Home</a><a href="/wiki/">Wiki</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/health-data/">Consumer Health Data Privacy Policy</a><a href="/accessibility/">Accessibility</a><a href="/team/">Team</a><a href="/tools/">Lifting Tools</a><a href="/exercises/">Exercise Guides</a><a href="/compare/">Compare Apps</a><a href="/support/">Support</a></div></footer>
-<script>
-// Store buttons: the App Store on iPhone and iPad, Google Play on Android,
-// both elsewhere (the same check as /invite/).
-(() => {
-  const ua = navigator.userAgent || '';
-  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  const android = /Android/.test(ua);
-  document.querySelectorAll('[data-store="android"]').forEach((a) => {
-    if (ios) a.style.display = 'none';
-    else if (android) a.classList.remove('ghost');
-  });
-  if (android) document.querySelectorAll('[data-store="ios"]').forEach((a) => { a.style.display = 'none'; });
-})();
-</script>
-<script src="/assets/stats.js" defer></script></body></html>
+<script src="/assets/stats.js" defer></script><script src="/assets/skyline.js" data-mode="calm" defer></script></body></html>

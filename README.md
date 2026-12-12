@@ -16,9 +16,10 @@ compiled app artifacts. See `ARCHITECTURE.md` for the split-domain architecture.
 ## Site shape
 
 - `/` - Ora marketing homepage: one plain HTML page with the 3D Orbi coach
-  (`assets/home/orbi3d.js`), full-page section navigation on desktop, App Store and
-  Google Play buttons (the device's store only, as on `/invite/`), and the Ora
-  Updates sign-up (`assets/waitlist.js`). three.js and GSAP load from jsDelivr at
+  (`assets/home/orbi3d.js`) over an animated pixel night skyline (`assets/skyline.js`,
+  `data-mode="home"`; Team, Support, 404, the Wiki and the lifting tools use the
+  calmer `data-mode="calm"`), full-page section navigation on desktop, and the
+  beta waitlist (`assets/waitlist.js`). three.js and GSAP load from jsDelivr at
   pinned versions; every other asset is in `assets/home/`.
 - `/invite/?code=ORA-XXXXXX` - friend invite landing page (Bring a Friend links from the app): shows the code with Copy, Open in Ora (`ora://friend?code=`), App Store / Google Play buttons (the device's store first) and how to enter the code. `noindex`; the code never leaves the page.
 - `/group/?code=CODE` - group invite landing page (group share links from the app): shows the code with Copy, an Open in Ora button (`ora://group?code=`), the store buttons and how to join with the code. `noindex`; the code never leaves the page.

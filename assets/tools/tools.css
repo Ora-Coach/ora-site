@@ -260,3 +260,5 @@ ol.steps li:before{content:counter(s);position:absolute;left:0;top:8px;width:30p
  .tw .hubcard .lifts-mini{margin-top:auto;padding-top:14px}
 }
 @media (min-width:1500px){.tw .hub b{font-size:21px}}
+/* Cards sit over the animated skyline (/assets/skyline.js): a solid navy backing under their tint keeps the city lights from showing through. */
+.calc,.hubcard,.lifts,.more a,.more .alt,.pct div,.wu div,.cmp div,.facts div{background-color:#0d1526e6}
