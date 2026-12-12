@@ -4,6 +4,8 @@
    data-train="1" adds the train to a calm page. Respects prefers-reduced-motion (draws one still frame). */
 (() => {
   const me = document.currentScript, MODE = (me && me.dataset.mode) || 'calm', CALM = MODE !== 'home', TRAIN_ON = !CALM || (me && me.dataset.train === '1');
+  // Home: Orbi stands on a steel pole in the middle of the city (the first screen), lit by his own glow.
+  const HERO = !CALM && document.querySelector('#hero [data-slot]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const st = document.createElement('style');
   st.textContent = `
@@ -102,13 +104,38 @@
     art.style.background = '#03050c';
     const c = pixelCanvas(); const g = c.getContext('2d'); scrim();
     let S;
+    // Orbi's spot on the first screen: his blue glow behind the city, the light on the buildings facing him,
+    // and the steel pole he sits on. All drawn at the skyline's pixel size; the loop fades the light and
+    // slides the pole down as you leave the first screen.
+    function heroArt(P, W, H, L, old) {
+      const se = HERO, hero = document.getElementById('hero'), hb = hero.getBoundingClientRect(), sw = se.offsetWidth, sh = se.offsetHeight;
+      const oL = (hb.left + se.offsetLeft + sw * .23) / P, oR = (hb.left + se.offsetLeft + sw * .77) / P, foot = Math.round((hb.top + scrollY + se.offsetTop + sh * .826) / P), ocx = (oL + oR) / 2, ow = oR - oL;
+      const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+      const glw = mk(W, H), gw = glw.getContext('2d'), gy = foot - ow * .45, GR = Math.min(H * .55, W * .7); gw.fillStyle = 'rgba(61,139,255,.3)';
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = 1 - Math.hypot(x - ocx, (y - gy) * 1.1) / GR; if (k > 0 && BAYER[y & 3][x & 3] < k * 14) gw.fillRect(x, y, 1, 1); }
+      const lit = mk(W, H), lg = lit.getContext('2d');
+      for (const li of [1, 2]) for (const b of L[li].blds) { const cx = b.x + b.w / 2, d = Math.abs(cx - ocx); if (d < ow * .45 || d > W * .42) continue; const k = 1 - d / (W * .42), ex = cx < ocx ? b.x + b.w - 1 : b.x;
+        lg.globalAlpha = Math.min(1, k * k * (li === 2 ? 1.3 : .9)); lg.fillStyle = li === 2 ? '#2f6fe0' : '#2557b8'; lg.fillRect(ex, b.top, 1, H - b.top); lg.fillStyle = '#4f8fff'; lg.fillRect(b.x, b.top, b.w, 1); }
+      lg.globalAlpha = 1;
+      const pw = Math.max(20, Math.round(ow * .8)), cw = pw + 8, PH = Math.max(8, H - foot + 6), pole = mk(cw, PH + 3), pg = pole.getContext('2d'), x0 = 4, top = 6, px = (x, y, c) => { pg.fillStyle = c; pg.fillRect(x, y, 1, 1); };
+      for (let y = top; y < PH + 3; y++) for (let x = 0; x < pw; x++) {
+        const u = x / (pw - 1), ring = (y - top) % 14;
+        let c = u < .1 || u > .9 ? '#050b20' : u > .62 ? '#091535' : u >= .22 && u < .32 ? '#24478f' : '#0e1d4a';
+        if (ring === 0) c = u < .1 || u > .9 ? '#0b1633' : '#1d3a80'; else if (ring === 1) c = '#040918';
+        px(x0 + x, y, c);
+      }
+      pg.globalAlpha = .35; for (let y = top; y < top + 10; y++) for (let x = 0; x < pw; x++) if (BAYER[y & 3][x & 3] < (1 - (y - top) / 10) * 9) px(x0 + x, y, '#3d7be8'); pg.globalAlpha = 1;
+      pg.fillStyle = '#0a1636'; pg.fillRect(0, 3, cw, 3); pg.fillStyle = '#132a63'; pg.fillRect(0, 3, cw, 1); pg.fillStyle = '#040918'; pg.fillRect(x0, top, pw, 1);
+      for (let x = 0; x < cw; x++) { const k = 1 - Math.abs(x - cw / 2) / (cw * .55); if (k > 0) for (let y = 3; y < 6; y++) if (BAYER[y & 3][x & 3] < k * 17) px(x, y, y === 3 ? '#8fc0ff' : '#2a5fd0'); }
+      return { glw, lit, pole, cw, ocx, foot, PH, drop: old && old.hero ? old.hero.drop : 0 };
+    }
     function build() {
       const P = innerWidth < 760 ? 3 : 4, W = Math.ceil(innerWidth / P), H = Math.ceil(innerHeight / P), LW = Math.ceil(W * 1.45), r = rng(7), lo = f => CALM ? f + (1 - f) * .3 : f;
       c.width = W; c.height = H; g.imageSmoothingEnabled = false;
       const sky = document.createElement('canvas'); sky.width = W; sky.height = H;
       sky.getContext('2d').putImageData(ditherSky(W, H, ['#03050c', '#050a1a', '#081230', '#0b1a45', '#10255c', '#18337a', '#22468f'], .82), 0, 0);
       // moon
-      const sg = sky.getContext('2d'), mx = Math.round(W * (innerWidth < 760 ? .7 : .8)), my = Math.round(H * (innerWidth < 760 ? .12 : .17)), mr = Math.max(5, Math.round(H * .055));
+      const sg = sky.getContext('2d'), mx = Math.round(W * (HERO ? (innerWidth < 760 ? -9 : .915) : innerWidth < 760 ? .7 : .8)), my = Math.round(H * (HERO ? (innerWidth < 760 ? -9 : .335) : innerWidth < 760 ? .12 : .17)), mr = Math.max(5, Math.round(H * .055));
       for (let y = -mr * 3; y <= mr * 3; y++) for (let x = -mr * 3; x <= mr * 3; x++) {
         const d = Math.hypot(x, y);
         if (d <= mr) { const sh = Math.hypot(x - mr * .45, y - mr * .35) > mr * 1.05; sg.fillStyle = d > mr - 1 ? '#c7d6f5' : sh ? '#e6eeff' : '#b4c6ea'; sg.fillRect(mx + x, my + y, 1, 1); }
@@ -152,15 +179,15 @@
       }
       const L = [layer(0), layer(1), layer(2)];
       // hero rooftop for Orbi on the near layer + neon ORA sign on the mid layer
-      const roofX = Math.round(W * (innerWidth < 760 ? .62 : .5)), roofTop = Math.round(H * lo(.84));
+      const roofX = Math.round(W * (HERO ? (innerWidth < 760 ? .05 : .15) : innerWidth < 760 ? .62 : .5)), roofTop = Math.round(H * lo(.84));
       const ng = L[2].cv.getContext('2d'); ng.fillStyle = '#02050d'; ng.fillRect(roofX - 14, roofTop, 44, H - roofTop); ng.fillStyle = '#0b1633'; ng.fillRect(roofX - 14, roofTop, 44, 1);
-      const signX = Math.round(W * .9), signY = Math.round(H * lo(.5));
+      const signX = Math.round(W * .9), signY = Math.round(H * (HERO ? .47 : lo(.5)));
       const mg = L[1].cv.getContext('2d'); mg.fillStyle = '#060d26'; mg.fillRect(signX - 3, signY + 4, 20, H); mg.fillStyle = '#0d1a40'; mg.fillRect(signX - 3, signY + 4, 20, 1);
       mg.fillStyle = '#0a1430'; mg.fillRect(signX + 1, signY + 6, 1, 3); mg.fillRect(signX + 11, signY + 6, 1, 3);
-      S = { P, W, H, LW, sky, stars, clouds, L, roofX, roofTop, signX, signY };
+      S = { P, W, H, LW, sky, stars, clouds, L, roofX, roofTop, signX, signY, hero: HERO ? heroArt(P, W, H, L, S) : null };
       if (EGG) S.E = buildEggs(W, H, LW, L, roofX);
     }
-    build(); onResize(build);
+    build(); onResize(build); if (HERO) addEventListener('ora-hero-layout', build);
     if (EGG) addEventListener('click', e => {
       if (!S.orbi || e.target.closest('a,button,input,textarea,select,label,summary,[role=button],.phone,.board,.badge,.card')) return;
       const bx = e.clientX * S.W / innerWidth, by = e.clientY * S.H / innerHeight, o = S.orbi;
@@ -177,7 +204,9 @@
       shootingStar(g, t, W, H, 7.5, 11, !!S.E);
       if (S.E) eggSky(g, t, W, H);
       for (const cl of clouds) { const x = Math.round(((cl.x - t * cl.sp) % (W * 1.4) + W * 1.4) % (W * 1.4) - cl.cv.width); g.globalAlpha = cl.a; g.drawImage(cl.cv, x, cl.y); g.globalAlpha = 1; }
-      const off = [Math.round(p * pan * .3), Math.round(p * pan * .6), Math.round(p * pan)];
+      const off = [Math.round(p * pan * .3), Math.round(p * pan * .6), Math.round(p * pan)], O = S.hero, HK = O ? Math.max(0, 1 - scrollY / (innerHeight * .85)) : 0;
+      if (HK > 0) { g.globalAlpha = HK; g.drawImage(O.glw, 0, 0); g.globalAlpha = 1; }
+      if (O) { const k = Math.min(1, scrollY / (innerHeight * .55)), want = k * k * (O.PH + 10); O.drop += (want - O.drop) * (reduce ? 1 : .22); if (Math.abs(want - O.drop) < .3) O.drop = want; }
       g.drawImage(L[0].cv, -off[0], 0);
       g.drawImage(L[1].cv, -off[1], 0);
       if (S.E) eggCrane(g, t, S.E, off[0]);
@@ -193,6 +222,8 @@
       else drawText(g, 'ORA', sx + 1, signY, '#1a2c55');
       if (S.E) eggMid(g, t, W, S.E, off[1], Math.round(p * pan * .8));
       g.drawImage(L[2].cv, -off[2], 0);
+      if (HK > 0) { g.globalAlpha = HK; g.drawImage(O.lit, -off[2], 0); g.globalAlpha = 1; }
+      if (O && O.drop < O.PH + 8) g.drawImage(O.pole, Math.round(O.ocx - O.cw / 2), O.foot - 3 + Math.round(O.drop));
       if (S.E) eggNear(g, t, S.E, off[2]);
       // Orbi pressing a tiny barbell on his rooftop
       S.t = t; const hu = S.hop != null ? (t - S.hop) / .7 : 9, hop = hu >= 0 && hu < 1 ? Math.round(Math.sin(Math.PI * hu) * 7) : 0;

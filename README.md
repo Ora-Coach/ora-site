@@ -17,7 +17,7 @@ compiled app artifacts. See `ARCHITECTURE.md` for the split-domain architecture.
 
 - `/` - Ora marketing homepage: one plain HTML page with the 3D Orbi coach
   (`assets/home/orbi3d.js`) over an animated pixel night skyline (`assets/skyline.js`,
-  `data-mode="home"`; Team, Support, 404, the Wiki and the lifting tools use the
+  `data-mode="home"`, which also draws the steel pole Orbi stands on and his blue light on the first screen; Team, Support, 404, the Wiki and the lifting tools use the
   calmer `data-mode="calm"`), full-page section navigation on desktop, and the
   beta waitlist (`assets/waitlist.js`). three.js and GSAP load from jsDelivr at
   pinned versions; every other asset is in `assets/home/`.

@@ -166,7 +166,7 @@
  ]
 }
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Roboto:wght@400;500;700;900&family=Luckiest+Guy&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Figtree:wght@800&family=Roboto:wght@400;500;700;900&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
@@ -198,9 +198,9 @@ h1 .line{white-space:nowrap}
 #hero{grid-template-columns:1.25fr .75fr}
 #hero .slot.big{width:max(300px,min(38vw,62vh));max-width:none}
 h1 .w{display:inline-block}
-.grad{padding-bottom:.14em;margin-bottom:-.14em}
-.grad{background:linear-gradient(90deg,#fff,#9cc6ff 40%,#3D8BFF);-webkit-background-clip:text;background-clip:text;color:transparent}
-h2{font:700 clamp(40px,4.8vw,66px)/1 Fredoka;margin:0 0 18px}
+/* Titles: a white first part and a solid blue second part (owner's pick, 2026-12-12). */
+.grad{color:#4b93ff}
+h2{font:800 clamp(40px,4.8vw,66px)/1.02 Figtree,Roboto,sans-serif;letter-spacing:-.035em;margin:0 0 18px}
 p.lead{font-size:19px;line-height:1.55;color:var(--sub);margin:0 0 28px}
 .kicker{font:400 14px 'Luckiest Guy';letter-spacing:1.5px;color:var(--blue2);margin-bottom:10px}
 .btns{display:flex;gap:12px;flex-wrap:wrap}
@@ -583,6 +583,33 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
  .showstick nav .cta{display:none}.showstick nav{padding-right:18px}
 }
 
+/* First screen (owner's pick, 2026-12-12): one centered title over the city and Orbi on a steel pole
+   (the pole and his light are drawn by /assets/skyline.js). The script after #hero sets --s and --y. */
+#hero{display:block;height:100vh;min-height:600px;padding:0;overflow:clip;--h:min(4.7vw,9.4vh);--top:clamp(94px,13.8vh,170px);--s:min(42vw,70vh);--y:calc(44vh - .195*var(--s))}
+#hero .copy{position:absolute;z-index:6;left:0;right:0;top:var(--top);max-width:none;text-align:center;padding:0 20px}
+#hero h1{font:800 calc(var(--h)*1.04)/1.06 Figtree,Roboto,sans-serif;letter-spacing:-.045em;margin:0;color:#fff;text-shadow:0 .03em .3em #020614a6}
+#hero h1 br{display:none}#hero h1{white-space:nowrap}#hero h1 .line{white-space:nowrap}#hero h1 .line~.line{margin-left:.24em}#hero h1 .b{color:#4b93ff}
+#hero p.lead{margin:calc(var(--h)*.3) auto calc(var(--h)*.42);max-width:44em;font-size:clamp(16px,1.42vw,23px);line-height:1.45;text-wrap:balance;color:#d3e2fb}
+#hero .brow{--b:clamp(48px,4vw,64px);margin:0 auto;justify-content:center;width:auto}
+#hero .mrow{width:auto;justify-content:center;margin-top:12px;gap:6px 16px}#hero .micro{color:#b9cdf0}
+#hero .slot.big{position:absolute;width:var(--s);max-width:none;margin:0;left:calc(50% - var(--s)/2);top:var(--y)}
+/* The city's dark shade (in skyline.js) stays off on the first screen and comes back below it. */
+#ora-sky .scrim{opacity:var(--away,1)}
+@media (prefers-reduced-motion:no-preference){
+ #hero h1 .w{animation:wIn .75s var(--d) cubic-bezier(.25,1.6,.45,1) backwards}
+ #hero .lead{animation:up .7s .95s cubic-bezier(.2,.8,.2,1) backwards}
+ #hero .badges a{animation:pop .6s 1.1s cubic-bezier(.25,1.5,.45,1) backwards}#hero .badges a+a{animation-delay:1.2s}
+ #hero .mrow{animation:up .6s 1.35s ease-out backwards}}
+@keyframes wIn{from{opacity:0;transform:translateY(.55em) scale(.6) rotate(-6deg)}60%{opacity:1}}
+@keyframes up{from{opacity:0;transform:translateY(16px)}}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.85)}}
+@media (max-width:860px){
+ /* Orbi's box is wider than a phone here; clipping it at the body keeps the page from zooming out. */
+ html{overflow-x:clip}body{position:relative;overflow-x:clip}
+ #hero{--h:8.2vw;--top:92px;--s:124vw;--y:calc(47vh - .195*var(--s))}#hero h1 .line{display:block;white-space:normal;text-wrap:balance}#hero h1 .line~.line{margin-left:0}#hero h1 br{display:none}
+ #hero p.lead{font-size:16.5px;margin:12px auto 16px;max-width:21em}#hero .brow{--b:46px}#hero .brow .badges{flex-wrap:nowrap}
+ #hero .slot.big{order:0}
+}
 </style><link rel="stylesheet" href="/assets/get/get.css?v=2026-12-11b"><script src="/assets/get/get.js?v=2026-12-11"></script>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
@@ -592,18 +619,31 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 
 <main id="main" tabindex="-1">
 <section id="hero" data-hue="#0b2a6b"><div class="copy">
-  <div class="kicker">AI coach · training + food · game</div>
-  <h1><span class="line"><span class="w">Coached</span> <span class="w">like</span> <span class="w">a</span> <span class="w grad">pro.</span></span><br><span class="line"><span class="w">Hooked</span> <span class="w">like</span> <span class="w">a</span> <span class="w grad">game.</span></span></h1>
-  <p class="lead">Ora is one coach for your training and your food. <b>Orbi</b>, its AI coach, sees both, so it can tell you why a lift stalls or your energy dips.<span class="xd"> Log a set in two taps, log a meal from 12,700+ foods, and level up every time you lift.</span></p>
-  <div class="brow"><div class="badges"><a class="ios" href="https://apps.apple.com/app/id6777463062"><img src="/assets/get/app-store.svg" alt="Download on the App Store" width="180" height="60"></a><a class="and" href="https://play.google.com/store/apps/details?id=com.oracoach.app"><img src="/assets/get/google-play.png" alt="Get it on Google Play" width="201" height="60"></a></div><div class="qmini" tabindex="0" role="img" aria-label="QR code that opens Ora in your phone's app store"><img src="/assets/get/qr.svg" alt=""><div class="qbig gpanel"><div class="qr"><img src="/assets/get/qr.svg" alt=""></div><b>Scan to get Ora</b></div></div></div>
-  <div class="mrow"><a class="meet" href="#coach">Meet Orbi ↓</a><span class="micro">Free on iPhone · Early access on Android</span><span class="micro scanl" aria-hidden="true">Scan ↑</span></div>
-  <div class="stats">
-    <div class="stat"><img src="/assets/home/chibi_lifting.webp" alt=""><b data-count="1800" data-suffix="+">1,800+</b><span>exercises</span></div>
-    <div class="stat"><img src="/assets/home/chibi_thumbsup.webp" alt=""><b data-count="12700" data-suffix="+">12,700+</b><span>foods</span></div>
-    <div class="stat"><img src="/assets/home/badge_founding_member.webp" alt=""><b data-count="47">47</b><span>badges to unlock</span></div>
-  </div>
-  <span class="hint" id="hint">Psst, drag Orbi to spin him · tap to make him hop</span>
+  <h1><span class="line"><span class="w" style="--d:0.15s">One</span> <span class="w" style="--d:0.20s">app</span> <span class="w" style="--d:0.25s">to</span> <span class="w" style="--d:0.30s">eat,</span> <span class="w" style="--d:0.35s">lift</span> <span class="w" style="--d:0.40s">and</span> <span class="w" style="--d:0.45s">level</span> <span class="w" style="--d:0.50s">up.</span></span><br><span class="line b"><span class="w" style="--d:0.62s">With</span> <span class="w" style="--d:0.67s">a</span> <span class="w" style="--d:0.72s">coach</span> <span class="w" style="--d:0.77s">that</span> <span class="w" style="--d:0.82s">sees</span> <span class="w" style="--d:0.87s">it</span> <span class="w" style="--d:0.92s">all.</span></span></h1>
+  <p class="lead"><b>Orbi</b>, your AI coach, reads your lifts and your food together. Every workout earns XP, and your friends can push you in leagues and duels.</p>
+  <div class="brow"><div class="badges"><a class="ios" href="https://apps.apple.com/app/id6777463062"><img src="/assets/get/app-store.svg" alt="Download on the App Store" width="180" height="60"></a><a class="and" href="https://play.google.com/store/apps/details?id=com.oracoach.app"><img src="/assets/get/google-play.png" alt="Get it on Google Play" width="201" height="60"></a></div></div>
+  <div class="mrow"><a class="meet" href="#coach">Meet Orbi ↓</a><span class="micro">Free on iPhone · Early access on Android</span></div>
 </div><div class="slot big" data-slot></div></section>
+<script>
+// First screen: Orbi stands under the text on his pole. On short or narrow screens he shrinks so the
+// text never covers him and his feet stay on screen. The skyline redraws the pole when this changes.
+(() => {
+  const hero = document.getElementById('hero'), copy = hero.querySelector('.copy'); let to;
+  const h1 = hero.querySelector('h1'), fit = () => { h1.style.fontSize = ''; if (innerWidth <= 860) return; const g = document.createRange(); g.selectNodeContents(h1);
+    let k = 1; while (k > .6 && g.getBoundingClientRect().width > h1.clientWidth) { k -= .03; h1.style.fontSize = 'calc(var(--h) * 1.04 * ' + k + ')'; } };
+  const lay = () => {
+    fit(); const vw = innerWidth, vh = hero.offsetHeight, ph = vw <= 860, feet = .9 * vh;
+    let s = ph ? 1.24 * vw : Math.min(.42 * vw, .7 * vh);
+    const top = Math.max((ph ? .47 : .44) * vh, copy.offsetTop + copy.offsetHeight + 14);
+    if (top + .631 * s > feet) s = Math.max(120, (feet - top) / .631);
+    hero.style.setProperty('--s', s.toFixed(1) + 'px'); hero.style.setProperty('--y', (top - .195 * s).toFixed(1) + 'px');
+    dispatchEvent(new Event('ora-hero-layout'));
+  };
+  lay(); addEventListener('resize', () => { clearTimeout(to); to = setTimeout(lay, 150); }); if (document.fonts) document.fonts.ready.then(lay);
+  const away = () => document.documentElement.style.setProperty('--away', Math.min(1, Math.max(0, scrollY / innerHeight * 1.3 - .3)).toFixed(2));
+  addEventListener('scroll', away, { passive: true }); away();
+})();
+</script>
 
 <section id="coach" data-hue="#0e3a8a"><div class="slot mid" data-slot></div><div class="copy">
   <div class="kicker">Ora Pro · Meet Orbi</div>
@@ -827,7 +867,6 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
 const orbi = createOrbi(box, { hopOnLoad: !reduce, jump: 0.22, target: 1.2, onHop: () => { if (!chatHop) window.__hops = (window.__hops || 0) + 1; } }); // test hook: travel jumps only
 let chatHop = false;
-box.addEventListener('pointerdown', () => { hint.style.opacity = 0; }, { once: true });
 const BOX = 560;
 
 // ---- Sections and their Orbi slots ------------------------------------------
@@ -1023,7 +1062,6 @@ addEventListener('scrollend', () => {
 // ---- Reveals (opacity/translate only, so nothing ends half-rotated) ---------
 const rise = (sel, trigger, stagger = .15) => gsap.to(sel, { opacity: 1, y: 0, stagger, duration: .7, ease: 'power3.out', scrollTrigger: { trigger, start: 'top 80%', once: true } });
 if (!reduce) {
-  gsap.from('h1 .w', { opacity: 0, y: 40, stagger: .12, duration: .9, ease: 'back.out(1.6)', delay: .2 });
   rise('#gym .friend', '#gym', .15);
   gsap.from('#tilt', { y: 120, opacity: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: '#stage', start: 'top 85%', once: true } });
 }
