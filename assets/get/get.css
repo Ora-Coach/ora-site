@@ -1,0 +1,43 @@
+/* Download buttons, shared by every page (2026-12-11).
+   get.js marks phones and tablets: html.ios or html.android. They see only
+   their own store; computers see both stores and the QR code.
+   Badges are Apple's and Google's own art. Don't recolor, crop, tilt or
+   animate them, and keep the App Store first and Google Play as tall as it. */
+.badges{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.badges a{display:block;line-height:0;border-radius:12px;text-decoration:none}
+.badges a:focus-visible,.qmini:focus-visible{outline:3px solid #9cc6ff;outline-offset:3px}
+.badges img{height:60px;width:auto;display:block}
+html.ios .badges .and,html.android .badges .ios{display:none}
+.cta-card .badges{margin-top:4px}
+.gpanel{background:#0d182c;border:1px solid #ffffff22;border-radius:24px;box-shadow:0 18px 50px #0008}
+.qr{background:#fff;border-radius:16px;padding:12px;line-height:0;flex:none}.qr img{width:176px;height:176px;display:block}
+a.login{background:#ffffff10;box-shadow:inset 0 0 0 1px #ffffff2a}
+
+/* Badges with a QR code the same height beside them; pointing at it, or
+   tabbing to it, opens it large. */
+.brow{--b:70px;display:flex;gap:12px;align-items:center;width:max-content;max-width:100%}
+.brow .badges{flex-wrap:nowrap}.brow .badges img{height:var(--b)}
+.qmini{position:relative;width:var(--b);height:var(--b);background:#fff;border-radius:11px;padding:6px;cursor:zoom-in;line-height:0;flex:none;box-sizing:border-box}
+.qmini>img{width:100%;height:100%;display:block}
+.qbig{position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%);padding:14px 14px 13px;display:none;text-align:center;z-index:9;color:#fff}
+.qbig b{font:700 17px/1 Fredoka,system-ui,sans-serif;display:block;margin-top:13px}
+.qmini:hover .qbig,.qmini:focus .qbig{display:block}
+html.ios .qmini,html.android .qmini{display:none}
+
+/* "Get Ora" pop-up, placed by get.js beside the button that opened it. */
+.getpop{position:fixed;z-index:60;width:400px;max-width:calc(100vw - 24px);padding:20px;color:#eaf2ff;box-sizing:border-box;text-align:left;font-family:Roboto,system-ui,sans-serif}
+.getpop[hidden]{display:none}
+.getpop .r{display:flex;gap:18px;align-items:center}.getpop .qr{padding:9px}.getpop .qr img{width:108px;height:108px}
+.getpop b{font:700 21px/1.15 Fredoka,system-ui,sans-serif;display:block;margin-bottom:5px;color:#fff}.getpop p{color:#9db2d3;font-size:14px;line-height:1.45;margin:0}
+.getpop .alt2{display:flex;gap:10px;margin-top:16px}
+.getpop .alt2 a{flex:1;text-align:center;padding:11px;border-radius:999px;background:#ffffff10;box-shadow:inset 0 0 0 1px #ffffff2a;font-weight:700;font-size:14px;color:#fff;text-decoration:none}.getpop .alt2 a:hover{background:#ffffff1f}
+
+@media (max-width:860px){
+ .qmini{display:none}
+ html.ios .badges img,html.android .badges img{height:68px}
+ .cta-card .badges{justify-content:center}
+ .brow{width:auto}
+ /* A narrow window on a computer still shows both stores. */
+ .badges img,.brow .badges img{height:52px}
+ .brow .badges{flex-wrap:wrap}
+}

@@ -41,8 +41,10 @@ compiled app artifacts. See `ARCHITECTURE.md` for the split-domain architecture.
   `assets/tools/tools.css`, `assets/tools/barbell.js` (plate math and the barbell
   drawing) and, for the six 1RM pages, `assets/tools/1rm.js`. The six 1RM pages
   share their calculator markup, so a change to it goes into all six.
+- `/get/`: where the QR code lands. Phones go on to their own store; computers see both stores. Not in the sitemap.
+- Download buttons: `assets/get/` holds the official App Store and Google Play badges, the QR code, `get.css` and `get.js`, shared by every page. Link `get.css` and load `get.js` in the head (not deferred), then use the `.badges` block, or `<a class="cta" href="/get/" data-get>` for a button that opens the QR pop-up on computers and the right store on phones. Keep the badges as Apple and Google drew them: App Store first, same height, never recolored. Change "Early access on Android" when the Play listing leaves open testing.
 - `/exercises/`: exercise guides for popular lifts only (Eric, 2026-11-22: ~100 max, art checked by eye). Images come from app.oracoach.app/media/exercises/ (Ora repo `web_media/`), not this repo. Styles in `assets/tools/exercise.css`.
-- `/compare/`: honest app comparisons, with a hub at `/compare/` (linked from every footer as Compare Apps): `/compare/ora-vs-hevy/`, `/compare/ora-vs-strong/`, `/compare/ora-vs-fitbod/` and `/compare/best-ai-workout-apps/`. Every fact about another app is footnoted to that app's own site, help center or store listing, with the date checked; a fact that can't be sourced is left out, never guessed. They share `assets/compare/compare.css` (on top of `page.css` and `tools.css`). `<!-- LAUNCH: ... -->` comments mark the platform wording and CTAs to change when Ora is on the App Store.
+- `/compare/`: honest app comparisons, with a hub at `/compare/` (linked from every footer as Compare Apps): `/compare/ora-vs-hevy/`, `/compare/ora-vs-strong/`, `/compare/ora-vs-fitbod/` and `/compare/best-ai-workout-apps/`. Every fact about another app is footnoted to that app's own site, help center or store listing, with the date checked; a fact that can't be sourced is left out, never guessed. They share `assets/compare/compare.css` (on top of `page.css` and `tools.css`). Their CTA cards, like the tool pages', show the store badges.
 - `/robots.txt` (AI-training crawlers may not collect `/assets/`; images for the exercise pages are served from app.oracoach.app/media/, which blocks them entirely) and `/sitemap.xml`.
 
 The old SEO pages, guides and sponsor page were removed on 2026-10-08.
@@ -52,8 +54,9 @@ The old SEO pages, guides and sponsor page were removed on 2026-10-08.
 There is no framework, package manager, install step, or build command in this
 repository. The site is plain static HTML/CSS/JS and public image assets.
 
-The beta form is static: it opens a prefilled email to
-`support@oracoach.app` instead of posting to a private backend.
+The Ora Updates form (the beta waitlist until launch) posts to Ora's
+`joinWaitlist` endpoint; if no endpoint is set it opens a prefilled email to
+`support@oracoach.app`.
 
 ## GitHub Pages deployment
 
