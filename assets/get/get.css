@@ -2,11 +2,15 @@
    get.js marks phones and tablets: html.ios or html.android. They see only
    their own store; computers see both stores and the QR code.
    Badges are Apple's and Google's own art. Don't recolor, crop, tilt or
-   animate them, and keep the App Store first and Google Play as tall as it. */
+   redraw them (the small lift on hover is the owner's pick), and keep the App Store first and Google Play as tall as it. */
 .badges{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .badges a{display:block;line-height:0;border-radius:12px;text-decoration:none}
 .badges a:focus-visible,.qmini:focus-visible{outline:3px solid #9cc6ff;outline-offset:3px}
 .badges img{height:60px;width:auto;display:block}
+/* The picture lifts, not the link, so the pointer never falls off its edge. */
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+ .badges img{transition:transform .2s}.badges a:hover img{transform:translateY(-3px)}
+}
 html.ios .badges .and,html.android .badges .ios{display:none}
 .cta-card .badges{margin-top:4px}
 .gpanel{background:#0d182c;border:1px solid #ffffff22;border-radius:24px;box-shadow:0 18px 50px #0008}
