@@ -554,7 +554,8 @@ footer h2{font-size:clamp(44px,5vw,72px);margin:0 0 16px}
 footer p.lead{font-size:20px;margin:0 0 30px}
 footer .brow{--b:84px;gap:14px}footer .brow .badges{gap:14px}footer .qmini{border-radius:13px;padding:7px}
 .fin .micro{margin-top:18px;font-size:14px}
-.after{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:1.15fr 1fr;gap:64px;align-items:start;padding:20px 0 72px}
+.rest{padding-top:72px} /* room for the nav when this stop glides in */
+.after{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:1.15fr 1fr;gap:64px;align-items:start;padding:20px 0 44px}
 .after>div:first-child{padding-top:30px}
 .after h3{font:700 28px/1.1 Fredoka;margin:0 0 14px}
 .after .faq{margin:0;max-width:none}.after .faq details{padding:17px 2px}.after .faq summary{font-size:17px}
@@ -576,7 +577,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
  .mid-cta .cta{width:100%;justify-content:center;padding:15px}.mid-cta span{width:100%;text-align:center}
  .fin{padding:90px 0 50px;min-height:86vh}
  footer .slot{width:210px}footer p.lead{font-size:18px}:is(html.ios,html.android) footer .brow .badges img{height:78px}footer .brow .badges{justify-content:center}
- .after{grid-template-columns:1fr;gap:44px;padding-bottom:52px}.after>div:first-child{padding-top:0}.upd{padding:22px}
+ .rest{padding-top:0}.after{grid-template-columns:1fr;gap:44px;padding-bottom:52px}.after>div:first-child{padding-top:0}.upd{padding:22px}
  footer .links.cols{grid-template-columns:1fr 1fr;gap:34px 20px}footer:after{height:640px}
  .stick{position:fixed;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:25;align-items:center;gap:12px;padding:10px 12px;border-radius:20px}
  .showstick .stick{display:flex}.stick img{border-radius:11px;display:block}.stick b{font:700 17px/1.1 Fredoka;display:block}.stick span{color:var(--sub);font-size:12.5px;line-height:1.3;display:block;margin-top:2px}.stick .cta{margin-left:auto;padding:10px 22px}
@@ -614,7 +615,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
 <script>(function(){function f(){var b=innerWidth<=860?1:Math.max(1,Math.min(innerWidth/1500,innerHeight/940,1.8));document.documentElement.style.setProperty('--big',b.toFixed(3))}f();addEventListener('resize',f)})()</script>
-<nav><a href="/" class="home"><img src="/assets/home/ora_logo.webp" alt="Ora"></a><a class="l" href="#coach">Orbi</a><a class="l" href="#food">Food</a><a class="l" href="#science">Science</a><a class="l" href="#rewards">Rewards</a><a class="l" href="#plan">Plans</a><a class="l" href="#pro">Pricing</a><a class="l" href="#free">Free Tools</a><a class="cta" href="/get/" data-get>Get Ora</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
+<nav><a href="/" class="home"><img src="/assets/home/ora_logo.webp" alt="Ora"></a><a class="l" href="#coach">Orbi</a><a class="l" href="#food">Food</a><a class="l" href="#plan">Plans</a><a class="l" href="#science">Science</a><a class="l" href="#rewards">Rewards</a><a class="l" href="#pro">Pricing</a><a class="l" href="#free">Free Tools</a><a class="cta" href="/get/" data-get>Get Ora</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
 <div id="orbi" role="img" aria-label="Orbi, Ora's coach. Drag to spin him, tap to make him hop."></div>
 
 <main id="main" tabindex="-1">
@@ -673,6 +674,21 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
   <div class="phone p2"><div class="scr"><img class="on" src="/assets/home/app_snap_meal.webp?v=2026-12-08" alt="Snap a Meal: Orbi's estimate from a lunch photo, with each food listed to check before you log it" loading="lazy" decoding="async"></div><i class="glare"></i></div>
 </div></div></section>
 
+<section id="plan" data-hue="#12306e"><div class="copy">
+  <div class="kicker">Plans that think ahead</div>
+  <h2>A plan for the <span class="grad">whole block.</span></h2>
+  <p class="lead">Orbi builds your program around your goal and style, then plans the weeks ahead: build-up phases, deloads and returns.</p>
+  <ul class="ticks">
+    <li><b>Why This Set.</b> Tap Why on any set to see the reason behind the number, in plain words.</li>
+    <li><b>Test Day.</b> Measure a new max when you're ready, never after logged pain or a sick day.</li>
+    <li><b>Weekly check-ins.</b> Orbi looks at what you did and what's next, and asks before it changes anything.</li>
+    <li><b>Your style.</b> Powerlifting, bodybuilding, powerbuilding, general strength or general fitness.</li>
+  </ul>
+</div><div class="stage plain"><div class="slot peek planpeek" data-slot></div><div class="tilt">
+  <div class="phone p1"><div class="scr"><img class="on" src="/assets/home/app_block.webp?v=2026-11-22" alt="A training block plan: phases, a deload week and a Test Day"></div><i class="glare"></i></div>
+  <div class="phone p2"><div class="scr"><img class="on" src="/assets/home/app_why.webp?v=2026-11-22" alt="Why This Set: the reason behind the next set's target"></div><i class="glare"></i></div>
+</div></div></section>
+
 <section id="science" data-hue="#123d7a"><div class="copy wide">
   <div class="kicker">Evidence, not bro-science</div>
   <h2>Built on <span class="grad">published research.</span></h2>
@@ -714,26 +730,11 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
   <h2>Every set, <span class="grad">two taps.</span></h2>
   <p class="lead">Next-set targets, rest timers and quick swaps keep up with your session instead of slowing it down. Your progress builds itself.</p>
   <a class="cta ghost" href="#rewards">See what you earn →</a>
-  <div class="screens" id="screenNames" role="group" aria-label="Show a screen"><button class="on">Training</button><button>Workout</button><button>Orbi</button><button>Progress</button><button>Profile</button><button>Social</button></div>
+  <div class="screens" id="screenNames" role="group" aria-label="Show a screen"><button class="on">Training</button><button>Workout</button><button>Orbi</button><button>Social</button><button>Profile</button><button>Progress</button></div>
     <div class="slot logslot" data-slot></div>
 </div><div class="stage" id="stage"><div class="tilt" id="tilt">
-  <div class="phone p1"><div class="scr"><img class="on" src="/assets/home/app_training.webp?v=2026-11-22" alt="Ora's Training tab: today's steps, the program, this week's sessions and the next workout" data-name="Training" data-tap="50,40"><img src="/assets/home/app_workout.webp?v=2026-11-22" alt="A workout in progress: Ora eases the next set back after a hard one and explains why" data-name="Workout" data-tap="86,20"><img src="/assets/home/app_coach.webp?v=2026-11-22" alt="Orbi answering whether to go up on bench next week" data-name="Orbi" data-tap="11,94"></div><i class="tap"></i><i class="glare"></i></div>
-  <div class="phone p2"><div class="scr"><img class="on" src="/assets/home/app_progress.webp?v=2026-11-22" alt="Ora's Progress tab: a year of workouts, volume, PRs and lifts then and now" data-name="Progress" data-tap="87,94"><img src="/assets/home/app_profile.webp?v=2026-11-22" alt="Ora's Profile tab: a Gold-rank card with level, badges, best lift and streak" data-name="Profile" data-tap="71,94"><img src="/assets/home/app_social.webp?v=2026-11-22" alt="Ora's Social tab: a Duo Streak, friends' activity and cheers" data-name="Social" data-tap="31,94"></div><i class="tap"></i><i class="glare"></i></div>
-</div></div></section>
-
-<section id="plan" data-hue="#12306e"><div class="copy">
-  <div class="kicker">Plans that think ahead</div>
-  <h2>A plan for the <span class="grad">whole block.</span></h2>
-  <p class="lead">Orbi builds your program around your goal and style, then plans the weeks ahead: build-up phases, deloads and returns.</p>
-  <ul class="ticks">
-    <li><b>Why This Set.</b> Tap Why on any set to see the reason behind the number, in plain words.</li>
-    <li><b>Test Day.</b> Measure a new max when you're ready, never after logged pain or a sick day.</li>
-    <li><b>Weekly check-ins.</b> Orbi looks at what you did and what's next, and asks before it changes anything.</li>
-    <li><b>Your style.</b> Powerlifting, bodybuilding, powerbuilding, general strength or general fitness.</li>
-  </ul>
-</div><div class="stage plain"><div class="slot peek planpeek" data-slot></div><div class="tilt">
-  <div class="phone p1"><div class="scr"><img class="on" src="/assets/home/app_block.webp?v=2026-11-22" alt="A training block plan: phases, a deload week and a Test Day"></div><i class="glare"></i></div>
-  <div class="phone p2"><div class="scr"><img class="on" src="/assets/home/app_why.webp?v=2026-11-22" alt="Why This Set: the reason behind the next set's target"></div><i class="glare"></i></div>
+  <div class="phone p1"><div class="scr"><img class="on" src="/assets/home/app_training.webp?v=2026-12-12" alt="Ora's Training tab: today's steps, the program, this week's sessions and the next workout" data-name="Training" data-tap="50,72"><img src="/assets/home/app_workout.webp?v=2026-12-12" alt="A workout in progress: Ora eases the next set back after a hard one and explains why" data-name="Workout" data-tap="21,11"><img src="/assets/home/app_coach.webp?v=2026-12-12" alt="Orbi answering whether to go up on bench next week" data-name="Orbi" data-tap="13,92"></div><i class="tap"></i><i class="glare"></i></div>
+  <div class="phone p2"><div class="scr"><img class="on" src="/assets/home/app_social.webp?v=2026-12-12" alt="Ora's Social tab: a Duo Streak, friends' activity and cheers" data-name="Social" data-tap="86,92"><img src="/assets/home/app_profile.webp?v=2026-12-12" alt="Ora's Profile tab: an Olympus-frame card with level, rank, workouts, badges and streak" data-name="Profile"><img src="/assets/home/app_progress.webp?v=2026-12-12" alt="Ora's Progress page: a year of workouts, volume, PRs and lifts then and now" data-name="Progress"></div><i class="tap"></i><i class="glare"></i></div>
 </div></div></section>
 
 <section id="rewards" data-hue="#2a1b6b"><div class="slot mid" data-slot></div><div class="copy">
@@ -818,11 +819,11 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 
 
 
-<footer id="join" data-hue="#0b2a6b"><div class="fin"><div class="slot" data-slot></div><h2>Your next PR <span class="grad">starts here.</span></h2>
+<footer id="join"><div class="fin" data-hue="#0b2a6b"><div class="slot" data-slot></div><h2>Your next PR <span class="grad">starts here.</span></h2>
 <p class="lead">Download Ora free. The Founding price is open to the first 100 members.</p>
 <div class="brow"><div class="badges"><a class="ios" href="https://apps.apple.com/app/id6777463062"><img src="/assets/get/app-store.svg" alt="Download on the App Store" width="180" height="60"></a><a class="and" href="https://play.google.com/store/apps/details?id=com.oracoach.app"><img src="/assets/get/google-play.png" alt="Get it on Google Play" width="201" height="60"></a></div><div class="qmini" tabindex="0" role="img" aria-label="QR code that opens Ora in your phone's app store"><img src="/assets/get/qr.svg" alt=""><div class="qbig gpanel"><div class="qr"><img src="/assets/get/qr.svg" alt=""></div><b>Scan to get Ora</b></div></div></div>
 <div class="micro">Free on iPhone · Early access on Android</div></div>
-<div class="after"><div><h3>Questions</h3><div class="faq">
+<div class="rest" data-hue="#0b2a6b"><div class="after"><div><h3>Questions</h3><div class="faq">
   <details><summary>Is Orbi a real coach?</summary><p>Orbi is an AI coach. It reads your logged training and goals, and every number it suggests comes from Ora's tested training rules, which are built on published research. It explains its reasoning and never changes your plan without your OK.</p></details>
   <details><summary>Do I need Ora Pro?</summary><p>No. Logging, the food log, progress, rewards and friends are free. Pro adds Orbi's coaching, smart programs, weekly check-ins, and Snap a Meal and Describe a Meal.</p></details>
   <details><summary>Does Ora track food?</summary><p>Yes. Log meals from 12,700+ foods or scan a barcode, get daily targets for calories, protein, carbs and fat, and see an A to D grade for every food and for your whole day, all free. With Pro, Orbi reads your food log next to your training, and you can turn that off in Settings. Food numbers are estimates, and Ora gives training and nutrition guidance, not medical advice.</p></details>
@@ -841,7 +842,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
   <div><b>Learn</b><a href="/exercises/">Exercise Guides</a><a href="/compare/">Compare Apps</a><a href="/wiki/">Ora Wiki</a><a href="/support/">Support</a><a href="mailto:support@oracoach.app">support@oracoach.app</a></div>
   <div><b>Company</b><a href="/team/">Team</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/health-data/">Consumer Health Data Privacy Policy</a><a href="/accessibility/">Accessibility</a></div>
 </div>
-<div class="small">© 2026 Orbi Labs LLC · oracoach.app</div></footer>
+<div class="small">© 2026 Orbi Labs LLC · oracoach.app</div></div></footer>
 <div class="stick gpanel"><img src="/assets/ora-icon-192.png?v=2" alt="" width="46" height="46"><div><b>Ora</b><span>Free · AI coach for training and food</span></div><a class="cta" href="/get/" data-get>Get</a></div>
 <script src="/assets/waitlist.js?v=2026-11-30" defer></script>
 
@@ -870,8 +871,12 @@ let chatHop = false;
 const BOX = 560;
 
 // ---- Sections and their Orbi slots ------------------------------------------
-const sections = [...document.querySelectorAll('section, footer')];
+// The footer is two stops: the download screen, then Questions and Ora
+// Updates with the links (owner, 2026-12-12: it should glide into place like
+// the other sections). The second has no slot, so Orbi stays on his pole.
+const sections = [...document.querySelectorAll('section, footer > .fin, footer > .rest')];
 const slots = sections.map(s => s.querySelector('[data-slot]'));
+slots.forEach((s, i) => { if (!s) slots[i] = slots[i - 1]; });
 const lerp = (a, b, t) => a + (b - a) * t;
 const easeInOut = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 const narrow = matchMedia('(max-width: 860px)');
@@ -909,7 +914,9 @@ let at = sectionAtMiddle(null), flight = null, shown = slotPos(at), arcU = 0;
 const arcHeight = () => narrow.matches ? Math.max(80, innerHeight * 0.12) : Math.max(110, innerHeight * 0.16);
 function jumpTo(i) {
   if (i === at) return;
+  const sameSlot = slots[i] === slots[at];
   at = i; tint(i);
+  if (sameSlot && !flight) return; // already sitting there: no hop in place
   const now = performance.now() / 1000;
   const inAir = flight && arcU > 0;
   const from = { ...shown };
