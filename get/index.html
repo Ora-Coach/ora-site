@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Get Ora for iPhone and Android</title>
+<meta name="description" content="Download Ora, the AI workout coach for lifting and food. Free on iPhone, early access on Android.">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://oracoach.app/get/">
+
+<meta property="og:type" content="website"><meta property="og:site_name" content="Ora">
+<meta property="og:title" content="Get Ora for iPhone and Android"><meta property="og:description" content="Download Ora, the AI workout coach for lifting and food. Free on iPhone, early access on Android.">
+<meta property="og:image" content="https://oracoach.app/assets/gen/og-home.png">
+<meta name="theme-color" content="#05080F">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/ora-icon-32.png?v=2"><link rel="icon" type="image/png" sizes="192x192" href="/assets/ora-icon-192.png?v=2"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Roboto:wght@400;500;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/home/page.css?v=2026-11-15">
+
+<link rel="stylesheet" href="/assets/get/get.css?v=2026-12-11"><script src="/assets/get/get.js?v=2026-12-11"></script>
+<style>
+.getrow{display:flex;justify-content:center;margin:30px 0 14px}.getrow .brow{--b:76px;flex-direction:column;gap:26px;width:auto}
+html.ios .getrow .qr,html.android .getrow .qr,html.ios .scanline,html.android .scanline{display:none}
+@media (max-width:860px){.getrow .badges{justify-content:center}}
+</style>
+</head><body>
+<nav><a href="/"><img src="/assets/home/ora_logo.webp" alt="Ora home"></a><a class="l" href="/privacy/">Privacy</a><a class="l" href="/support/">Support</a><a class="cta" href="/get/" data-get>Get Ora</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
+<main id="main">
+<div class="center"><div class="head"><img src="/assets/home/chibi_thumbsup.webp" alt="" width="120" height="120"><div>
+<div class="kicker">Get Ora</div>
+<h1>Train with Orbi<br><span class="grad">on your phone.</span></h1>
+<p class="lead" id="lead">Ora is free on iPhone, with early access on Android.</p></div></div>
+<div class="getrow"><div class="brow"><div class="badges"><a class="ios" href="https://apps.apple.com/app/id6777463062"><img src="/assets/get/app-store.svg" alt="Download on the App Store" width="180" height="60"></a><a class="and" href="https://play.google.com/store/apps/details?id=com.oracoach.app"><img src="/assets/get/google-play.png" alt="Get it on Google Play" width="201" height="60"></a></div><div class="qr"><img src="/assets/get/qr.svg" alt="QR code for oracoach.app/get"></div></div></div>
+<p class="meta scanline">On a computer? Point your phone's camera at the code.</p></div>
+</main>
+<footer><span>© 2026 Orbi Labs LLC · oracoach.app</span><div><a href="/">Home</a><a href="/wiki/">Wiki</a><a href="/privacy/">Privacy</a><a href="/health-data/">Consumer Health Data Privacy Policy</a><a href="/accessibility/">Accessibility</a><a href="/team/">Team</a><a href="/compare/">Compare Apps</a><a href="/support/">Support</a></div></footer>
+<script src="/assets/stats.js" defer></script><script src="/assets/skyline.js" data-mode="calm" data-train="1" defer></script><script>
+// The QR code lands here. Phones go on to their own store once the page view is
+// counted (stats.js); the badge stays as the way through if that is blocked.
+addEventListener('load', () => {
+  const c = document.documentElement.classList, a = document.querySelector(c.contains('ios') ? '.badges .ios' : '.badges .and');
+  if (!c.contains('ios') && !c.contains('android')) return;
+  document.getElementById('lead').textContent = c.contains('ios') ? 'Opening the App Store…' : 'Opening Google Play…';
+  setTimeout(() => location.replace(a.href), 150);
+});
+</script></body></html>

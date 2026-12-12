@@ -328,3 +328,6 @@ h2:hover .hl,h3:hover .hl,.hl:focus{opacity:.8}
 .protag{display:inline-flex;align-items:center;justify-content:center;height:1.35em;padding:0 .38em;border-radius:.35em;border:max(1px,.09em) solid #4F5A67;
  background:linear-gradient(180deg,#FFFFFF 0%,#E4E9EF 22%,#B7C1CC 48%,#808B98 50%,#C9D2DC 72%,#F5F8FB 100%);
  color:#0F1F2E;font:700 .85em/1 Fredoka,Roboto,sans-serif;letter-spacing:.03em;vertical-align:middle;margin-left:2px}
+/* Get Ora in the wiki's top bar (2026-12-11) */
+.top .getw{flex:none;padding:9px 16px;border-radius:999px;background:linear-gradient(180deg,#3D8BFF,#156CF6);color:#fff;font-weight:700;font-size:14px;text-decoration:none;box-shadow:inset 0 1px 0 #ffffff55;white-space:nowrap}
+@media (max-width:700px){.top .getw{padding:9px 13px;font-size:13px}.top .search{min-width:0}}

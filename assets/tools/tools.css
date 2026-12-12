@@ -99,8 +99,6 @@ td.mu{color:#7f93b4}
 .cta-card b{font:700 22px Fredoka;display:block;color:#fff}
 .cta-card p{color:#dce8ff;margin:4px 0 12px}
 .cta-card .cta{background:#fff;color:#0b47c2!important}
-.cta-card .stores{display:flex;flex-wrap:wrap;gap:10px}
-@media (max-width:680px){.cta-card .stores{justify-content:center}}
 .formula{font:600 16.5px/1.5 ui-monospace,Menlo,monospace;background:#0b1424;border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:#fff}
 .more{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
 .more a{display:block;padding:14px 16px;border-radius:16px;background:#ffffff0a;border:1px solid var(--line);text-decoration:none;color:#fff;font-weight:700}
