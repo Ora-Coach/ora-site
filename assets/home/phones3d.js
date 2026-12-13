@@ -218,7 +218,7 @@ function portal(shared, look) {
           // The pool: lit around the phone, with whole rings, the same shape as the rim, spreading out
           // from the middle to the rim (owner, 2026-12-13: one round ripple, not separate arcs).
           vec2 b = max(abs(q * uR) - vec2(0.45, 0.02) * uW, 0.0);
-          float away = max(length(b) - 0.04 * uW, 0.0) / uW, calm = 1.0 - smoothstep(0.86, 1.0, r);
+          float away = max(length(b) - 0.04 * uW, 0.0) / uW, calm = 1.0 - smoothstep(0.93, 1.0, r);
           float ph = r * 17.0 - uTime * 2.0, damp = (0.55 + 0.45 * (1.0 - r)) * calm;
           float wave = sin(ph) * damp, slope = cos(ph) * damp;
           // A bright electric blue with a cyan cast, so it never sinks into the city's navy shadows.
@@ -242,13 +242,9 @@ function portal(shared, look) {
           col = mix(col, vec3(0.55, 0.80, 1.0), step(n, smoothstep(0.88, 1.0, wave) * 0.22 * (0.6 + 0.4 * sin(uTime * 3.0 + n * 50.0))));
           a = 0.97;
         } else {
-          col = vec3(0.16, 0.44, 1.0); a = 0.30 * exp(-(d - 0.6) / 2.2); // a soft glow
-          // And every so often a thin ring spreads out from the rim and fades.
-          for (int i = 0; i < 2; i++) {
-            float ph = fract(uTime * 0.45 + float(i) * 0.5), at = 0.6 + ph * 7.0;
-            float ring = step(abs(d - at), 0.5) * (1.0 - ph) * (1.0 - ph);
-            col = mix(col, vec3(0.42, 0.80, 1.0), ring); a = max(a, ring * 0.75);
-          }
+          // Outside the rim, only a soft glow: rings out here showed as two loose arcs at the ends, the
+          // rest being off-screen or behind the phone (owner, 2026-12-13).
+          col = vec3(0.16, 0.44, 1.0); a = 0.30 * exp(-(d - 0.6) / 2.2);
         }
         gl_FragColor = vec4(col, a * uAmt);
       }`,
