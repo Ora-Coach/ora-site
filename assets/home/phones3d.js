@@ -239,8 +239,19 @@ function portal(shared, look) {
           }
           // Now and then a crest catches the light.
           col = mix(col, vec3(0.55, 0.80, 1.0), step(n, smoothstep(0.88, 1.0, wave) * 0.22 * (0.6 + 0.4 * sin(uTime * 3.0 + n * 50.0))));
+          // Small ripples lapping at the inside of the rim.
+          float lap = sin((1.0 - r) * 70.0 - uTime * 2.6 + sin(ang * 3.0 + uTime * 0.7) * 1.2) * exp(-(1.0 - r) * 9.0);
+          col = mix(col, vec3(0.40, 0.80, 1.0), smoothstep(0.55, 0.9, lap) * 0.55);
           a = 0.97;
-        } else { col = vec3(0.16, 0.44, 1.0); a = 0.30 * exp(-(d - 0.6) / 2.2); } // a soft glow, no sparkle
+        } else {
+          col = vec3(0.16, 0.44, 1.0); a = 0.30 * exp(-(d - 0.6) / 2.2); // a soft glow
+          // And every so often a thin ring spreads out from the rim and fades.
+          for (int i = 0; i < 2; i++) {
+            float ph = fract(uTime * 0.45 + float(i) * 0.5), at = 0.6 + ph * 7.0;
+            float ring = step(abs(d - at), 0.5) * (1.0 - ph) * (1.0 - ph);
+            col = mix(col, vec3(0.42, 0.80, 1.0), ring); a = max(a, ring * 0.75);
+          }
+        }
         gl_FragColor = vec4(col, a * uAmt);
       }`,
   }));
@@ -435,6 +446,29 @@ export function createPhones(hero, images) {
     let o = h.object; while (o.parent && o.parent !== scene) o = o.parent;
     return o;
   }
+  // A lifted phone stays lifted while the pointer is anywhere on or near it (24 px), so hovering its
+  // edge doesn't flip it up and down as it moves under the pointer; it drops 150 ms after the
+  // pointer is clearly away.
+  const corner = new THREE.Vector3();
+  function near(g, e) {
+    if (scrollY > innerHeight * 0.5) return false;
+    const r = canvas.getBoundingClientRect(), hh = KINDS[g === L ? 'ios' : 'and'].h / 2;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const [a, b] of [[-0.5, -hh], [0.5, -hh], [-0.5, hh], [0.5, hh]]) {
+      corner.set(a, b, 0).applyMatrix4(g.matrixWorld).project(camera);
+      const x = r.left + (corner.x + 1) / 2 * r.width, y = r.top + (1 - corner.y) / 2 * r.height;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    return e.clientX > x0 - 24 && e.clientX < x1 + 24 && e.clientY > y0 - 24 && e.clientY < y1 + 24;
+  }
+  let dropTo = 0;
+  function hover(e) {
+    const g = hit(e);
+    if (g || !over || !near(over, e)) {
+      if (g || !over) { clearTimeout(dropTo); dropTo = 0; setOver(g); }
+      else if (!dropTo) dropTo = setTimeout(() => { dropTo = 0; setOver(null); }, 150);
+    } else { clearTimeout(dropTo); dropTo = 0; }
+  }
   let over = null, drag = null;
   function setOver(g) {
     if (g === over) return;
@@ -453,7 +487,7 @@ export function createPhones(hero, images) {
       p.vy = dy / d; p.vx = dx / d; drag.x = e.clientX; drag.y = e.clientY; drag.t = now;
       draw(); return;
     }
-    setOver(hit(e));
+    hover(e);
   });
   addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || e.pointerType === 'touch') return;
@@ -469,9 +503,9 @@ export function createPhones(hero, images) {
     // A last move older than 0.1 s means the pointer stopped before letting go: no coast.
     if (performance.now() / 1000 - drag.t > 0.1) p.vx = p.vy = 0;
     p.vy = Math.max(-14, Math.min(14, p.vy)); p.vx = Math.max(-6, Math.min(6, p.vx));
-    drag = null; setOver(hit(e)); if (over) document.documentElement.style.cursor = 'grab';
+    drag = null; hover(e); if (over) document.documentElement.style.cursor = 'grab';
   });
-  document.addEventListener('pointerleave', () => { if (!drag) setOver(null); });
+  document.addEventListener('pointerleave', () => { if (!drag) { clearTimeout(dropTo); dropTo = 0; setOver(null); } });
   addEventListener('scroll', () => { if (!drag && scrollY > innerHeight * 0.3) setOver(null); draw(); }, { passive: true });
   document.addEventListener('visibilitychange', draw);
   addEventListener('ora-hero-layout', layout);
