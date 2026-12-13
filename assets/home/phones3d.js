@@ -185,7 +185,7 @@ vec4 portal(bool front) {
   // Distance to the ring in px, so it keeps an even pixel weight all the way round.
   vec2 gr = vec2(q.x / uA, q.y / uB) / max(r, 1e-3);
   float d = (r - 1.0) / max(length(gr), 1e-4);
-  float thick = uCell * (1.0 + 0.9 * abs(cos(ang)));
+  float thick = uCell * (0.55 + 0.35 * abs(cos(ang))); // one pixel, a touch more at the sides
   bool upper = q.y >= 0.0;
   vec3 col = vec3(0.0); float a = 0.0;
   if (!front && r < 1.0) { // the well: dark navy with bright streaks winding in
@@ -201,14 +201,14 @@ vec4 portal(bool front) {
     vec3 rc = mix(vec3(0.22, 0.52, 1.0), vec3(0.78, 0.92, 1.0), sw);
     col = mix(col, rc, ring); a = max(a, ring);
     // A pixel halo just outside the ring.
-    float halo = exp(-max(d - thick, 0.0) / (uCell * 4.0)) * 0.7 * step(0.0, d - thick);
+    float halo = exp(-max(d - thick, 0.0) / (uCell * 2.0)) * 0.22 * step(0.0, d - thick);
     float lit = step(n, halo * (0.75 + 0.25 * sin(uTime * 2.0 + n * 30.0)));
     col = mix(col, vec3(0.16, 0.44, 1.0), lit * (1.0 - ring)); a = max(a, lit * 0.6);
   }
   return vec4(col, a * uAmt);
 }`;
 function portal(u, cam) {
-  const N = 70, seed = new Float32Array(N * 3);
+  const N = 24, seed = new Float32Array(N * 3);
   for (let i = 0; i < N * 3; i++) seed[i] = Math.random();
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(seed, 3));
   const own = { uPx: { value: 0 }, uPy: { value: 0 }, uA: { value: 0 }, uB: { value: 1 }, uAmt: { value: 0 }, uRise: { value: 1 }, uOut: { value: 0 }, uSize: cam.size };
@@ -332,13 +332,14 @@ export function createPhones(hero, images) {
     g.rotation.set(mix(restX, faceX - 0.06, k) + p.rx, mix(restY, faceY - side * 0.12, k) + p.ry, side * 0.02 * (1 - k));
     g.visible = pw > 0 && p.here > 0.01;
     // The portal: low across the bottom edge at rest, wider under a pulled-out phone. It opens as the
-    // phone arrives and closes as it leaves. The phone melts into it: a short band above the ring at
-    // rest, just its lower lip when out, the whole phone when it leaves.
+    // phone arrives and closes as it leaves. The phone melts into it when it leaves.
     const f = fx.get(g), pr = renderer.getPixelRatio(), g01 = Math.min(1, Math.max(0, gone));
     const open = reduce ? 1 : Math.min(1, Math.max(0, p.here * 1.8));
-    const aOut = Math.min(pw * big * near * 0.7, (side < 0 ? cxS : W - cxS) - 14), botOut = Math.min(Hh - 30, cyOut + hOut / 2 - 6);
+    const aOut = Math.min(pw * big * near * 0.7, (side < 0 ? cxS : W - cxS) - 14), botOut = Math.min(Hh - 30, cyOut + hOut / 2 - hOut * 0.025);
     const pyTop = mix(Hh - 30, botOut, k), pa = mix(pw * 0.62, aOut, k) * open, pb = Math.max(10, pa * 0.17);
-    const edge = mix(mix(Hh - pyTop - 4, Hh - pyTop - 2, k), Hh - cy + h / 2 + 20, g01), band = mix(mix(44, 22, k), 220, g01);
+    // The phone comes up through the middle of the ring: hidden below its centre line, breaking into
+    // pixels only just above it.
+    const edge = mix(Hh - pyTop, Hh - cy + h / 2 + 20, g01), band = mix(mix(16, 8, k), 220, g01);
     f.u.uEdge.value = edge * pr; f.u.uBand.value = band * pr;
     // Centre it under the phone's base: follow the phone's long axis down to the portal's line.
     g.updateMatrixWorld();
