@@ -636,7 +636,8 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 @media (max-width:860px){#hero .hph{display:none}}#hero.nophones .hph{display:none}
 /* The 3D phones (assets/home/phones3d.js) replace the flat ones when WebGL works. */
 #hero canvas.ph3d{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
-#hero.ph3d-on .hph{display:none}#hero.nophones canvas.ph3d{display:none}
+/* The flat phones stand in only where 3D can't run, so they never flash up first. */
+#hero:not(.flat) .hph{display:none}#hero.nophones canvas.ph3d{display:none}
 @media (max-width:860px){#hero canvas.ph3d{display:none}}
 /* The entrance plays whenever the first screen comes into view: on load and on every way back up. */
 @media (prefers-reduced-motion:no-preference){
@@ -644,7 +645,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
  #hero.play .lead{animation:up .7s .95s cubic-bezier(.2,.8,.2,1) backwards}
  #hero.play .badges a{animation:pop .6s 1.1s cubic-bezier(.25,1.5,.45,1) backwards}#hero.play .badges a+a{animation-delay:1.2s}
  #hero.play .mrow{animation:up .6s 1.35s ease-out backwards}
- #hero.play .hph.l{animation:inL .9s 1.25s cubic-bezier(.2,1.2,.35,1) backwards}#hero.play .hph.r{animation:inR .9s 1.4s cubic-bezier(.2,1.2,.35,1) backwards}}
+ #hero.play .hph.l{animation:inL .9s .2s cubic-bezier(.2,1.2,.35,1) backwards}#hero.play .hph.r{animation:inR .9s .32s cubic-bezier(.2,1.2,.35,1) backwards}}
 @keyframes inL{from{opacity:0;transform:translate(-60px,50px) rotate(-8deg) scale(.9)}}
 @keyframes inR{from{opacity:0;transform:translate(60px,50px) rotate(8deg) scale(.9)}}
 @keyframes wIn{from{opacity:0;transform:translateY(.55em) scale(.6) rotate(-6deg)}60%{opacity:1}}
@@ -658,6 +659,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
  #hero .slot.big{order:0}
 }
 </style><link rel="stylesheet" href="/assets/get/get.css?v=2026-12-11b"><script src="/assets/get/get.js?v=2026-12-11"></script>
+<link rel="preload" as="image" href="/assets/home/phone_training.webp?v=2026-12-13" media="(min-width:861px)" crossorigin><link rel="preload" as="image" href="/assets/home/phone_nutrition.webp?v=2026-12-13b" media="(min-width:861px)" crossorigin>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
 <script>(function(){function f(){var b=innerWidth<=860?1:Math.max(1,Math.min(innerWidth/1500,innerHeight/940,1.8));document.documentElement.style.setProperty('--big',b.toFixed(3))}f();addEventListener('resize',f)})()</script>
@@ -686,16 +688,9 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
     if (top + .631 * s > feet) s = Math.max(120, (feet - top) / .631);
     hero.style.setProperty('--s', s.toFixed(1) + 'px'); hero.style.setProperty('--y', (top - .195 * s).toFixed(1) + 'px');
     // The side phones never reach into Orbi's body (about 72% of his box wide, centred) and start
-    // below the text. Cut: they rise from the bottom edge with about 70% showing. Whole (?phones=whole):
-    // the full phone stands between the text and the bottom.
-    const whole = /[?&]phones=whole/.test(location.search), ar = .478;
-    const below = copy.offsetTop + copy.offsetHeight + 30, room = .5 * vw - .36 * s - 30;
-    // Whole phones start just under the headline and stand beside the line, buttons and links.
-    let wTop = below, wRoom = room;
-    if (whole) { wTop = h1.offsetTop + copy.offsetTop + h1.offsetHeight + 34;
-      for (const el of copy.querySelectorAll('.lead,.brow,.mrow')) { const g = document.createRange(); g.selectNodeContents(el); wRoom = Math.min(wRoom, g.getBoundingClientRect().left - 34); } }
-    let pw = whole ? Math.min((vh * .97 - wTop) * ar, wRoom * .92, 420) : Math.min((vh - below) / .7 * ar, room * .9, 380);
-    const py = whole ? wTop + Math.max(0, (vh * .97 - wTop - pw / ar) / 2) : Math.max(below, vh - .7 * pw / ar), px = Math.max(16, ((whole ? wRoom : room) - pw) * .5);
+    // below the text. They rise from the bottom edge with about 70% showing.
+    const ar = .478, below = copy.offsetTop + copy.offsetHeight + 30, room = .5 * vw - .36 * s - 30;
+    const pw = Math.min((vh - below) / .7 * ar, room * .9, 380), py = Math.max(below, vh - .7 * pw / ar), px = Math.max(16, (room - pw) * .5);
     hero.style.setProperty('--pw', Math.max(0, pw).toFixed(1) + 'px'); hero.style.setProperty('--px', px.toFixed(1) + 'px'); hero.style.setProperty('--py', py.toFixed(1) + 'px'); hero.style.setProperty('--ptop', (copy.offsetTop + h1.offsetTop + h1.offsetHeight).toFixed(1) + 'px');
     hero.classList.toggle('nophones', pw < 150);
     dispatchEvent(new Event('ora-hero-layout'));
@@ -923,11 +918,11 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 
 <script type="module">
 import { createOrbi } from '/assets/home/orbi3d.js';
-import { createPhones } from '/assets/home/phones3d.js?v=2026-12-13g';
+import { createPhones } from '/assets/home/phones3d.js?v=2026-12-13j';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
-if (!matchMedia('(max-width: 860px)').matches) createPhones(document.getElementById('hero'), ['/assets/home/phone_training.webp?v=2026-12-13', '/assets/home/phone_nutrition.webp?v=2026-12-13b']);
+if (!matchMedia('(max-width: 860px)').matches && !createPhones(document.getElementById('hero'), ['/assets/home/phone_training.webp?v=2026-12-13', '/assets/home/phone_nutrition.webp?v=2026-12-13b'])) document.getElementById('hero').classList.add('flat');
 const orbi = createOrbi(box, { hopOnLoad: !reduce, jump: 0.22, target: 1.2, onHop: () => { if (!chatHop) window.__hops = (window.__hops || 0) + 1; } }); // test hook: travel jumps only
 let chatHop = false;
 const BOX = 560;

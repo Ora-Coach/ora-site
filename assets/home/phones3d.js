@@ -34,8 +34,8 @@ const IN = 25.4;
 const KINDS = {
   ios: {
     W: 78.0, H: 163.4, D: 8.75, edge: 0.9, sw: 1320 / 460 * IN, sh: 2868 / 460 * IN, sr: 186 / 460 * IN, r: 12.9,
-    // Silver anodized aluminium: bead-blasted, so its reflections are soft.
-    frame: 0xd2d5da, rough: 0.34, clear: 0.15,
+    // Silver, polished like the Pixel's frame (owner, 2026-12-13: same reflectiveness on both).
+    frame: 0xd2d5da, rough: 0.12, clear: 0.6,
     island: { w: 378 / 460 * IN, h: 112 / 460 * IN, top: 33 / 460 * IN },
     // [side (-1 left, 1 right), centre from the top (mm), length (mm), kind]
     buttons: [[-1, 36, 7.4, 'b'], [-1, 53, 11.5, 'b'], [-1, 68, 11.5, 'b'], [1, 60, 18, 'b'], [1, 112, 19, 'cc']],
@@ -143,6 +143,66 @@ function studio() {
   return sc;
 }
 
+/** The phones end in light, not a straight cut: below a line they break up into 4 px blocks on the
+ *  pixel city's grid, turning blue as they go. The same line sweeps up the whole phone when it leaves
+ *  and back down when it arrives. Positions are device px from the canvas's bottom edge. */
+const DISSOLVE = /* glsl */`
+#include <dithering_fragment>
+{
+  float d = clamp((gl_FragCoord.y - uEdge) / uBand, 0.0, 1.0);
+  if (d < 1.0) {
+    vec2 c = floor(gl_FragCoord.xy / uCell);
+    float n = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);
+    float th = clamp(n * 0.9 + 0.05 + 0.05 * sin(uTime * 2.2 + n * 40.0), 0.02, 0.98);
+    if (d < th) discard;
+    float burn = 1.0 - smoothstep(0.0, 0.3, d - th); // about to go: brightest
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.10, 0.36, 1.0), (1.0 - d) * 0.75);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.45, 0.72, 1.0), burn * (1.0 - d) * 0.9);
+  }
+}`;
+function dissolving(g, u) {
+  g.traverse((o) => {
+    if (!o.isMesh || o.material.userData.dis) return;
+    o.material.userData.dis = true;
+    o.material.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, u);
+      sh.fragmentShader = 'uniform float uEdge, uBand, uCell, uTime;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', DISSOLVE);
+    };
+  });
+}
+/** Pixels that lift off the dissolving edge and float up, and the soft blue light under it. */
+function embers(u, cam) {
+  const N = 70, seed = new Float32Array(N * 3);
+  for (let i = 0; i < N * 3; i++) seed[i] = Math.random();
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(seed, 3));
+  const own = { uX: { value: 0 }, uW: { value: 1 }, uAmt: { value: 0 }, uSize: cam.size };
+  const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
+    uniforms: { ...u, ...own }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `uniform float uEdge, uBand, uCell, uTime, uX, uW; uniform vec2 uSize; varying float vA;
+      void main() {
+        float life = fract(position.z + uTime * (0.10 + 0.14 * position.y));
+        vec2 px = vec2(uX + (position.x - 0.5) * uW + sin(uTime * 0.8 + position.z * 30.0) * uCell * 2.0, uEdge + uBand * (0.05 + 1.5 * life));
+        px = (floor(px / uCell) + 0.5) * uCell;
+        gl_Position = vec4(px / uSize * 2.0 - 1.0, 0.0, 1.0);
+        gl_PointSize = uCell; vA = smoothstep(0.0, 0.12, life) * (1.0 - life);
+      }`,
+    fragmentShader: 'uniform float uAmt; varying float vA; void main() { gl_FragColor = vec4(0.36, 0.66, 1.0, vA * uAmt); }',
+  }));
+  pts.frustumCulled = false; pts.renderOrder = 3;
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms: { ...u, ...own }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `uniform float uEdge, uBand, uX, uW, uAmt, uTime;
+      void main() {
+        vec2 q = vec2((gl_FragCoord.x - uX) / (uW * 0.75), (gl_FragCoord.y - uEdge - uBand * 0.2) / (uBand * 1.15));
+        float a = exp(-dot(q, q) * 2.2) * (0.42 + 0.05 * sin(uTime * 1.4));
+        gl_FragColor = vec4(0.12, 0.40, 1.0, a * uAmt);
+      }`,
+  }));
+  glow.frustumCulled = false; glow.renderOrder = -1;
+  return { pts, glow, own };
+}
+
 export function createPhones(hero, images) {
   const canvas = document.createElement('canvas');
   canvas.className = 'ph3d';
@@ -162,17 +222,27 @@ export function createPhones(hero, images) {
   const rim = new THREE.DirectionalLight(0x3d8bff, 0.8); rim.position.set(0, -0.3, -1); scene.add(rim);
   const fov = 30, camera = new THREE.PerspectiveCamera(fov, 1, 10, 20000);
 
-  const load = (src) => { const t = new THREE.TextureLoader().load(src, () => draw()); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  let loaded = 0; // the entrance waits for both screens, so a phone never arrives blank
+  const got = () => { if (++loaded === images.length) { if (hero.classList.contains('play')) arrive(0); draw(); } };
+  const load = (src) => { const t = new THREE.TextureLoader().load(src, got, undefined, got); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   const L = phone('ios', load(images[0])), R = phone('and', load(images[1]));
   // Lean back in the phone's own frame first, then turn toward the middle: no sideways slant.
   L.rotation.order = R.rotation.order = 'YXZ';
   scene.add(L, R);
+  const shared = { uCell: { value: 4 }, uTime: { value: 0 }, size: { value: new THREE.Vector2(1, 1) } };
+  const fx = new Map([L, R].map((g) => {
+    const u = { uEdge: { value: 0 }, uBand: { value: 1 }, uCell: shared.uCell, uTime: shared.uTime };
+    dissolving(g, u);
+    const e = embers(u, shared); scene.add(e.glow, e.pts);
+    return [g, { u, ...e }];
+  }));
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let W = 0, Hh = 0, camZ = 1, place = null, mx = 0, my = 0, enterT = performance.now() / 1000, last = 0;
+  let W = 0, Hh = 0, camZ = 1, place = null, mx = 0, my = 0, last = 0;
   function layout() {
     W = hero.clientWidth; Hh = hero.clientHeight;
     renderer.setSize(W, Hh, false);
+    const pr = renderer.getPixelRatio(); shared.size.value.set(W * pr, Hh * pr); shared.uCell.value = 4 * pr;
     camZ = (Hh / 2) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
     camera.aspect = W / Hh; camera.position.set(0, 0, camZ);
     camera.updateProjectionMatrix();
@@ -180,16 +250,23 @@ export function createPhones(hero, images) {
     place = { pw, px, py, top: parseFloat(cs.getPropertyValue('--ptop')) || Hh * 0.25 };
     draw();
   }
-  // Each phone: how far it is pulled out (0 at rest, 1 out), and the visitor's own spin.
-  const st = new Map([[L, { side: -1, out: 0, want: 0, rx: 0, ry: 0, vx: 0, vy: 0 }], [R, { side: 1, out: 0, want: 0, rx: 0, ry: 0, vx: 0, vy: 0 }]]);
+  // Each phone: how far it is here (0 away, 1 in place, on a spring so it can turn round midway),
+  // how far it is pulled out (0 at rest, 1 out), and the visitor's own spin.
+  const state = (side) => ({ side, here: reduce ? 1 : 0, vh: 0, go: 0, goAt: 0, out: 0, want: 0, rx: 0, ry: 0, vx: 0, vy: 0 });
+  const st = new Map([[L, state(-1)], [R, state(1)]]);
+  // Arrive with the headline's words; leave as soon as the visitor scrolls on.
+  function arrive(delay) { const t = performance.now() / 1000; for (const p of st.values()) { p.go = 1; p.goAt = t + delay + (p.side > 0 ? 0.12 : 0); } }
+  function leave() { for (const p of st.values()) { p.go = 0; p.goAt = 0; p.want = 0; } }
   const TURN = 0.8, TILT = 0.5;
   const mix = (a, b, k) => a + (b - a) * k;
   function pose(g, t, dt) {
     const p = st.get(g), side = p.side, { pw, px, py } = place, h = KINDS[side < 0 ? 'ios' : 'and'].h * pw;
     const cx = side < 0 ? px + pw / 2 : W - px - pw / 2, cy = py + h / 2;
-    // Entrance: rise from below and turn in, each phone a beat after the other.
-    const e = reduce ? 1 : Math.min(1, Math.max(0, (t - enterT - (side < 0 ? 1.15 : 1.3)) / 1.1));
-    const ease = 1 - Math.pow(1 - e, 3), sway = reduce ? 0 : Math.sin(t * 0.9 + (side < 0 ? 0 : 2));
+    if (!reduce && t >= p.goAt) {
+      const w = p.go ? 6.2 : 5.6, z = p.go ? 0.82 : 1; // in: a touch of overshoot; out: quick and clean
+      for (let i = 0; i < 4; i++) { p.vh += (w * w * (p.go - p.here) - 2 * z * w * p.vh) * dt / 4; p.here += p.vh * dt / 4; }
+    }
+    const gone = 1 - p.here, sway = reduce ? 0 : Math.sin(t * 0.9 + (side < 0 ? 0 : 2));
     // Pulled out: the whole phone in view, a little forward and a little bigger.
     p.out = mix(p.out, p.want, 1 - Math.exp(-dt * 7));
     const k = p.out * p.out * (3 - 2 * p.out);
@@ -201,7 +278,7 @@ export function createPhones(hero, images) {
     const cyOut = topOut + room / 2, cxOut = (cxS - W / 2) / near + W / 2;
     const X = mix(cx, cxOut, k), Y = mix(cy, (cyOut - Hh / 2) / near + Hh / 2, k);
     g.scale.setScalar(pw * mix(1, big, k));
-    g.position.set(X - W / 2, Hh / 2 - Y - (1 - ease) * Hh * 0.45 + sway * 6 * (1 - k), k * 140);
+    g.position.set(X - W / 2 + side * gone * pw * 0.5, Hh / 2 - Y - gone * Hh * 0.22 + sway * 6 * (1 - k), k * 140);
     // At rest: face the camera, then turn ~24 degrees toward the middle and lean back so the screen
     // faces up and out (owner, 2026-12-13). Pulled out: face the visitor, plus their own spin.
     const x = X - W / 2, y = Hh / 2 - Y, faceY = Math.atan2(-x, camZ - k * 140), faceX = Math.atan2(y, camZ - k * 140);
@@ -214,21 +291,30 @@ export function createPhones(hero, images) {
         p.rx = mix(p.rx, 0, 1 - Math.exp(-dt * (p.want ? 1.2 : 4)));
       }
     }
-    const restX = faceX - 0.28 + my * 0.05 + (1 - ease) * 0.3;
-    const restY = faceY - side * (0.42 - (1 - ease) * 0.3) + sway * 0.025 + mx * 0.08;
+    const restX = faceX - 0.16 + my * 0.05 + gone * 0.25;
+    const restY = faceY - side * (0.42 + gone * 0.7) + sway * 0.025 + mx * 0.08;
     g.rotation.set(mix(restX, faceX - 0.06, k) + p.rx, mix(restY, faceY - side * 0.12, k) + p.ry, side * 0.02 * (1 - k));
-    g.visible = pw > 0;
+    g.visible = pw > 0 && p.here > 0.01;
+    // The dissolve: a band along the bottom edge at rest, none when pulled out, and the whole phone
+    // when it leaves.
+    const f = fx.get(g), pr = renderer.getPixelRatio(), band = Math.min(130, Hh * 0.14), g01 = Math.min(1, Math.max(0, gone));
+    const rest = mix(-8, -band - 10, k), edge = mix(rest, Hh - cy + h / 2 + 20, g01);
+    f.u.uEdge.value = edge * pr; f.u.uBand.value = band * (1 + g01 * 0.8) * pr;
+    f.own.uX.value = (g.position.x + W / 2) * pr; f.own.uW.value = pw * 1.05 * pr;
+    f.own.uAmt.value = (1 - k) * Math.min(1, Math.max(0, p.here * 1.6)) * (pw > 0 ? 1 : 0);
+    f.pts.visible = !reduce && g.visible; f.glow.visible = g.visible;
   }
   let raf = 0;
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame() {
     raf = 0;
-    if (!place) return;
-    const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t;
+    if (!place || loaded < images.length) return;
+    const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t; shared.uTime.value = t % 1000;
     pose(L, t, dt); pose(R, t, dt);
     renderer.render(scene, camera);
     // Keep moving while the first screen is in view.
-    if (!reduce && scrollY < innerHeight && !document.hidden) draw(); else last = 0;
+    if (!reduce && scrollY < innerHeight && !document.hidden) draw();
+    else { last = 0; if (!reduce && scrollY >= innerHeight) for (const p of st.values()) if (!p.go) p.here = p.vh = 0; }
   }
 
   // Hover pulls a phone out; drag spins it. The canvas lets clicks through, so the page's own
@@ -288,10 +374,13 @@ export function createPhones(hero, images) {
   addEventListener('scroll', () => { if (!drag && scrollY > innerHeight * 0.3) setOver(null); draw(); }, { passive: true });
   document.addEventListener('visibilitychange', draw);
   addEventListener('ora-hero-layout', layout);
-  // The entrance replays whenever the first screen comes back (#hero gets .play again).
-  new MutationObserver(() => { if (hero.classList.contains('play')) { enterT = performance.now() / 1000; draw(); } })
-    .observe(hero, { attributes: true, attributeFilter: ['class'] });
-  hero.classList.add('ph3d-on');
+  // They arrive each time the first screen comes back (#hero gets .play) and leave when it loses it.
+  let playing = hero.classList.contains('play');
+  new MutationObserver(() => {
+    const now = hero.classList.contains('play'); if (now === playing) return;
+    playing = now; if (now) arrive(0.2); else { setOver(null); leave(); }
+    draw();
+  }).observe(hero, { attributes: true, attributeFilter: ['class'] });
   layout();
   return { layout };
 }
