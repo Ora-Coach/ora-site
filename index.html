@@ -690,9 +690,13 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
     // the full phone stands between the text and the bottom.
     const whole = /[?&]phones=whole/.test(location.search), ar = .478;
     const below = copy.offsetTop + copy.offsetHeight + 30, room = .5 * vw - .36 * s - 30;
-    let pw = whole ? Math.min((vh * .95 - below) * ar, room * .9, 340) : Math.min((vh - below) / .7 * ar, room * .9, 380);
-    const py = whole ? below + Math.max(0, (vh * .95 - below - pw / ar) / 2) : Math.max(below, vh - .7 * pw / ar), px = Math.max(16, (room - pw) * .5);
-    hero.style.setProperty('--pw', Math.max(0, pw).toFixed(1) + 'px'); hero.style.setProperty('--px', px.toFixed(1) + 'px'); hero.style.setProperty('--py', py.toFixed(1) + 'px');
+    // Whole phones start just under the headline and stand beside the line, buttons and links.
+    let wTop = below, wRoom = room;
+    if (whole) { wTop = h1.offsetTop + copy.offsetTop + h1.offsetHeight + 34;
+      for (const el of copy.querySelectorAll('.lead,.brow,.mrow')) { const g = document.createRange(); g.selectNodeContents(el); wRoom = Math.min(wRoom, g.getBoundingClientRect().left - 34); } }
+    let pw = whole ? Math.min((vh * .97 - wTop) * ar, wRoom * .92, 420) : Math.min((vh - below) / .7 * ar, room * .9, 380);
+    const py = whole ? wTop + Math.max(0, (vh * .97 - wTop - pw / ar) / 2) : Math.max(below, vh - .7 * pw / ar), px = Math.max(16, ((whole ? wRoom : room) - pw) * .5);
+    hero.style.setProperty('--pw', Math.max(0, pw).toFixed(1) + 'px'); hero.style.setProperty('--px', px.toFixed(1) + 'px'); hero.style.setProperty('--py', py.toFixed(1) + 'px'); hero.style.setProperty('--ptop', (copy.offsetTop + h1.offsetTop + h1.offsetHeight).toFixed(1) + 'px');
     hero.classList.toggle('nophones', pw < 150);
     dispatchEvent(new Event('ora-hero-layout'));
   };
@@ -919,7 +923,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 
 <script type="module">
 import { createOrbi } from '/assets/home/orbi3d.js';
-import { createPhones } from '/assets/home/phones3d.js?v=2026-12-13';
+import { createPhones } from '/assets/home/phones3d.js?v=2026-12-13c';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
