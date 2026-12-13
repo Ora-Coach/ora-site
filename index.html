@@ -460,6 +460,8 @@ main:focus{outline:none}
   .slot.side{position:absolute;right:0;top:-18px;width:var(--side)}
   /* His drawing fills the middle ~55% of the slot, so titles leave room for that. */
   section h2{padding-right:calc(var(--side) * .78)}
+  /* Food, Plans and Free Tools have Orbi by the phones or above the title, so their titles use the full width. */
+  :is(#food,#plan,#free) h2{padding-right:0}
   .stage{height:404px;max-width:380px;margin-top:30px}.phone{width:165px}.phone.p1{left:0}.phone.p2{top:46px}
   .phone{border-radius:30px;padding:8px}.scr{border-radius:23px;clip-path:inset(0 round 23px)}
   .phone.p1{transform:rotateY(8deg) rotateZ(-3deg)}.phone.p2{transform:rotateY(-8deg) rotateZ(3deg)}
