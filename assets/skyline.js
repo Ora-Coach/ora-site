@@ -24,7 +24,14 @@
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
   function loop(draw, fps = 30) {
-    if (reduce) { draw(0); addEventListener('scroll', () => draw(0), { passive: true }); return; }
+    if (reduce) {
+      // Still picture: draw it again whenever the city is rebuilt (a rebuild blanks the canvas).
+      const again = () => draw(0); let to;
+      again(); addEventListener('scroll', again, { passive: true });
+      addEventListener('ora-hero-layout', () => requestAnimationFrame(again));
+      addEventListener('resize', () => { clearTimeout(to); to = setTimeout(again, 260); });
+      return;
+    }
     let last = 0;
     const f = t => { requestAnimationFrame(f); if (t - last < 1000 / fps - 2) return; last = t; draw(t / 1000); };
     requestAnimationFrame(f);
