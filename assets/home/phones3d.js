@@ -5,7 +5,6 @@
 // (--pw, --px, --py on #hero). Metal frames and glass reflect a soft studio light, the screens show
 // the app as it is, and the phones sway a little and lean toward the cursor.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 /** A rounded rectangle centred on 0,0. */
 function rrect(w, h, r) {
@@ -25,64 +24,123 @@ function flat(shape, seg = 48) {
   return g;
 }
 
-// Proportions in units of the phone's width. iPhone 16 Pro: 71.5 x 149.6 x 8.25 mm.
+// Both phones are built in millimetres from the makers' published figures, then scaled to the page.
+// iPhone 17 Pro Max: 163.4 x 78.0 x 8.75 mm; 6.9" 1320 x 2868 screen at 460 ppi; Dynamic Island
+// 126 x 37.33 pt, 11 pt from the top; Action button and volume on the left, side button and Camera
+// Control on the right. Pixel 10 Pro: 152.8 x 72.0 x 8.6 mm; 6.3" 1280 x 2856 screen at 495 ppi; the
+// front camera's cut-out (Android's own config for the Pixel 10 Pro): a 98 px circle centred 102 px
+// from the top; power above the volume rocker on the right.
+const IN = 25.4;
 const KINDS = {
-  ios: { h: 2.092, d: 0.115, r: 0.165, bez: 0.042, sr: 0.13, frame: 0x9da1a8, rough: 0.26,
-    buttons: [[-1, 0.62, 0.05], [-1, 0.47, 0.11], [-1, 0.33, 0.11], [1, 0.4, 0.17], [1, -0.1, 0.09]] },
-  and: { h: 2.13, d: 0.12, r: 0.12, bez: 0.045, sr: 0.085, frame: 0x50555d, rough: 0.42,
-    buttons: [[1, 0.42, 0.09], [1, 0.2, 0.2]] },
+  ios: {
+    W: 78.0, H: 163.4, D: 8.75, edge: 0.9, sw: 1320 / 460 * IN, sh: 2868 / 460 * IN, sr: 186 / 460 * IN, r: 12.9,
+    // Silver anodized aluminium: bead-blasted, so its reflections are soft.
+    frame: 0xd2d5da, rough: 0.34, clear: 0.15,
+    island: { w: 378 / 460 * IN, h: 112 / 460 * IN, top: 33 / 460 * IN },
+    // [side (-1 left, 1 right), centre from the top (mm), length (mm), kind]
+    buttons: [[-1, 36, 7.4, 'b'], [-1, 53, 11.5, 'b'], [-1, 68, 11.5, 'b'], [1, 60, 18, 'b'], [1, 112, 19, 'cc']],
+    port: 'ios',
+  },
+  and: {
+    W: 72.0, H: 152.8, D: 8.6, edge: 1.1, sw: 1280 / 495 * IN, sh: 2856 / 495 * IN, sr: 116 / 495 * IN, r: 9.6,
+    // Moonstone: a slate blue-grey, the frame polished to a mirror finish.
+    frame: 0x8e99a8, rough: 0.12, clear: 0.6,
+    hole: { d: 98 / 495 * IN, y: 102 / 495 * IN },
+    buttons: [[1, 41, 13, 'b'], [1, 65, 25, 'b']],
+    port: 'and',
+  },
 };
+for (const k of Object.values(KINDS)) k.h = k.H / k.W; // height in widths, for the page layout
 
 function phone(kind, tex) {
-  const k = KINDS[kind], W = 1, H = k.h, D = k.d, bev = 0.035;
-  const g = new THREE.Group();
-  const metal = new THREE.MeshPhysicalMaterial({ color: k.frame, metalness: 1, roughness: k.rough, clearcoat: 0.4, clearcoatRoughness: 0.2 });
-  // Body: an extruded rounded rectangle with softly rounded edges.
-  const body = new THREE.ExtrudeGeometry(rrect(W - 2 * bev, H - 2 * bev, k.r - bev), {
-    depth: D - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 8, curveSegments: 40 });
-  body.translate(0, 0, -(D - 2 * bev) / 2);
-  g.add(new THREE.Mesh(body, metal));
-  // Front glass: black, very glossy, catching the room's reflections.
-  const zf = D / 2 + 0.0008;
-  const glass = new THREE.Mesh(flat(rrect(W - 0.03, H - 0.03, k.r - 0.015)),
-    new THREE.MeshPhysicalMaterial({ color: 0x030406, roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03 }));
-  glass.position.z = zf; g.add(glass);
-  // The screen: the app exactly as it looks, not shaded.
-  const sw = W - 2 * k.bez, sh = Math.min(sw * 1304 / 600, H - 2 * k.bez);
-  const screen = new THREE.Mesh(flat(rrect(sw, sh, k.sr)), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
-  screen.position.z = zf + 0.0006; g.add(screen);
-  const top = sh / 2;
-  if (kind === 'ios') { // Dynamic Island
-    const isl = new THREE.Mesh(flat(rrect(0.29, 0.085, 0.0425)), new THREE.MeshBasicMaterial({ color: 0x000000 }));
-    isl.position.set(0, top - 0.035 - 0.0425, zf + 0.0012); g.add(isl);
-  } else { // punch-hole camera
-    const cam = new THREE.Mesh(new THREE.CircleGeometry(0.03, 32), new THREE.MeshPhysicalMaterial({ color: 0x05070c, roughness: 0.1, clearcoat: 1 }));
-    cam.position.set(0, top - 0.06, zf + 0.0012); g.add(cam);
+  const k = KINDS[kind], { W, H, D, edge } = k, g = new THREE.Group(), body = new THREE.Group();
+  g.add(body); body.scale.setScalar(1 / W); // the group is 1 unit wide; the page scales it to --pw
+  const metal = new THREE.MeshPhysicalMaterial({ color: k.frame, metalness: 1, roughness: k.rough, clearcoat: k.clear, clearcoatRoughness: 0.12 });
+  // The frame: flat sides, rounded corners, a softly rounded edge where it meets the glass.
+  const geo = new THREE.ExtrudeGeometry(rrect(W - 2 * edge, H - 2 * edge, k.r - edge), {
+    depth: D - 2 * edge, bevelEnabled: true, bevelThickness: edge, bevelSize: edge, bevelSegments: 10, curveSegments: 64 });
+  geo.translate(0, 0, -(D - 2 * edge) / 2);
+  body.add(new THREE.Mesh(geo, metal));
+  // Front glass: plain black, with no reflections, so the border never lights up (owner: no glare).
+  const zf = D / 2 + 0.02;
+  // The metal shows as a thin rim (about 1 mm) all round it, as on the real phones.
+  const glass = new THREE.Mesh(flat(rrect(W - 2.1, H - 2.1, k.r - 1.05), 64),
+    new THREE.MeshBasicMaterial({ color: 0x040406, toneMapped: false }));
+  glass.position.z = zf; body.add(glass);
+  // The screen: the app's real screenshot, unlit, with no glare on it.
+  const screen = new THREE.Mesh(flat(rrect(k.sw, k.sh, k.sr), 64), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  screen.position.z = zf + 0.02; body.add(screen);
+  const top = k.sh / 2, zs = zf + 0.04, black = new THREE.MeshBasicMaterial({ color: 0x000000 });
+  if (k.island) {
+    const i = k.island, isl = new THREE.Mesh(flat(rrect(i.w, i.h, i.h / 2), 48), black);
+    isl.position.set(0, top - i.top - i.h / 2, zs); body.add(isl);
+    // The front camera sits in the island's right end: a faint dark-blue glint.
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(i.h * 0.24, 32), new THREE.MeshBasicMaterial({ color: 0x0b1020 }));
+    lens.position.set(i.w / 2 - i.h * 0.55, top - i.top - i.h / 2, zs + 0.01); body.add(lens);
   }
-  // The back: the camera bump, so a spun phone looks like a phone from behind too.
-  const zb = -D / 2 - 0.0008, back = new THREE.Group(); back.rotation.y = Math.PI; g.add(back);
-  const lensGlass = new THREE.MeshPhysicalMaterial({ color: 0x07090d, roughness: 0.05, clearcoat: 1, metalness: 0.3 });
-  const ringMat = new THREE.MeshPhysicalMaterial({ color: k.frame, metalness: 1, roughness: 0.2 });
-  const lens = (x, y, rad) => {
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, 0.03, 40), ringMat); ring.rotation.x = Math.PI / 2; ring.position.set(x, y, -zb + 0.02); back.add(ring);
-    const gl = new THREE.Mesh(new THREE.CircleGeometry(rad * 0.78, 40), lensGlass); gl.position.set(x, y, -zb + 0.0352); back.add(gl);
+  if (k.hole) {
+    const hl = new THREE.Mesh(new THREE.CircleGeometry(k.hole.d / 2 * 0.82, 48), black);
+    hl.position.set(0, top - k.hole.y, zs); body.add(hl);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(k.hole.d / 2 * 0.36, 32), new THREE.MeshBasicMaterial({ color: 0x0d1424 }));
+    lens.position.set(0, top - k.hole.y, zs + 0.01); body.add(lens);
+  }
+  // Side buttons, standing 0.6 mm proud of the frame. Camera Control is a flush sapphire key in a
+  // metal surround.
+  for (const [side, y, len, type] of k.buttons) {
+    const yy = H / 2 - y;
+    if (type === 'cc') {
+      const ring = new THREE.Mesh(new THREE.CapsuleGeometry(1.25, len - 2.5, 8, 16), metal);
+      ring.position.set(side * (W / 2 - 0.05), yy, 0); ring.rotation.set(0, 0, 0); body.add(ring);
+      const key = new THREE.Mesh(new THREE.CapsuleGeometry(1.0, len - 2.6, 8, 16),
+        new THREE.MeshPhysicalMaterial({ color: 0x2a2d33, roughness: 0.08, metalness: 0.2, clearcoat: 1 }));
+      key.position.set(side * (W / 2 + 0.05), yy, 0); body.add(key);
+      continue;
+    }
+    const b = new THREE.Mesh(new THREE.CapsuleGeometry(1.05, len - 2.1, 8, 16), metal);
+    b.scale.set(0.55, 1, 1); b.position.set(side * (W / 2 + 0.05), yy, 0); body.add(b);
+  }
+  // The bottom edge: USB-C port and speaker holes.
+  const dark = new THREE.MeshStandardMaterial({ color: 0x050507, roughness: 0.6 });
+  const yb = -H / 2 - 0.01;
+  const usb = new THREE.Mesh(flat(rrect(8.9, 3.2, 1.6), 24), dark); usb.rotation.x = Math.PI / 2; usb.position.set(0, yb, 0); body.add(usb);
+  const holes = k.port === 'ios' ? [-1, 1].flatMap(s => [0, 1, 2, 3, 4, 5].map(i => s * (9 + i * 2.1))) : [9, 11.2, 13.4, 15.6, 17.8, 20, -12];
+  for (const x of holes) { const h = new THREE.Mesh(new THREE.CircleGeometry(0.62, 16), dark); h.rotation.x = Math.PI / 2; h.position.set(x, yb, 0); body.add(h); }
+  // The back: matte glass, and the camera plateau/bar, so a turned phone looks right from behind.
+  const back = new THREE.Group(); back.rotation.y = Math.PI; back.position.z = -D / 2 - 0.02; body.add(back);
+  back.add(new THREE.Mesh(flat(rrect(W - 0.5, H - 0.5, k.r - 0.25), 64), new THREE.MeshPhysicalMaterial({ color: k.frame, roughness: 0.55, metalness: 0.1, clearcoat: 0.3 })));
+  const lensMat = new THREE.MeshPhysicalMaterial({ color: 0x05070b, roughness: 0.03, clearcoat: 1, metalness: 0.4 });
+  const ringMat = new THREE.MeshPhysicalMaterial({ color: k.frame, metalness: 1, roughness: 0.18 });
+  const lens = (x, y, rad, lift) => {
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, lift, 48), ringMat); ring.rotation.x = Math.PI / 2; ring.position.set(x, y, lift / 2); back.add(ring);
+    const gl = new THREE.Mesh(new THREE.CircleGeometry(rad * 0.8, 48), lensMat); gl.position.set(x, y, lift + 0.02); back.add(gl);
   };
-  if (kind === 'ios') { // a square bump, top left as seen from behind, with three lenses
-    const bump = new THREE.Mesh(new THREE.ExtrudeGeometry(rrect(0.44, 0.44, 0.1), { depth: 0.012, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 4, curveSegments: 24 }),
-      new THREE.MeshPhysicalMaterial({ color: 0x5c6068, metalness: 0.2, roughness: 0.35, clearcoat: 0.8 }));
-    bump.position.set(0.24, H / 2 - 0.27, -zb); back.add(bump);
-    lens(0.15, H / 2 - 0.18, 0.085); lens(0.15, H / 2 - 0.36, 0.085); lens(0.33, H / 2 - 0.27, 0.085);
-  } else { // a camera bar across the back
-    const bar = new THREE.Mesh(new THREE.ExtrudeGeometry(rrect(W - 0.06, 0.2, 0.1), { depth: 0.02, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 4, curveSegments: 24 }), ringMat);
-    bar.position.set(0, H / 2 - 0.32, -zb); back.add(bar);
-    lens(-0.22, H / 2 - 0.32, 0.06); lens(-0.04, H / 2 - 0.32, 0.06);
-  }
-  // Side buttons: [side, centre y (fraction of half height), length (fraction of height)].
-  for (const [side, y, len] of k.buttons) {
-    const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, len * H, 6, 12), metal);
-    b.position.set(side * (W / 2 + 0.002), y * H / 2, 0); g.add(b);
+  if (kind === 'ios') { // the full-width plateau across the top of the back, three lenses on the left
+    const plat = new THREE.Mesh(new THREE.ExtrudeGeometry(rrect(W - 3, 42, 10), { depth: 1.2, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.4, bevelSegments: 4, curveSegments: 32 }), metal);
+    plat.position.set(0, H / 2 - 23, 0); back.add(plat);
+    lens(-22, H / 2 - 12.5, 6.2, 3.2); lens(-22, H / 2 - 31.5, 6.2, 3.2); lens(-8, H / 2 - 22, 6.2, 3.2);
+  } else { // the camera bar
+    const bar = new THREE.Mesh(new THREE.ExtrudeGeometry(rrect(W - 6, 16, 8), { depth: 2.2, bevelEnabled: true, bevelThickness: 0.5, bevelSize: 0.5, bevelSegments: 4, curveSegments: 32 }), ringMat);
+    bar.position.set(0, H / 2 - 24, 0); back.add(bar);
+    lens(-18, H / 2 - 24, 4.6, 3.0); lens(-6, H / 2 - 24, 4.6, 3.0); lens(6, H / 2 - 24, 4.6, 3.0);
   }
   return g;
+}
+
+/** A photo studio for reflections: a dark room with softboxes, plus a blue light from below to match
+ *  the night city. Metal and glass pick these up as long soft highlights. */
+function studio() {
+  const sc = new THREE.Scene();
+  sc.add(new THREE.Mesh(new THREE.BoxGeometry(40, 40, 40), new THREE.MeshBasicMaterial({ color: 0x5a6070, side: THREE.BackSide })));
+  const panel = (w, h, color, k, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); sc.add(m);
+  };
+  panel(10, 7, 0xffffff, 6, -9, 8, 10);   // key softbox, upper left, in front
+  panel(2.2, 16, 0xffffff, 4, 13, 1, 4);   // tall strip, right
+  panel(14, 1.6, 0xffffff, 3, 0, 15, -2);  // overhead strip
+  panel(16, 5, 0x3d7bff, 0.9, 0, -12, 6);  // blue bounce from the city below
+  panel(8, 8, 0xe6ebf5, 1.2, -14, 0, -8);  // cool fill, behind left
+  return sc;
 }
 
 export function createPhones(hero, images) {
@@ -98,10 +156,10 @@ export function createPhones(hero, images) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.9;
+  scene.environment = pmrem.fromScene(studio(), 0.02).texture;
+  scene.environmentIntensity = 1.0;
   const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-1, 1.4, 1.2); scene.add(key);
-  const rim = new THREE.DirectionalLight(0x3d8bff, 2.2); rim.position.set(0, -0.3, -1); scene.add(rim);
+  const rim = new THREE.DirectionalLight(0x3d8bff, 0.8); rim.position.set(0, -0.3, -1); scene.add(rim);
   const fov = 30, camera = new THREE.PerspectiveCamera(fov, 1, 10, 20000);
 
   const load = (src) => { const t = new THREE.TextureLoader().load(src, () => draw()); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -124,6 +182,7 @@ export function createPhones(hero, images) {
   }
   // Each phone: how far it is pulled out (0 at rest, 1 out), and the visitor's own spin.
   const st = new Map([[L, { side: -1, out: 0, want: 0, rx: 0, ry: 0, vx: 0, vy: 0 }], [R, { side: 1, out: 0, want: 0, rx: 0, ry: 0, vx: 0, vy: 0 }]]);
+  const TURN = 0.8, TILT = 0.5;
   const mix = (a, b, k) => a + (b - a) * k;
   function pose(g, t, dt) {
     const p = st.get(g), side = p.side, { pw, px, py } = place, h = KINDS[side < 0 ? 'ios' : 'and'].h * pw;
@@ -146,12 +205,12 @@ export function createPhones(hero, images) {
     // At rest: face the camera, then turn ~24 degrees toward the middle and lean back so the screen
     // faces up and out (owner, 2026-12-13). Pulled out: face the visitor, plus their own spin.
     const x = X - W / 2, y = Hh / 2 - Y, faceY = Math.atan2(-x, camZ - k * 140), faceX = Math.atan2(y, camZ - k * 140);
-    // Spin: drag sets the speed; let go and it coasts, then settles to the nearest whole turn.
+    // Turn: drag sets the speed; let go and it coasts, then settles facing front. It stops at about
+    // 45 degrees, so the back never shows (owner, 2026-12-13).
     if (!p.drag) {
-      p.ry += p.vy * dt; p.rx += p.vx * dt; p.vy *= Math.exp(-dt * 2.2); p.vx *= Math.exp(-dt * 2.2);
+      p.ry = Math.max(-TURN, Math.min(TURN, p.ry + p.vy * dt)); p.rx = Math.max(-TILT, Math.min(TILT, p.rx + p.vx * dt)); p.vy *= Math.exp(-dt * 2.2); p.vx *= Math.exp(-dt * 2.2);
       if (Math.abs(p.vy) < 0.4 && Math.abs(p.vx) < 0.4) {
-        const keep = p.want ? 0.0 : 1, tY = Math.round(p.ry / (2 * Math.PI)) * 2 * Math.PI;
-        p.ry = mix(p.ry, tY, 1 - Math.exp(-dt * (p.want ? 0.6 : 4) * keep - dt * 0.6));
+        p.ry = mix(p.ry, 0, 1 - Math.exp(-dt * (p.want ? 1.2 : 4)));
         p.rx = mix(p.rx, 0, 1 - Math.exp(-dt * (p.want ? 1.2 : 4)));
       }
     }
@@ -203,7 +262,7 @@ export function createPhones(hero, images) {
     if (drag) {
       const p = st.get(drag.g), now = performance.now() / 1000, d = Math.max(0.008, now - drag.t);
       const dy = (e.clientX - drag.x) * 0.012, dx = (e.clientY - drag.y) * 0.012;
-      p.ry += dy; p.rx = Math.max(-1.2, Math.min(1.2, p.rx + dx));
+      p.ry = Math.max(-TURN, Math.min(TURN, p.ry + dy)); p.rx = Math.max(-TILT, Math.min(TILT, p.rx + dx));
       p.vy = dy / d; p.vx = dx / d; drag.x = e.clientX; drag.y = e.clientY; drag.t = now;
       draw(); return;
     }

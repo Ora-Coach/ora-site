@@ -923,11 +923,11 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 
 <script type="module">
 import { createOrbi } from '/assets/home/orbi3d.js';
-import { createPhones } from '/assets/home/phones3d.js?v=2026-12-13c';
+import { createPhones } from '/assets/home/phones3d.js?v=2026-12-13g';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
-if (!matchMedia('(max-width: 860px)').matches) createPhones(document.getElementById('hero'), ['/assets/home/app_training.webp?v=2026-12-08', '/assets/home/app_nutrition.webp?v=2026-12-08']);
+if (!matchMedia('(max-width: 860px)').matches) createPhones(document.getElementById('hero'), ['/assets/home/phone_training.webp?v=2026-12-13', '/assets/home/phone_nutrition.webp?v=2026-12-13b']);
 const orbi = createOrbi(box, { hopOnLoad: !reduce, jump: 0.22, target: 1.2, onHop: () => { if (!chatHop) window.__hops = (window.__hops || 0) + 1; } }); // test hook: travel jumps only
 let chatHop = false;
 const BOX = 560;
