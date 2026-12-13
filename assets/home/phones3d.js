@@ -145,26 +145,49 @@ function studio() {
 
 /** Each phone comes up through a portal lying flat in the scene: centred on the phone's own middle line
  *  and turned the way the phone faces, its long side along the phone's bottom edge (owner, 2026-12-13).
- *  The phone is cut where it meets that plane, in 3D, and stays solid down to it with a bright line of
- *  light where it goes in: broken up any more than this, it stops looking connected. Above the line
- *  some 4 px blocks, on the city's grid, glow blue or come loose (uHole: how many).
- *  uEdge is the plane's height and uBand the band above it, both in scene units (1 = 1 CSS px). */
+ *  The portal is an opening, not a plate: below the surface the phone carries on down, seen through the
+ *  opening and fading into the dark. A bright line marks where it crosses. Above that some blocks glow
+ *  blue; the phone itself never has gaps, or it stops looking connected.
+ *  uEdge is the surface's height, uBand the glowing part above it and uDeep how far down the phone can
+ *  be seen, all in scene units (1 = 1 CSS px). The portal and the glow snap to the city's 4 px blocks. */
+const ON_PLANE = /* glsl */`
+uniform float uCell, uTime, uCamZ, uW; uniform vec2 uSize, uView, uR, uDir; uniform vec3 uC;
+vec2 onPlane(vec2 px) { // device px -> place in the portal: x along the phone's width, y behind it, rim at 1
+  vec2 e = (px / uSize - 0.5) * uView;
+  float t = uC.y / min(e.y, -1.0);
+  vec2 v = vec2(t * e.x - uC.x, uCamZ * (1.0 - t) - uC.z);
+  return vec2(dot(v, uDir), dot(v, vec2(uDir.y, -uDir.x))) / uR;
+}
+float fromRim(vec2 p, float r) { // blocks from the rim, negative inside
+  vec2 gr = vec2(length(onPlane(p + vec2(uCell, 0.0))) - r, length(onPlane(p + vec2(0.0, uCell))) - r);
+  return (r - 1.0) / max(length(gr), 1e-4);
+}
+float speck(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
+`;
 const MELT = /* glsl */`
 #include <dithering_fragment>
 {
-  float up = vWY - uEdge, d = up / uBand;
-  if (up < 0.0) discard;
-  if (d < 1.0) {
-    vec2 c = floor(gl_FragCoord.xy / uCell);
-    float n = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453), m = fract(n * 91.7);
-    float hole = uHole * smoothstep(0.10, 0.42, d) * (1.0 - smoothstep(0.55, 1.0, d));
-    if (n + 0.04 * sin(uTime * 2.2 + m * 40.0) < hole) discard;
-    float glow = (1.0 - d) * (1.0 - d);
+  vec2 c = floor(gl_FragCoord.xy / uCell), p = (c + 0.5) * uCell;
+  float up = vWY - uEdge; // height above the surface
+  float n = speck(c), m = fract(n * 91.7);
+  if (up < 0.0) {
+    float deep = -up / uDeep;
+    if (deep > 0.35 + 0.65 * n || uR.x < 1.0) discard;
+    if ((p.y / uSize.y - 0.5) * uView.y > uC.y * 0.5) discard;
+    if (fromRim(p, length(onPlane(p))) > -0.6) discard; // hidden by the near edge of the opening
+    // In the opening's shadow: blue and dim, lit only close to the surface.
+    float grey = dot(gl_FragColor.rgb, vec3(0.3, 0.6, 0.1));
+    vec3 under = vec3(0.04, 0.13, 0.42) + vec3(0.10, 0.22, 0.42) * grey;
+    gl_FragColor.rgb = mix(under, vec3(0.02, 0.06, 0.20), smoothstep(0.1, 1.0, deep)) + vec3(0.10, 0.34, 0.80) * exp(-deep * 7.0);
+  } else if (up < uBand) {
+    float d = up / uBand, glow = (1.0 - d) * (1.0 - d);
+    float loose = uHole * smoothstep(0.10, 0.42, d) * (1.0 - smoothstep(0.55, 1.0, d));
     gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.10, 0.36, 1.0), glow * 0.82);
+    if (n + 0.04 * sin(uTime * 2.2 + m * 40.0) < loose) gl_FragColor.rgb = mix(vec3(0.06, 0.20, 0.62), vec3(0.14, 0.42, 1.0), 1.0 - d);
     float lit = step(m, glow * 0.55) * (0.7 + 0.3 * sin(uTime * 1.8 + n * 40.0));
     gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.42, 0.70, 1.0), lit * 0.75);
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.74, 0.90, 1.0), 1.0 - smoothstep(2.5, 6.0, up));
   }
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.74, 0.90, 1.0), 1.0 - smoothstep(1.8, 4.2, abs(up - 1.0))); // the line where it crosses
 }`;
 function melting(g, u) {
   g.traverse((o) => {
@@ -173,7 +196,7 @@ function melting(g, u) {
     o.material.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWY = (modelMatrix * vec4(transformed, 1.0)).y;');
-      sh.fragmentShader = 'varying float vWY; uniform float uEdge, uBand, uHole, uCell, uTime;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', MELT);
+      sh.fragmentShader = 'varying float vWY; uniform float uEdge, uBand, uHole, uDeep;\n' + ON_PLANE + sh.fragmentShader.replace('#include <dithering_fragment>', MELT);
     };
   });
 }
@@ -186,31 +209,22 @@ function portal(shared) {
   const ring = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: uni, transparent: true, depthWrite: false,
     vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.99999, 1.0); }',
-    fragmentShader: /* glsl */`
-      uniform float uCell, uTime, uAmt, uCamZ, uW; uniform vec2 uSize, uView, uR, uDir; uniform vec3 uC;
-      vec2 onPlane(vec2 px) { // device px -> place in the portal: x along the phone's width, y behind it, rim at 1
-        vec2 e = (px / uSize - 0.5) * uView;
-        float t = uC.y / min(e.y, -1.0);
-        vec2 v = vec2(t * e.x - uC.x, uCamZ * (1.0 - t) - uC.z);
-        return vec2(dot(v, uDir), dot(v, vec2(uDir.y, -uDir.x))) / uR;
-      }
+    fragmentShader: ON_PLANE + /* glsl */`
+      uniform float uAmt;
       void main() {
         // Nothing near the horizon: the plane is only drawn around the portal.
         if (uR.x < 1.0 || (gl_FragCoord.y / uSize.y - 0.5) * uView.y > uC.y * 0.5) discard;
         vec2 c = floor(gl_FragCoord.xy / uCell), p = (c + 0.5) * uCell, q = onPlane(p);
-        float r = length(q), n = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453), ang = atan(q.y, q.x);
-        vec2 gr = vec2(length(onPlane(p + vec2(uCell, 0.0))) - r, length(onPlane(p + vec2(0.0, uCell))) - r);
-        float d = (r - 1.0) / max(length(gr), 1e-4); // blocks from the rim
+        float r = length(q), ang = atan(q.y, q.x), d = fromRim(p, r);
         vec3 col; float a;
         if (abs(d) <= 0.6) { col = mix(vec3(0.26, 0.56, 1.0), vec3(0.72, 0.89, 1.0), 0.5 + 0.5 * sin(ang * 2.0 - uTime * 1.2)); a = 1.0; }
-        else if (d < 0.0) { // the well: light winding slowly in toward the phone
-          float v = sin(r * 13.0 + uTime * 1.6 + ang * 2.0) * 0.5 + 0.5;
-          col = mix(vec3(0.02, 0.05, 0.17), vec3(0.12, 0.36, 0.95), step(0.80, v + (n - 0.5) * 0.2) * 0.8);
-          col += vec3(0.05, 0.18, 0.62) * (1.0 - r) * 0.4; a = 0.97;
-          // Light spilling from where the phone goes in, all round its base.
+        else if (d < 0.0) {
+          // Inside: dark, lit by the phone, with slow ripples running out from it to the rim.
           vec2 b = max(abs(q * uR) - vec2(0.45, 0.02) * uW, 0.0);
-          float away = max(length(b) - 0.04 * uW, 0.0) / uW;
-          col = mix(col, vec3(0.20, 0.52, 1.0), 0.85 * exp(-away * 17.0));
+          float away = max(length(b) - 0.04 * uW, 0.0) / uW, light = exp(-away * 11.0);
+          float wave = smoothstep(0.80, 0.95, sin(away * 46.0 - uTime * 1.5)) * (1.0 - smoothstep(0.75, 1.0, r));
+          col = mix(vec3(0.02, 0.06, 0.20), vec3(0.14, 0.42, 1.0), min(1.0, light * 0.8 + wave * 0.35));
+          a = 0.97;
         } else { col = vec3(0.16, 0.44, 1.0); a = 0.30 * exp(-(d - 0.6) / 2.2); } // a soft glow, no sparkle
         gl_FragColor = vec4(col, a * uAmt);
       }`,
@@ -235,21 +249,7 @@ function portal(shared) {
     fragmentShader: 'uniform float uAmt; varying float vA; void main() { gl_FragColor = vec4(0.36, 0.66, 1.0, vA * uAmt); }',
   }));
   pts.frustumCulled = false; pts.renderOrder = 3;
-  // Blue light standing in the middle of the phone's thickness, so the gaps between its pixels glow instead of showing
-  // the dark city. No wider than the phone.
-  const beam = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
-    uniforms: uni, transparent: true, depthWrite: false,
-    vertexShader: `uniform float uW, uOut; uniform vec2 uDir; uniform vec3 uC; varying vec2 vQ;
-      void main() { vQ = vec2(position.x * 2.0, position.y + 0.5);
-        vec2 at = uDir * position.x * uW * 0.98;
-        vec3 w = uC + vec3(at.x, vQ.y * 120.0, at.y - vQ.y * 34.0);
-        gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
-    fragmentShader: `uniform float uAmt, uOut; varying vec2 vQ;
-      void main() { float a = pow(1.0 - vQ.y, 1.3) * (1.0 - smoothstep(0.86, 1.0, abs(vQ.x)));
-        gl_FragColor = vec4(mix(vec3(0.08, 0.30, 0.95), vec3(0.16, 0.48, 1.0), 1.0 - vQ.y), min(1.0, a * 1.15) * uAmt * (1.0 - uOut)); }`,
-    side: THREE.DoubleSide }));
-  beam.frustumCulled = false; beam.renderOrder = 2;
-  return { ring, beam, pts, own };
+  return { ring, pts, own };
 }
 
 export function createPhones(hero, images) {
@@ -280,9 +280,9 @@ export function createPhones(hero, images) {
   scene.add(L, R);
   const shared = { uCell: { value: 4 }, uTime: { value: 0 }, uCamZ: { value: 1 }, uSize: { value: new THREE.Vector2(1, 1) }, uView: { value: new THREE.Vector2(1, 1) } };
   const fx = new Map([L, R].map((g) => {
-    const u = { uEdge: { value: 0 }, uBand: { value: 1 }, uHole: { value: 0 }, uCell: shared.uCell, uTime: shared.uTime };
-    melting(g, u);
-    const e = portal(shared); scene.add(e.ring, e.beam, e.pts);
+    const e = portal(shared), { uC, uR, uDir, uW } = e.own;
+    const u = { uEdge: { value: 0 }, uBand: { value: 1 }, uHole: { value: 0 }, uDeep: { value: 1 }, ...shared, uC, uR, uDir, uW };
+    melting(g, u); scene.add(e.ring, e.pts);
     return [g, { u, ...e }];
   }));
 
@@ -352,18 +352,18 @@ export function createPhones(hero, images) {
     g.updateMatrixWorld();
     const mid = P1.set(0, 0, 0).applyMatrix4(g.matrixWorld), up = P2.set(0, 1, 0).transformDirection(g.matrixWorld);
     const dir = f.own.uDir.value.set(g.matrixWorld.elements[0], g.matrixWorld.elements[2]).normalize();
-    const DEEP = 0.62, reach = R0 * Math.hypot(dir.y, DEEP * dir.x); // how far its near rim comes forward
+    const DEEP = 0.7, reach = R0 * Math.hypot(dir.y, DEEP * dir.x); // how far its near rim comes forward
     let y0 = -Hh / 2 * 0.86, zc = 0;
     for (let i = 0; i < 3; i++) { zc = mid.z + up.z * (y0 - mid.y) / up.y; y0 = -(Hh / 2 - 10) * (camZ - zc - reach) / camZ; }
-    const plane = mix(y0, mid.y - up.y * hw * 0.485, k), along = (plane - mid.y) / up.y;
+    const plane = mix(y0, mid.y - up.y * hw * 0.468, k), along = (plane - mid.y) / up.y;
     c.copy(mid).addScaledVector(up, along);
     // Arriving, it rises out of the open portal along its own length; leaving, it sinks back in.
     g.position.addScaledVector(up, -gone * (hw / 2 - along + 60));
     const open = reduce ? 1 : Math.min(1, Math.max(0, p.here / 0.12)), g01 = Math.min(1, Math.max(0, gone));
     const Ra = mix(R0, R1, k) * open * (2 - open); f.own.uR.value.set(Ra, Ra * DEEP); f.own.uW.value = pw * mix(1, big, k); f.own.uOut.value = k; f.own.uAmt.value = open * Math.min(1, Math.max(0, p.here * 1.5));
-    f.u.uEdge.value = plane; f.u.uBand.value = mix(mix(66, 16, k), 130, Math.min(1, g01 * 2)); f.u.uHole.value = mix(mix(0.42, 0.2, k), 0.65, Math.min(1, g01 * 2));
+    f.u.uEdge.value = plane; f.u.uBand.value = mix(mix(66, 16, k), 130, Math.min(1, g01 * 2)); f.u.uDeep.value = mix(62, 20, k); f.u.uHole.value = mix(mix(0.42, 0.2, k), 0.65, Math.min(1, g01 * 2));
     g.visible = pw > 0 && p.here > 0.01;
-    f.ring.visible = pw > 0 && open > 0.01; f.beam.visible = f.ring.visible; f.pts.visible = !reduce && f.ring.visible;
+    f.ring.visible = pw > 0 && open > 0.01; f.pts.visible = !reduce && f.ring.visible;
   }
   let raf = 0;
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
