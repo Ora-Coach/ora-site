@@ -145,20 +145,25 @@ function studio() {
 
 /** Each phone comes up through a portal lying flat in the scene: centred on the phone's own middle line
  *  and turned the way the phone faces, its long side along the phone's bottom edge (owner, 2026-12-13).
- *  The phone is cut where it meets that plane, in 3D. Above the plane it breaks up into glowing blue
- *  4 px blocks on the city's grid.
+ *  The phone is cut where it meets that plane, in 3D, and stays solid down to it with a bright line of
+ *  light where it goes in: broken up any more than this, it stops looking connected. Above the line
+ *  some 4 px blocks, on the city's grid, glow blue or come loose (uHole: how many).
  *  uEdge is the plane's height and uBand the band above it, both in scene units (1 = 1 CSS px). */
 const MELT = /* glsl */`
 #include <dithering_fragment>
 {
-  float d = (vWY - uEdge) / uBand;
+  float up = vWY - uEdge, d = up / uBand;
+  if (up < 0.0) discard;
   if (d < 1.0) {
-    float n = fract(sin(dot(floor(gl_FragCoord.xy / uCell), vec2(12.9898, 78.233))) * 43758.5453);
-    float th = clamp(n * 0.9 + 0.05 + 0.05 * sin(uTime * 2.2 + n * 40.0), 0.02, 0.98);
-    if (d < th) discard;
-    float burn = 1.0 - smoothstep(0.0, 0.3, d - th); // about to go: brightest
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.10, 0.36, 1.0), (1.0 - d) * 0.75);
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.45, 0.72, 1.0), burn * (1.0 - d) * 0.9);
+    vec2 c = floor(gl_FragCoord.xy / uCell);
+    float n = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453), m = fract(n * 91.7);
+    float hole = uHole * smoothstep(0.10, 0.42, d) * (1.0 - smoothstep(0.55, 1.0, d));
+    if (n + 0.04 * sin(uTime * 2.2 + m * 40.0) < hole) discard;
+    float glow = (1.0 - d) * (1.0 - d);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.10, 0.36, 1.0), glow * 0.82);
+    float lit = step(m, glow * 0.55) * (0.7 + 0.3 * sin(uTime * 1.8 + n * 40.0));
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.42, 0.70, 1.0), lit * 0.75);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.74, 0.90, 1.0), 1.0 - smoothstep(2.5, 6.0, up));
   }
 }`;
 function melting(g, u) {
@@ -168,7 +173,7 @@ function melting(g, u) {
     o.material.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWY = (modelMatrix * vec4(transformed, 1.0)).y;');
-      sh.fragmentShader = 'varying float vWY; uniform float uEdge, uBand, uCell, uTime;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', MELT);
+      sh.fragmentShader = 'varying float vWY; uniform float uEdge, uBand, uHole, uCell, uTime;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', MELT);
     };
   });
 }
@@ -182,7 +187,7 @@ function portal(shared) {
     uniforms: uni, transparent: true, depthWrite: false,
     vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.99999, 1.0); }',
     fragmentShader: /* glsl */`
-      uniform float uCell, uTime, uAmt, uCamZ; uniform vec2 uSize, uView, uR, uDir; uniform vec3 uC;
+      uniform float uCell, uTime, uAmt, uCamZ, uW; uniform vec2 uSize, uView, uR, uDir; uniform vec3 uC;
       vec2 onPlane(vec2 px) { // device px -> place in the portal: x along the phone's width, y behind it, rim at 1
         vec2 e = (px / uSize - 0.5) * uView;
         float t = uC.y / min(e.y, -1.0);
@@ -201,7 +206,11 @@ function portal(shared) {
         else if (d < 0.0) { // the well: light winding slowly in toward the phone
           float v = sin(r * 13.0 + uTime * 1.6 + ang * 2.0) * 0.5 + 0.5;
           col = mix(vec3(0.02, 0.05, 0.17), vec3(0.12, 0.36, 0.95), step(0.80, v + (n - 0.5) * 0.2) * 0.8);
-          col += vec3(0.05, 0.18, 0.62) * (1.0 - r) * 0.8; a = 0.95;
+          col += vec3(0.05, 0.18, 0.62) * (1.0 - r) * 0.4; a = 0.97;
+          // Light spilling from where the phone goes in, all round its base.
+          vec2 b = max(abs(q * uR) - vec2(0.45, 0.02) * uW, 0.0);
+          float away = max(length(b) - 0.04 * uW, 0.0) / uW;
+          col = mix(col, vec3(0.20, 0.52, 1.0), 0.85 * exp(-away * 17.0));
         } else { col = vec3(0.16, 0.44, 1.0); a = 0.30 * exp(-(d - 0.6) / 2.2); } // a soft glow, no sparkle
         gl_FragColor = vec4(col, a * uAmt);
       }`,
@@ -237,7 +246,7 @@ function portal(shared) {
         gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
     fragmentShader: `uniform float uAmt, uOut; varying vec2 vQ;
       void main() { float a = pow(1.0 - vQ.y, 1.3) * (1.0 - smoothstep(0.86, 1.0, abs(vQ.x)));
-        gl_FragColor = vec4(mix(vec3(0.08, 0.30, 0.95), vec3(0.16, 0.48, 1.0), 1.0 - vQ.y), a * 0.85 * uAmt * (1.0 - uOut)); }`,
+        gl_FragColor = vec4(mix(vec3(0.08, 0.30, 0.95), vec3(0.16, 0.48, 1.0), 1.0 - vQ.y), min(1.0, a * 1.15) * uAmt * (1.0 - uOut)); }`,
     side: THREE.DoubleSide }));
   beam.frustumCulled = false; beam.renderOrder = 2;
   return { ring, beam, pts, own };
@@ -271,7 +280,7 @@ export function createPhones(hero, images) {
   scene.add(L, R);
   const shared = { uCell: { value: 4 }, uTime: { value: 0 }, uCamZ: { value: 1 }, uSize: { value: new THREE.Vector2(1, 1) }, uView: { value: new THREE.Vector2(1, 1) } };
   const fx = new Map([L, R].map((g) => {
-    const u = { uEdge: { value: 0 }, uBand: { value: 1 }, uCell: shared.uCell, uTime: shared.uTime };
+    const u = { uEdge: { value: 0 }, uBand: { value: 1 }, uHole: { value: 0 }, uCell: shared.uCell, uTime: shared.uTime };
     melting(g, u);
     const e = portal(shared); scene.add(e.ring, e.beam, e.pts);
     return [g, { u, ...e }];
@@ -352,7 +361,7 @@ export function createPhones(hero, images) {
     g.position.addScaledVector(up, -gone * (hw / 2 - along + 60));
     const open = reduce ? 1 : Math.min(1, Math.max(0, p.here / 0.12)), g01 = Math.min(1, Math.max(0, gone));
     const Ra = mix(R0, R1, k) * open * (2 - open); f.own.uR.value.set(Ra, Ra * DEEP); f.own.uW.value = pw * mix(1, big, k); f.own.uOut.value = k; f.own.uAmt.value = open * Math.min(1, Math.max(0, p.here * 1.5));
-    f.u.uEdge.value = plane; f.u.uBand.value = mix(mix(66, 16, k), 130, Math.min(1, g01 * 2));
+    f.u.uEdge.value = plane; f.u.uBand.value = mix(mix(66, 16, k), 130, Math.min(1, g01 * 2)); f.u.uHole.value = mix(mix(0.42, 0.2, k), 0.65, Math.min(1, g01 * 2));
     g.visible = pw > 0 && p.here > 0.01;
     f.ring.visible = pw > 0 && open > 0.01; f.beam.visible = f.ring.visible; f.pts.visible = !reduce && f.ring.visible;
   }
