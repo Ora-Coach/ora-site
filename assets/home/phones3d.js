@@ -224,7 +224,13 @@ function portal(shared, look) {
           // A bright electric blue with a cyan cast, so it never sinks into the city's navy shadows.
           col = mix(vec3(0.03, 0.20, 0.52), vec3(0.16, 0.60, 1.0), exp(-away * 9.0) * 0.75);
           col += vec3(0.06, 0.26, 0.50) * smoothstep(0.2, 0.9, wave) * 0.55;
-          col = mix(col, vec3(0.42, 0.82, 1.0), smoothstep(0.80, 0.97, wave) * 0.6); // the crest of each ring
+          // Ripples: three crisp one-block rings, the shape of the rim, spreading out to it and fading.
+          float gr = length(vec2(length(onPlane(p + vec2(uCell, 0.0))) - r, length(onPlane(p + vec2(0.0, uCell))) - r));
+          for (int i = 0; i < 3; i++) {
+            float rr = 0.2 + 0.8 * fract(uTime * 0.2 + float(i) / 3.0);
+            float ring = step(abs(r - rr) / max(gr, 1e-4), 0.55) * smoothstep(0.2, 0.35, rr) * (1.0 - smoothstep(0.82, 0.97, rr));
+            col = mix(col, vec3(0.50, 0.86, 1.0), ring * 0.75);
+          }
           // A faint reflection of the phone, bent by the ripples: follow the view ray off the surface
           // to the phone's front.
           vec2 e = (p / uSize - 0.5) * uView;
