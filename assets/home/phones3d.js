@@ -175,15 +175,16 @@ function embers(u, cam) {
   const N = 70, seed = new Float32Array(N * 3);
   for (let i = 0; i < N * 3; i++) seed[i] = Math.random();
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(seed, 3));
-  const own = { uX: { value: 0 }, uW: { value: 1 }, uAmt: { value: 0 }, uSize: cam.size };
+  const own = { uX: { value: 0 }, uW: { value: 1 }, uAmt: { value: 0 }, uRise: { value: 1 }, uGlow: { value: 1 }, uOut: { value: 0 }, uSize: cam.size };
   const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
-    uniforms: { ...u, ...own }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `uniform float uEdge, uBand, uCell, uTime, uX, uW; uniform vec2 uSize; varying float vA;
+    uniforms: { ...u, ...own }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `uniform float uEdge, uBand, uCell, uTime, uX, uW, uRise, uOut; uniform vec2 uSize; varying float vA;
       void main() {
         float life = fract(position.z + uTime * (0.10 + 0.14 * position.y));
-        vec2 px = vec2(uX + (position.x - 0.5) * uW + sin(uTime * 0.8 + position.z * 30.0) * uCell * 2.0, uEdge + uBand * (0.05 + 1.5 * life));
+        vec2 px = vec2(uX + (position.x - 0.5) * uW + sin(uTime * 0.8 + position.z * 30.0) * uCell * 2.0, uEdge + uBand * 0.05 + uRise * life);
         px = (floor(px / uCell) + 0.5) * uCell;
-        gl_Position = vec4(px / uSize * 2.0 - 1.0, 0.0, 1.0);
+        // In front of a resting phone; behind a pulled-out one, so nothing floats over its screen.
+        gl_Position = vec4(px / uSize * 2.0 - 1.0, uOut > 0.35 ? 0.99999 : 0.0, 1.0);
         gl_PointSize = uCell; vA = smoothstep(0.0, 0.12, life) * (1.0 - life);
       }`,
     fragmentShader: 'uniform float uAmt; varying float vA; void main() { gl_FragColor = vec4(0.36, 0.66, 1.0, vA * uAmt); }',
@@ -192,11 +193,18 @@ function embers(u, cam) {
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: { ...u, ...own }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `uniform float uEdge, uBand, uX, uW, uAmt, uTime;
+    fragmentShader: `uniform float uEdge, uBand, uCell, uX, uW, uAmt, uTime, uGlow, uOut;
       void main() {
-        vec2 q = vec2((gl_FragCoord.x - uX) / (uW * 0.75), (gl_FragCoord.y - uEdge - uBand * 0.2) / (uBand * 1.15));
+        vec2 q = vec2((gl_FragCoord.x - uX) / (uW * 0.75), (gl_FragCoord.y - uEdge - uBand * 0.2) / uGlow);
         float a = exp(-dot(q, q) * 2.2) * (0.42 + 0.05 * sin(uTime * 1.4));
         gl_FragColor = vec4(0.12, 0.40, 1.0, a * uAmt);
+        // Pulled out, the phone stands in a low pool of lit pixels along the bottom of the screen.
+        vec2 c = floor(gl_FragCoord.xy / uCell);
+        float n = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453), x = (c.x * uCell - uX) / (uW * 0.62);
+        float fill = (1.0 - c.y / 15.0) * exp(-x * x * x * x) * uOut;
+        float lit = step(n * 0.95 + 0.05 * sin(uTime * 2.2 + n * 40.0) + 0.06, fill);
+        vec3 px = mix(vec3(0.10, 0.36, 1.0), vec3(0.45, 0.72, 1.0), step(0.72, fract(n * 7.3)));
+        gl_FragColor = mix(gl_FragColor, vec4(px, 0.85), lit * uAmt);
       }`,
   }));
   glow.frustumCulled = false; glow.renderOrder = -1;
@@ -295,13 +303,14 @@ export function createPhones(hero, images) {
     const restY = faceY - side * (0.42 + gone * 0.7) + sway * 0.025 + mx * 0.08;
     g.rotation.set(mix(restX, faceX - 0.06, k) + p.rx, mix(restY, faceY - side * 0.12, k) + p.ry, side * 0.02 * (1 - k));
     g.visible = pw > 0 && p.here > 0.01;
-    // The dissolve: a band along the bottom edge at rest, none when pulled out, and the whole phone
-    // when it leaves.
-    const f = fx.get(g), pr = renderer.getPixelRatio(), band = Math.min(130, Hh * 0.14), g01 = Math.min(1, Math.max(0, gone));
-    const rest = mix(-8, -band - 10, k), edge = mix(rest, Hh - cy + h / 2 + 20, g01);
-    f.u.uEdge.value = edge * pr; f.u.uBand.value = band * (1 + g01 * 0.8) * pr;
-    f.own.uX.value = (g.position.x + W / 2) * pr; f.own.uW.value = pw * 1.05 * pr;
-    f.own.uAmt.value = (1 - k) * Math.min(1, Math.max(0, p.here * 1.6)) * (pw > 0 ? 1 : 0);
+    // The dissolve: a short band along the bottom edge at rest, just the phone's lower lip when it's
+    // pulled out, and the whole phone when it leaves.
+    const f = fx.get(g), pr = renderer.getPixelRatio(), g01 = Math.min(1, Math.max(0, gone));
+    const edge = mix(mix(-10, 2, k), Hh - cy + h / 2 + 20, g01), band = mix(mix(Math.min(84, Hh * 0.095), 32, k), 220, g01);
+    f.u.uEdge.value = edge * pr; f.u.uBand.value = band * pr;
+    f.own.uX.value = (g.position.x * mix(1, near, k) + W / 2) * pr; f.own.uW.value = pw * mix(1.05, 1.5, k) * pr;
+    f.own.uRise.value = mix(150, 190, k) * pr; f.own.uGlow.value = mix(120, 100, k) * pr; f.own.uOut.value = k;
+    f.own.uAmt.value = Math.min(1, Math.max(0, p.here * 1.6)) * (pw > 0 ? 1 : 0);
     f.pts.visible = !reduce && g.visible; f.glow.visible = g.visible;
   }
   let raf = 0;
