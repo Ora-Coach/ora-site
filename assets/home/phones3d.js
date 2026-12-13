@@ -170,18 +170,55 @@ function dissolving(g, u) {
     };
   });
 }
-/** Pixels that lift off the dissolving edge and float up, and the soft blue light under it. */
-function embers(u, cam) {
+/** A pixel portal under each phone: a glowing ring seen from the side, a swirling well inside it, and
+ *  pixels that rise out of it. Its back half and the well draw behind the phone, the front half of the
+ *  ring in front, so the phone stands in it. Positions are device px; the shaders snap to the city's
+ *  4 px grid. */
+const PORTAL = /* glsl */`
+uniform float uCell, uTime, uPx, uPy, uA, uB, uAmt;
+float hash(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
+vec4 portal(bool front) {
+  if (uA < 1.0 || uAmt <= 0.0) return vec4(0.0);
+  vec2 c = floor(gl_FragCoord.xy / uCell), p = (c + 0.5) * uCell;
+  vec2 q = (p - vec2(uPx, uPy)) / vec2(uA, uB);
+  float r = length(q), ang = atan(q.y, q.x), n = hash(c);
+  // Distance to the ring in px, so it keeps an even pixel weight all the way round.
+  vec2 gr = vec2(q.x / uA, q.y / uB) / max(r, 1e-3);
+  float d = (r - 1.0) / max(length(gr), 1e-4);
+  float thick = uCell * (1.0 + 0.9 * abs(cos(ang)));
+  bool upper = q.y >= 0.0;
+  vec3 col = vec3(0.0); float a = 0.0;
+  if (!front && r < 1.0) { // the well: dark navy with bright streaks winding in
+    float v = sin(r * 15.0 - uTime * 3.2 + ang * 3.0) * 0.5 + 0.5;
+    float streak = step(0.78, v + (n - 0.5) * 0.35);
+    col = mix(vec3(0.02, 0.05, 0.16), vec3(0.18, 0.48, 1.0), streak * 0.85);
+    col += vec3(0.08, 0.26, 0.85) * (1.0 - r * r) * 0.55;
+    a = 0.94 * step(n * 0.25, 1.0 - r);
+  }
+  if (front != upper) {
+    float ring = step(abs(d), thick);
+    float sw = 0.55 + 0.45 * sin(ang * 5.0 - uTime * 3.0);
+    vec3 rc = mix(vec3(0.22, 0.52, 1.0), vec3(0.78, 0.92, 1.0), sw);
+    col = mix(col, rc, ring); a = max(a, ring);
+    // A pixel halo just outside the ring.
+    float halo = exp(-max(d - thick, 0.0) / (uCell * 4.0)) * 0.7 * step(0.0, d - thick);
+    float lit = step(n, halo * (0.75 + 0.25 * sin(uTime * 2.0 + n * 30.0)));
+    col = mix(col, vec3(0.16, 0.44, 1.0), lit * (1.0 - ring)); a = max(a, lit * 0.6);
+  }
+  return vec4(col, a * uAmt);
+}`;
+function portal(u, cam) {
   const N = 70, seed = new Float32Array(N * 3);
   for (let i = 0; i < N * 3; i++) seed[i] = Math.random();
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(seed, 3));
-  const own = { uX: { value: 0 }, uW: { value: 1 }, uAmt: { value: 0 }, uRise: { value: 1 }, uGlow: { value: 1 }, uOut: { value: 0 }, uSize: cam.size };
+  const own = { uPx: { value: 0 }, uPy: { value: 0 }, uA: { value: 0 }, uB: { value: 1 }, uAmt: { value: 0 }, uRise: { value: 1 }, uOut: { value: 0 }, uSize: cam.size };
+  const uni = { uCell: u.uCell, uTime: u.uTime, ...own };
   const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
-    uniforms: { ...u, ...own }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `uniform float uEdge, uBand, uCell, uTime, uX, uW, uRise, uOut; uniform vec2 uSize; varying float vA;
+    uniforms: uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `uniform float uCell, uTime, uPx, uPy, uA, uRise, uOut; uniform vec2 uSize; varying float vA;
       void main() {
         float life = fract(position.z + uTime * (0.10 + 0.14 * position.y));
-        vec2 px = vec2(uX + (position.x - 0.5) * uW + sin(uTime * 0.8 + position.z * 30.0) * uCell * 2.0, uEdge + uBand * 0.05 + uRise * life);
+        vec2 px = vec2(uPx + (position.x - 0.5) * uA * 1.6 + sin(uTime * 0.8 + position.z * 30.0) * uCell * 2.0, uPy + uRise * life);
         px = (floor(px / uCell) + 0.5) * uCell;
         // In front of a resting phone; behind a pulled-out one, so nothing floats over its screen.
         gl_Position = vec4(px / uSize * 2.0 - 1.0, uOut > 0.35 ? 0.99999 : 0.0, 1.0);
@@ -190,25 +227,16 @@ function embers(u, cam) {
     fragmentShader: 'uniform float uAmt; varying float vA; void main() { gl_FragColor = vec4(0.36, 0.66, 1.0, vA * uAmt); }',
   }));
   pts.frustumCulled = false; pts.renderOrder = 3;
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    uniforms: { ...u, ...own }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `uniform float uEdge, uBand, uCell, uX, uW, uAmt, uTime, uGlow, uOut;
-      void main() {
-        vec2 q = vec2((gl_FragCoord.x - uX) / (uW * 0.75), (gl_FragCoord.y - uEdge - uBand * 0.2) / uGlow);
-        float a = exp(-dot(q, q) * 2.2) * (0.42 + 0.05 * sin(uTime * 1.4));
-        gl_FragColor = vec4(0.12, 0.40, 1.0, a * uAmt);
-        // Pulled out, the phone stands in a low pool of lit pixels along the bottom of the screen.
-        vec2 c = floor(gl_FragCoord.xy / uCell);
-        float n = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453), x = (c.x * uCell - uX) / (uW * 0.62);
-        float fill = (1.0 - c.y / 15.0) * exp(-x * x * x * x) * uOut;
-        float lit = step(n * 0.95 + 0.05 * sin(uTime * 2.2 + n * 40.0) + 0.06, fill);
-        vec3 px = mix(vec3(0.10, 0.36, 1.0), vec3(0.45, 0.72, 1.0), step(0.72, fract(n * 7.3)));
-        gl_FragColor = mix(gl_FragColor, vec4(px, 0.85), lit * uAmt);
-      }`,
-  }));
-  glow.frustumCulled = false; glow.renderOrder = -1;
-  return { pts, glow, own };
+  const quad = (front) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      uniforms: uni, transparent: true, depthWrite: false, depthTest: !front,
+      blending: front ? THREE.AdditiveBlending : THREE.NormalBlending,
+      vertexShader: `void main() { gl_Position = vec4(position.xy, ${front ? '0.0' : '0.99999'}, 1.0); }`,
+      fragmentShader: PORTAL + `void main() { gl_FragColor = portal(${front}); }`,
+    }));
+    m.frustumCulled = false; m.renderOrder = front ? 4 : 1; return m;
+  };
+  return { pts, back: quad(false), front: quad(true), own };
 }
 
 export function createPhones(hero, images) {
@@ -241,7 +269,7 @@ export function createPhones(hero, images) {
   const fx = new Map([L, R].map((g) => {
     const u = { uEdge: { value: 0 }, uBand: { value: 1 }, uCell: shared.uCell, uTime: shared.uTime };
     dissolving(g, u);
-    const e = embers(u, shared); scene.add(e.glow, e.pts);
+    const e = portal(u, shared); scene.add(e.back, e.front, e.pts);
     return [g, { u, ...e }];
   }));
 
@@ -265,7 +293,7 @@ export function createPhones(hero, images) {
   // Arrive with the headline's words; leave as soon as the visitor scrolls on.
   function arrive(delay) { const t = performance.now() / 1000; for (const p of st.values()) { p.go = 1; p.goAt = t + delay + (p.side > 0 ? 0.12 : 0); } }
   function leave() { for (const p of st.values()) { p.go = 0; p.goAt = 0; p.want = 0; } }
-  const TURN = 0.8, TILT = 0.5;
+  const TURN = 0.8, TILT = 0.5, P1 = new THREE.Vector3(), P2 = new THREE.Vector3();
   const mix = (a, b, k) => a + (b - a) * k;
   function pose(g, t, dt) {
     const p = st.get(g), side = p.side, { pw, px, py } = place, h = KINDS[side < 0 ? 'ios' : 'and'].h * pw;
@@ -279,7 +307,7 @@ export function createPhones(hero, images) {
     p.out = mix(p.out, p.want, 1 - Math.exp(-dt * 7));
     const k = p.out * p.out * (3 - 2 * p.out);
     // Out, it comes 140 px toward the camera and stands between the headline and the bottom edge.
-    const near = camZ / (camZ - 140), topOut = place.top + 12, room = Hh - 20 - topOut;
+    const near = camZ / (camZ - 140), topOut = place.top + 12, room = Hh - 56 - topOut; // room below for the portal
     const big = Math.min(1.12, room / (h * near)), hOut = h * big * near;
     // Keep the whole pulled-out phone on screen (its turn adds a little width).
     const wOut = pw * big * near * 1.15, cxS = side < 0 ? Math.max(cx, wOut / 2 + 20) : Math.min(cx, W - wOut / 2 - 20);
@@ -303,15 +331,24 @@ export function createPhones(hero, images) {
     const restY = faceY - side * (0.42 + gone * 0.7) + sway * 0.025 + mx * 0.08;
     g.rotation.set(mix(restX, faceX - 0.06, k) + p.rx, mix(restY, faceY - side * 0.12, k) + p.ry, side * 0.02 * (1 - k));
     g.visible = pw > 0 && p.here > 0.01;
-    // The dissolve: a short band along the bottom edge at rest, just the phone's lower lip when it's
-    // pulled out, and the whole phone when it leaves.
+    // The portal: low across the bottom edge at rest, wider under a pulled-out phone. It opens as the
+    // phone arrives and closes as it leaves. The phone melts into it: a short band above the ring at
+    // rest, just its lower lip when out, the whole phone when it leaves.
     const f = fx.get(g), pr = renderer.getPixelRatio(), g01 = Math.min(1, Math.max(0, gone));
-    const edge = mix(mix(-10, 2, k), Hh - cy + h / 2 + 20, g01), band = mix(mix(Math.min(84, Hh * 0.095), 32, k), 220, g01);
+    const open = reduce ? 1 : Math.min(1, Math.max(0, p.here * 1.8));
+    const aOut = Math.min(pw * big * near * 0.7, (side < 0 ? cxS : W - cxS) - 14), botOut = Math.min(Hh - 30, cyOut + hOut / 2 - 6);
+    const pyTop = mix(Hh - 30, botOut, k), pa = mix(pw * 0.62, aOut, k) * open, pb = Math.max(10, pa * 0.17);
+    const edge = mix(mix(Hh - pyTop - 4, Hh - pyTop - 2, k), Hh - cy + h / 2 + 20, g01), band = mix(mix(44, 22, k), 220, g01);
     f.u.uEdge.value = edge * pr; f.u.uBand.value = band * pr;
-    f.own.uX.value = (g.position.x * mix(1, near, k) + W / 2) * pr; f.own.uW.value = pw * mix(1.05, 1.5, k) * pr;
-    f.own.uRise.value = mix(150, 190, k) * pr; f.own.uGlow.value = mix(120, 100, k) * pr; f.own.uOut.value = k;
-    f.own.uAmt.value = Math.min(1, Math.max(0, p.here * 1.6)) * (pw > 0 ? 1 : 0);
-    f.pts.visible = !reduce && g.visible; f.glow.visible = g.visible;
+    // Centre it under the phone's base: follow the phone's long axis down to the portal's line.
+    g.updateMatrixWorld();
+    const s1 = P1.set(0, 0, 0).applyMatrix4(g.matrixWorld).project(camera), x1 = (s1.x + 1) / 2 * W, y1 = (1 - s1.y) / 2 * Hh;
+    const s2 = P2.set(0, -KINDS[side < 0 ? 'ios' : 'and'].h / 2, 0).applyMatrix4(g.matrixWorld).project(camera), x2 = (s2.x + 1) / 2 * W, y2 = (1 - s2.y) / 2 * Hh;
+    const pxC = Math.abs(y2 - y1) > 1 ? x1 + (x2 - x1) * (pyTop - y1) / (y2 - y1) : x1;
+    f.own.uPx.value = pxC * pr; f.own.uPy.value = (Hh - pyTop) * pr;
+    f.own.uA.value = pa * pr; f.own.uB.value = pb * pr; f.own.uRise.value = mix(150, 200, k) * pr; f.own.uOut.value = k;
+    f.own.uAmt.value = open * (pw > 0 ? 1 : 0);
+    f.pts.visible = !reduce && g.visible; f.back.visible = f.front.visible = pw > 0 && open > 0.01;
   }
   let raf = 0;
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
