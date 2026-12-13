@@ -427,6 +427,14 @@ main:focus{outline:none}
 .faq details{border-top:1px solid #ffffff17;padding:14px 4px}.faq details:last-child{border-bottom:1px solid #ffffff17}
 .faq summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between}.faq summary:after{content:'+';color:var(--blue2);font-weight:900}.faq details[open] summary:after{content:'–'}
 .faq p{color:var(--sub);line-height:1.5;margin:10px 0 0;font-size:15px}
+/* Why Ora fits laptop-height windows, so it glides like the other sections
+   instead of scrolling a little inside (owner, 2026-12-13). */
+@media (min-width:861px){
+  #compare{padding-top:clamp(84px,11vh,130px);padding-bottom:clamp(28px,5vh,130px)}
+  #compare .cmp th,#compare .cmp td{height:clamp(32px,4.2vh,46px)}
+  #compare .cmp thead th{height:clamp(36px,4.4vh,48px)}
+  #compare .cmp tr.price td,#compare .cmp tr.price th{height:clamp(40px,4.8vh,52px)}
+}
 @media (max-width:860px){.msgs{height:372px}.asks{flex-wrap:wrap}.chatwin{max-width:none}.sci{grid-template-columns:1fr}.cmp{font-size:12px}.cmp th,.cmp td{padding:0 6px;height:44px}.cmp col.c0{width:34%}.cmp .part{font-size:11px;padding:3px 6px;white-space:normal}.cmp tr.price td{font-size:14px}.plans{grid-template-columns:1fr}.copy.wide{max-width:none}}
 @media (min-width:861px) and (max-height:900px){
   section{padding:96px 6vw 44px}
@@ -1026,8 +1034,6 @@ addEventListener('wheel', (e) => {
     lastWheel = performance.now();
     return;
   }
-  if (!animating && moreInside(dir)) { gesture = null; return; } // read inside a tall section
-  e.preventDefault();
   const now = performance.now(), gap = now - lastWheel;
   lastWheel = now;
   const notch = gesture && size >= 50 && size === gesture.last && gap >= 40;
@@ -1039,6 +1045,28 @@ addEventListener('wheel', (e) => {
   if (gesture && age > 300) gesture.low = Math.min(gesture.low, size);
   const newSwipe = gesture && age > 550 && size > Math.max(gesture.low * 2.5, 20);
   const fresh = !gesture || reversed || (!animating && (gap > 200 || (!gesture.inner && (notch || newSwipe))));
+  // Read inside a tall section with the browser's own scroll. Only a fresh
+  // scroll starts that, or the swipe already reading it: the coasting tail of
+  // the swipe that glided here is dropped, and a swipe that reaches the
+  // section's end stops there, so moving on takes a new scroll. Before, the
+  // rest of that swipe flung the page on at once, so a section a little
+  // taller than the window (Why Ora on a laptop) flashed past (owner,
+  // 2026-12-13).
+  if (!animating && moreInside(dir)) {
+    if (fresh || (gesture.inner && dir === gesture.dir)) {
+      if (fresh) gesture = { dir, last: size, start: now, low: Infinity, inner: true };
+      else gesture.last = size;
+      // Stop at the section's edge rather than scroll a bit into the next.
+      const r = sections[at].getBoundingClientRect();
+      const left = dir > 0 ? r.bottom - innerHeight : -r.top;
+      if (e.deltaMode === 0 && size > left) { e.preventDefault(); scrollBy(0, dir * left); }
+      return;
+    }
+    e.preventDefault();
+    gesture.last = size;
+    return;
+  }
+  e.preventDefault();
   if (gesture) gesture.last = size;
   if (!fresh) return;
   gesture = { dir, last: size, start: now, low: Infinity };
