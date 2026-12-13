@@ -220,9 +220,10 @@ function portal(shared, look) {
           float away = max(length(b) - 0.04 * uW, 0.0) / uW, calm = 1.0 - smoothstep(0.72, 1.0, r);
           float ph = away * 30.0 - uTime * 2.0, damp = exp(-away * 1.4) * calm;
           float wave = sin(ph) * damp, slope = cos(ph) * damp;
-          col = mix(vec3(0.02, 0.06, 0.19), vec3(0.10, 0.34, 0.95), exp(-away * 11.0) * 0.7);
-          col += vec3(0.08, 0.24, 0.66) * smoothstep(0.2, 0.9, wave) * 0.55;
-          col = mix(col, vec3(0.30, 0.62, 1.0), smoothstep(0.80, 0.97, wave) * 0.6); // the crest of each ring
+          // A bright electric blue with a cyan cast, so it never sinks into the city's navy shadows.
+          col = mix(vec3(0.03, 0.20, 0.52), vec3(0.16, 0.60, 1.0), exp(-away * 9.0) * 0.75);
+          col += vec3(0.06, 0.26, 0.50) * smoothstep(0.2, 0.9, wave) * 0.55;
+          col = mix(col, vec3(0.42, 0.82, 1.0), smoothstep(0.80, 0.97, wave) * 0.6); // the crest of each ring
           // A faint reflection of the phone, bent by the ripples: follow the view ray off the surface
           // to the phone's front.
           vec2 e = (p / uSize - 0.5) * uView;
@@ -234,7 +235,7 @@ function portal(shared, look) {
           float s = -P.z / D.z; vec2 hit = P.xy + D.xy * s, uv = hit / uScr + 0.5;
           if (s > 0.0 && abs(hit.x) < uBody.x * 0.5 && abs(hit.y) < uBody.y * 0.5) {
             vec3 m = all(lessThan(abs(uv - 0.5), vec2(0.5))) ? texture2D(uMap, uv).rgb * 1.6 : vec3(0.10, 0.12, 0.17);
-            col = mix(col, m + vec3(0.02, 0.08, 0.25), 0.34 * calm);
+            col = mix(col, m + vec3(0.02, 0.14, 0.34), 0.34 * calm);
           }
           // Now and then a crest catches the light.
           col = mix(col, vec3(0.55, 0.80, 1.0), step(n, smoothstep(0.88, 1.0, wave) * 0.22 * (0.6 + 0.4 * sin(uTime * 3.0 + n * 50.0))));
