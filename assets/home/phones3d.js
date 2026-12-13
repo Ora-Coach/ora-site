@@ -59,10 +59,6 @@ function phone(kind, tex) {
     const cam = new THREE.Mesh(new THREE.CircleGeometry(0.03, 32), new THREE.MeshPhysicalMaterial({ color: 0x05070c, roughness: 0.1, clearcoat: 1 }));
     cam.position.set(0, top - 0.06, zf + 0.0012); g.add(cam);
   }
-  // A clear glass layer over the screen, so the screen itself also catches a faint reflection.
-  const sheen = new THREE.Mesh(flat(rrect(W - 0.03, H - 0.03, k.r - 0.015)),
-    new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.18, depthWrite: false }));
-  sheen.position.z = zf + 0.002; g.add(sheen);
   // The back: the camera bump, so a spun phone looks like a phone from behind too.
   const zb = -D / 2 - 0.0008, back = new THREE.Group(); back.rotation.y = Math.PI; g.add(back);
   const lensGlass = new THREE.MeshPhysicalMaterial({ color: 0x07090d, roughness: 0.05, clearcoat: 1, metalness: 0.3 });
