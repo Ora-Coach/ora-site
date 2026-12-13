@@ -177,8 +177,10 @@ const MELT = /* glsl */`
     float d = up / uBand, glow = (1.0 - d) * (1.0 - d);
     float loose = uHole * smoothstep(0.10, 0.42, d) * (1.0 - smoothstep(0.55, 1.0, d));
     gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.10, 0.36, 1.0), glow * 0.82);
-    if (n + 0.04 * sin(uTime * 2.2 + m * 40.0) < loose) gl_FragColor.rgb = mix(vec3(0.06, 0.20, 0.62), vec3(0.14, 0.42, 1.0), 1.0 - d);
-    float lit = step(m, glow * 0.55) * (0.7 + 0.3 * sin(uTime * 1.8 + n * 40.0));
+    // Blocks come and go, each on its own beat, and a lighter shimmer runs up the phone.
+    float nl = speck(c + floor(uTime * 2.5 + n * 7.0) * vec2(13.1, 7.7));
+    if (nl < loose) gl_FragColor.rgb = mix(vec3(0.06, 0.20, 0.62), vec3(0.14, 0.42, 1.0), 1.0 - d);
+    float lit = step(speck(vec2(c.x, c.y - floor(uTime * 7.0 + speck(vec2(c.x, 3.0)) * 20.0))), glow * 0.6);
     gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.42, 0.70, 1.0), lit * 0.75);
   }
   gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.74, 0.90, 1.0), 1.0 - smoothstep(1.8, 4.2, abs(up - 1.0))); // the line where it crosses
@@ -242,8 +244,7 @@ function portal(shared, look) {
       }`,
   }));
   ring.frustumCulled = false; ring.renderOrder = 1;
-  // Pixels lift off the phone where it breaks up: in front of it at rest, behind it when pulled out so
-  // none cross its screen.
+  // Pixels lift off the phone where it breaks up; pulled out, they stay low, by its bottom edge.
   const N = 44, seed = new Float32Array(N * 3); for (let i = 0; i < N * 3; i++) seed[i] = Math.random();
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(seed, 3));
   const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
@@ -251,8 +252,8 @@ function portal(shared, look) {
     vertexShader: `uniform float uCell, uTime, uW, uOut; uniform vec2 uSize, uDir; uniform vec3 uC; varying float vA;
       void main() {
         float life = fract(position.z + uTime * (0.10 + 0.12 * position.y));
-        vec2 at = uDir * (position.x - 0.5) * uW * mix(0.96, 1.2, uOut) + vec2(-uDir.y, uDir.x) * uW * mix(0.09, -0.12, uOut);
-        vec3 w = uC + vec3(at.x + sin(uTime * 0.8 + position.z * 30.0) * 5.0, 6.0 + life * 125.0, at.y);
+        vec2 at = uDir * (position.x - 0.5) * uW * mix(0.96, 1.2, uOut) + vec2(-uDir.y, uDir.x) * uW * 0.09;
+        vec3 w = uC + vec3(at.x + sin(uTime * 0.8 + position.z * 30.0) * 5.0, 6.0 + life * mix(125.0, 60.0, uOut), at.y);
         vec4 cp = projectionMatrix * viewMatrix * vec4(w, 1.0);
         vec2 px = (floor((cp.xy / cp.w * 0.5 + 0.5) * uSize / uCell) + 0.5) * uCell;
         gl_Position = vec4((px / uSize * 2.0 - 1.0) * cp.w, cp.zw);
@@ -352,18 +353,18 @@ export function createPhones(hero, images) {
     // Pulled out: the whole phone in view, a little forward and a little bigger.
     p.out = mix(p.out, p.want, 1 - Math.exp(-dt * 7));
     const k = p.out * p.out * (3 - 2 * p.out);
-    // Out, it comes 140 px toward the camera and stands between the headline and the bottom edge.
-    const near = camZ / (camZ - 140), topOut = place.top + 12, room = Hh - 80 - topOut; // room below for the portal
-    const big = Math.min(1.12, room / (h * near)), hOut = h * big * near;
+    // Out, it rises out of the pool, which stays where it is and only widens (owner, 2026-12-13): its
+    // bottom edge stays in the pool and its top stops just under the headline. It comes 40 px forward.
+    const FWD = 40, near = camZ / (camZ - FWD), topOut = place.top + 12, pool = p.plane ?? -Hh * 0.4;
+    const big = Math.max(0.6, Math.min(1.12, ((Hh / 2 - topOut) / near - pool) / (h * 0.97)));
     // Keep the whole pulled-out phone on screen (its turn adds a little width).
     const wOut = pw * big * near * 1.15, cxS = side < 0 ? Math.max(cx, wOut / 2 + 20) : Math.min(cx, W - wOut / 2 - 20);
-    const cyOut = topOut + room / 2, cxOut = (cxS - W / 2) / near + W / 2;
-    const X = mix(cx, cxOut, k), Y = mix(cy, (cyOut - Hh / 2) / near + Hh / 2, k);
+    const cxOut = (cxS - W / 2) / near + W / 2, X = mix(cx, cxOut, k), wy = mix(Hh / 2 - cy, pool + h * big * 0.47, k);
     g.scale.setScalar(pw * mix(1, big, k));
-    g.position.set(X - W / 2, Hh / 2 - Y + sway * 6 * (1 - k), k * 140);
+    g.position.set(X - W / 2, wy + sway * 6 * (1 - k), k * FWD);
     // At rest: face the camera, then turn ~24 degrees toward the middle and lean back so the screen
     // faces up and out (owner, 2026-12-13). Pulled out: face the visitor, plus their own spin.
-    const x = X - W / 2, y = Hh / 2 - Y, faceY = Math.atan2(-x, camZ - k * 140), faceX = Math.atan2(y, camZ - k * 140);
+    const x = X - W / 2, y = wy, faceY = Math.atan2(-x, camZ - k * FWD), faceX = Math.atan2(y, camZ - k * FWD);
     // Turn: drag sets the speed; let go and it coasts, then settles facing front. It stops at about
     // 45 degrees, so the back never shows (owner, 2026-12-13).
     if (!p.drag) {
@@ -376,15 +377,15 @@ export function createPhones(hero, images) {
     const restX = faceX - 0.16 + my * 0.05;
     const restY = faceY - side * 0.42 + sway * 0.025 + mx * 0.08;
     g.rotation.set(mix(restX, faceX - 0.06, k) + p.rx, mix(restY, faceY - side * 0.12, k) + p.ry, side * 0.02 * (1 - k));
-    // The portal's plane. At rest it lies as low as it can with its near rim still on screen; pulled
-    // out, it meets the phone's bottom edge and opens wider. Its centre is where the phone's own middle
+    // The portal's plane lies as low as it can with its near rim still on screen; pulled out, it opens
+    // wider. Its centre is where the phone's own middle
     // line (through its width and its thickness) crosses the plane, and it turns with the phone.
     const f = fx.get(g), hw = h * mix(1, big, k), c = f.own.uC.value;
     const R0 = pw * 0.64, R1 = Math.min(pw * big * 0.78, ((side < 0 ? cxS : W - cxS) - 10) / near);
     g.updateMatrixWorld();
     const mid = P1.set(0, 0, 0).applyMatrix4(g.matrixWorld), up = P2.set(0, 1, 0).transformDirection(g.matrixWorld);
     const dir = f.own.uDir.value.set(g.matrixWorld.elements[0], g.matrixWorld.elements[2]).normalize();
-    const DEEP = 0.7, reach = R0 * Math.hypot(dir.y, DEEP * dir.x); // how far its near rim comes forward
+    const DEEP = 0.7, reach = mix(R0, R1, k) * Math.hypot(dir.y, DEEP * dir.x); // how far its near rim comes forward
     let y0 = -Hh / 2 * 0.86, zc = 0;
     for (let i = 0; i < 3; i++) { zc = mid.z + up.z * (y0 - mid.y) / up.y; y0 = -(Hh / 2 - 10) * (camZ - zc - reach) / camZ; }
     // Leaving, the surface climbs the phone and swallows it, then the pool closes; arriving, the pool
@@ -392,14 +393,14 @@ export function createPhones(hero, images) {
     // height), where a flat pool would turn edge-on; the last of the phone breaks into blocks there.
     const g01 = Math.min(1, Math.max(0, gone)), ss = (a, b, x) => { const v = Math.min(1, Math.max(0, (x - a) / (b - a))); return v * v * (3 - 2 * v); };
     const sweep = reduce ? 0 : ss(0, 0.78, g01), open = reduce ? 1 : 1 - ss(0.8, 1, g01);
-    const restAlong = (mix(y0, mid.y - up.y * hw * 0.468, k) - mid.y) / up.y;
-    const topAlong = Math.max(restAlong, (Math.min(mid.y + up.y * (hw / 2 + 8), -70) - mid.y) / up.y);
+    p.plane = y0; const restAlong = (y0 - mid.y) / up.y;
+    const topAlong = Math.max(restAlong, (Math.min(mid.y + up.y * (hw / 2 + 8), -0.2 * Hh) - mid.y) / up.y);
     const along = mix(restAlong, topAlong, sweep), plane = mid.y + up.y * along;
     c.copy(mid).addScaledVector(up, along);
-    const Ra = mix(R0, R1, k) * open * (2 - open); f.own.uR.value.set(Ra, Ra * DEEP); f.own.uW.value = pw * mix(1, big, k); f.own.uOut.value = k;
+    const Ra = mix(R0, R1, k) * open * (2 - open) * (1 - 0.3 * sweep); f.own.uR.value.set(Ra, Ra * DEEP); f.own.uW.value = pw * mix(1, big, k); f.own.uOut.value = k;
     f.own.uAmt.value = open; f.own.uInv.value.copy(f.scr.matrixWorld).invert();
-    f.u.uEdge.value = plane; f.u.uBand.value = mix(mix(66, 16, k), 48, sweep); f.u.uHole.value = mix(0.42, 0.2, k);
-    f.u.uEat.value = reduce ? 0 : ss(0.62, 0.95, g01);
+    f.u.uEdge.value = plane; f.u.uBand.value = mix(mix(66, 30, k), 48, sweep); f.u.uHole.value = mix(0.42, 0.34, k);
+    f.u.uEat.value = reduce ? 0 : ss(0.5, 0.92, g01);
     g.visible = pw > 0 && p.here > 0.01;
     f.ring.visible = pw > 0 && open > 0.01; f.pts.visible = f.rim.visible = !reduce && f.ring.visible;
   }
