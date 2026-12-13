@@ -215,22 +215,18 @@ function portal(shared, look) {
         vec3 col; float a;
         if (abs(d) <= 0.6) { col = mix(vec3(0.26, 0.56, 1.0), vec3(0.72, 0.89, 1.0), 0.5 + 0.5 * sin(ang * 2.0 - uTime * 1.2)); a = 1.0; }
         else if (d < 0.0) {
-          // The pool: lit around the phone, with whole rings, the same shape as the rim, spreading out
-          // from the middle to the rim (owner, 2026-12-13: one round ripple, not separate arcs).
-          vec2 b = max(abs(q * uR) - vec2(0.45, 0.02) * uW, 0.0);
-          float away = max(length(b) - 0.04 * uW, 0.0) / uW, calm = 1.0 - smoothstep(0.93, 1.0, r);
-          float ph = r * 17.0 - uTime * 2.0, damp = (0.55 + 0.45 * (1.0 - r)) * calm;
-          float wave = sin(ph) * damp, slope = cos(ph) * damp;
-          // A bright electric blue with a cyan cast, so it never sinks into the city's navy shadows.
-          col = mix(vec3(0.03, 0.20, 0.52), vec3(0.16, 0.60, 1.0), exp(-away * 9.0) * 0.75);
-          col += vec3(0.06, 0.26, 0.50) * smoothstep(0.2, 0.9, wave) * 0.55;
-          // Ripples: three crisp one-block rings, the shape of the rim, spreading out to it and fading.
+          // The pool, like a portal: a slow swirl turning in toward a bright middle, a glowing inner rim,
+          // and now and then one soft ripple running out to the rim (owner, 2026-12-13: calmer inside).
+          float calm = 1.0 - smoothstep(0.93, 1.0, r);
           float gr = length(vec2(length(onPlane(p + vec2(uCell, 0.0))) - r, length(onPlane(p + vec2(0.0, uCell))) - r));
-          for (int i = 0; i < 3; i++) {
-            float rr = 0.2 + 0.8 * fract(uTime * 0.2 + float(i) / 3.0);
-            float ring = step(abs(r - rr) / max(gr, 1e-4), 0.55) * smoothstep(0.2, 0.35, rr) * (1.0 - smoothstep(0.82, 0.97, rr));
-            col = mix(col, vec3(0.50, 0.86, 1.0), ring * 0.75);
-          }
+          col = mix(vec3(0.20, 0.62, 1.0), vec3(0.04, 0.22, 0.58), smoothstep(0.0, 0.85, r));
+          float swirl = sin(ang * 3.0 + r * 9.0 - uTime * 0.9);
+          col += vec3(0.06, 0.20, 0.42) * smoothstep(0.35, 1.0, swirl) * (0.4 + 0.6 * r) * calm;
+          col = mix(col, vec3(0.34, 0.74, 1.0), smoothstep(0.78, 0.98, r) * 0.55); // inner rim glow
+          float rr = fract(uTime * 0.28), wave = 0.0, slope = 0.0;
+          float ring = step(abs(r - (0.25 + 0.72 * rr)) / max(gr, 1e-4), 0.55) * sin(3.1416 * rr) * 0.45;
+          col = mix(col, vec3(0.55, 0.88, 1.0), ring);
+          slope = sin(3.1416 * rr) * exp(-pow((r - (0.25 + 0.72 * rr)) * 9.0, 2.0)) * calm;
           // A faint reflection of the phone, bent by the ripples: follow the view ray off the surface
           // to the phone's front.
           vec2 e = (p / uSize - 0.5) * uView;
@@ -244,16 +240,15 @@ function portal(shared, look) {
             vec3 m = all(lessThan(abs(uv - 0.5), vec2(0.5))) ? texture2D(uMap, uv).rgb * 1.6 : vec3(0.10, 0.12, 0.17);
             col = mix(col, m + vec3(0.02, 0.14, 0.34), 0.34 * calm);
           }
-          // Now and then a crest catches the light.
-          col = mix(col, vec3(0.55, 0.80, 1.0), step(n, smoothstep(0.88, 1.0, wave) * 0.22 * (0.6 + 0.4 * sin(uTime * 3.0 + n * 50.0))));
           a = 0.97;
         } else {
           col = vec3(0.16, 0.44, 1.0); a = 0.30 * exp(-(d - 0.6) / 2.2); // a soft glow
-          // Ripples outside the rim: thin rings spreading out and fading. The pool sits high enough that
-          // their front stays on screen, so each one reads as a whole ring (owner, 2026-12-13).
+          // Ripples outside the rim: thin rings spreading out and fading, measured on the pool's own
+          // plane so the far side keeps the right perspective (owner, 2026-12-13).
+          float gro = length(vec2(length(onPlane(p + vec2(uCell, 0.0))) - r, length(onPlane(p + vec2(0.0, uCell))) - r));
           for (int i = 0; i < 2; i++) {
-            float ph = fract(uTime * 0.4 + float(i) * 0.5), at = 0.8 + ph * 7.0;
-            float ring = step(abs(d - at), 0.55) * (1.0 - ph) * (1.0 - ph);
+            float ph = fract(uTime * 0.35 + float(i) * 0.5), at = 1.04 + ph * 0.32;
+            float ring = step(abs(r - at) / max(gro, 1e-4), 0.55) * (1.0 - ph) * (1.0 - ph);
             col = mix(col, vec3(0.42, 0.80, 1.0), ring); a = max(a, ring * 0.8);
           }
         }
@@ -446,10 +441,12 @@ export function createPhones(hero, images) {
     if (top && top.closest('a,button,h1,p,.mrow,nav,#orbi')) return null;
     ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const h = ray.intersectObjects([L, R], true)[0];
-    if (!h) return null;
-    let o = h.object; while (o.parent && o.parent !== scene) o = o.parent;
-    return o;
+    // Only the part above the pool counts: what is below its surface isn't drawn.
+    for (const h of ray.intersectObjects([L, R], true)) {
+      let o = h.object; while (o.parent && o.parent !== scene) o = o.parent;
+      if (h.point.y >= fx.get(o).u.uEdge.value) return o;
+    }
+    return null;
   }
   // A lifted phone stays lifted while the pointer is anywhere on or near it (24 px), so hovering its
   // edge doesn't flip it up and down as it moves under the pointer; it drops 150 ms after the
