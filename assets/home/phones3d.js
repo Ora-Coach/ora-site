@@ -215,10 +215,11 @@ function portal(shared, look) {
         vec3 col; float a;
         if (abs(d) <= 0.6) { col = mix(vec3(0.26, 0.56, 1.0), vec3(0.72, 0.89, 1.0), 0.5 + 0.5 * sin(ang * 2.0 - uTime * 1.2)); a = 1.0; }
         else if (d < 0.0) {
-          // The pool: dark, lit around the phone, with rings rippling out from it to the rim.
+          // The pool: lit around the phone, with whole rings, the same shape as the rim, spreading out
+          // from the middle to the rim (owner, 2026-12-13: one round ripple, not separate arcs).
           vec2 b = max(abs(q * uR) - vec2(0.45, 0.02) * uW, 0.0);
-          float away = max(length(b) - 0.04 * uW, 0.0) / uW, calm = 1.0 - smoothstep(0.72, 1.0, r);
-          float ph = away * 30.0 - uTime * 2.0, damp = exp(-away * 1.4) * calm;
+          float away = max(length(b) - 0.04 * uW, 0.0) / uW, calm = 1.0 - smoothstep(0.86, 1.0, r);
+          float ph = r * 17.0 - uTime * 2.0, damp = (0.55 + 0.45 * (1.0 - r)) * calm;
           float wave = sin(ph) * damp, slope = cos(ph) * damp;
           // A bright electric blue with a cyan cast, so it never sinks into the city's navy shadows.
           col = mix(vec3(0.03, 0.20, 0.52), vec3(0.16, 0.60, 1.0), exp(-away * 9.0) * 0.75);
@@ -239,9 +240,6 @@ function portal(shared, look) {
           }
           // Now and then a crest catches the light.
           col = mix(col, vec3(0.55, 0.80, 1.0), step(n, smoothstep(0.88, 1.0, wave) * 0.22 * (0.6 + 0.4 * sin(uTime * 3.0 + n * 50.0))));
-          // Small ripples lapping at the inside of the rim.
-          float lap = sin((1.0 - r) * 70.0 - uTime * 2.6 + sin(ang * 3.0 + uTime * 0.7) * 1.2) * exp(-(1.0 - r) * 9.0);
-          col = mix(col, vec3(0.40, 0.80, 1.0), smoothstep(0.55, 0.9, lap) * 0.55);
           a = 0.97;
         } else {
           col = vec3(0.16, 0.44, 1.0); a = 0.30 * exp(-(d - 0.6) / 2.2); // a soft glow
