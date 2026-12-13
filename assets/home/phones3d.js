@@ -248,9 +248,14 @@ function portal(shared, look) {
           col = mix(col, vec3(0.55, 0.80, 1.0), step(n, smoothstep(0.88, 1.0, wave) * 0.22 * (0.6 + 0.4 * sin(uTime * 3.0 + n * 50.0))));
           a = 0.97;
         } else {
-          // Outside the rim, only a soft glow: rings out here showed as two loose arcs at the ends, the
-          // rest being off-screen or behind the phone (owner, 2026-12-13).
-          col = vec3(0.16, 0.44, 1.0); a = 0.30 * exp(-(d - 0.6) / 2.2);
+          col = vec3(0.16, 0.44, 1.0); a = 0.30 * exp(-(d - 0.6) / 2.2); // a soft glow
+          // Ripples outside the rim: thin rings spreading out and fading. The pool sits high enough that
+          // their front stays on screen, so each one reads as a whole ring (owner, 2026-12-13).
+          for (int i = 0; i < 2; i++) {
+            float ph = fract(uTime * 0.4 + float(i) * 0.5), at = 0.8 + ph * 7.0;
+            float ring = step(abs(d - at), 0.55) * (1.0 - ph) * (1.0 - ph);
+            col = mix(col, vec3(0.42, 0.80, 1.0), ring); a = max(a, ring * 0.8);
+          }
         }
         gl_FragColor = vec4(col, a * uAmt);
       }`,
@@ -389,7 +394,7 @@ export function createPhones(hero, images) {
     const restX = faceX - 0.16 + my * 0.05;
     const restY = faceY - side * 0.42 + sway * 0.025 + mx * 0.08;
     g.rotation.set(mix(restX, faceX - 0.06, k) + p.rx, mix(restY, faceY - side * 0.12, k) + p.ry, side * 0.02 * (1 - k));
-    // The portal's plane lies as low as it can with its near rim still on screen; pulled out, it opens
+    // The portal's plane lies as low as it can with its near rim 40 px above the bottom; pulled out, it opens
     // wider. Its centre is where the phone's own middle
     // line (through its width and its thickness) crosses the plane, and it turns with the phone.
     const f = fx.get(g), hw = h * mix(1, big, k), c = f.own.uC.value;
@@ -399,7 +404,7 @@ export function createPhones(hero, images) {
     const dir = f.own.uDir.value.set(g.matrixWorld.elements[0], g.matrixWorld.elements[2]).normalize();
     const DEEP = 0.7, reach = mix(R0, R1, k) * Math.hypot(dir.y, DEEP * dir.x); // how far its near rim comes forward
     let y0 = -Hh / 2 * 0.86, zc = 0;
-    for (let i = 0; i < 3; i++) { zc = mid.z + up.z * (y0 - mid.y) / up.y; y0 = -(Hh / 2 - 10) * (camZ - zc - reach) / camZ; }
+    for (let i = 0; i < 3; i++) { zc = mid.z + up.z * (y0 - mid.y) / up.y; y0 = -(Hh / 2 - 40) * (camZ - zc - reach) / camZ; } // 40 px below the near rim for the outer ripples
     // Leaving, the surface climbs the phone and swallows it, then the pool closes; arriving, the pool
     // opens and the surface sinks to let the phone out. It stops below eye level (the camera's
     // height), where a flat pool would turn edge-on; the last of the phone breaks into blocks there.
