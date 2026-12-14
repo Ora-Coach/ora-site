@@ -34,7 +34,7 @@ function bodyMap() {
     const ao = 1 - 0.1 * smooth(-0.35, -1, y);
     for (let px = 0; px < W; px++) {
       const i = (py * W + px) * 4;
-      img.data[i] = BODY[0] * ao; img.data[i + 1] = BODY[1] * ao; img.data[i + 2] = BODY[2] * ao; img.data[i + 3] = 255;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = 255 * ao; img.data[i + 3] = 255; // tinted by the material's colour, so he can turn gold
     }
   }
   g.putImageData(img, 0, 0);
@@ -337,7 +337,7 @@ export function createOrbi(parent, opts = {}) {
   }
   const body = new THREE.Mesh(
     bell,
-    new THREE.MeshPhysicalMaterial({ map, ...solid, envMapIntensity: 0.55 }),
+    new THREE.MeshPhysicalMaterial({ map, color: new THREE.Color().setRGB(BODY[0] / 255, BODY[1] / 255, BODY[2] / 255, THREE.SRGBColorSpace), ...solid, envMapIntensity: 0.55 }),
   );
   body.scale.set(1, RY, 1);
   inner.add(body);
@@ -414,6 +414,7 @@ export function createOrbi(parent, opts = {}) {
   })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
   goldAura.position.copy(aura.position); goldAura.visible = false; bounce.add(goldAura);
   const EM_BLUE = new THREE.Color(0x1d5bff), EM_GOLD = new THREE.Color(0xffa418), emNow = new THREE.Color(0x1d5bff);
+  const C_BODY = body.material.color.clone(), C_HANDLE = handle.material.color.clone(), G_BODY = new THREE.Color(0xf0a81c), G_HANDLE = new THREE.Color(0xf6c14a); let goldK = 0;
   body.material.emissive = new THREE.Color(0x1d5bff); handle.material.emissive = new THREE.Color(0x1d5bff);
 
   // ---- interaction state
@@ -515,7 +516,10 @@ export function createOrbi(parent, opts = {}) {
       const thinking = powerMode === 'think';
       const gold = powerMode === 'gold';
       emNow.lerp(gold ? EM_GOLD : EM_BLUE, Math.min(1, dt * 6)); body.material.emissive.copy(emNow); handle.material.emissive.copy(emNow);
-      body.material.emissiveIntensity = handle.material.emissiveIntensity = gold ? power * (0.55 + 0.15 * Math.sin(now * 7)) : thinking ? power * pulse * 0.55 : power * 0.08;
+      // Real gold (owner, 2026-12-14: the glow over blue read as pink): his body and handle turn gold.
+      goldK += ((gold ? power : 0) - goldK) * Math.min(1, dt * 5);
+      body.material.color.lerpColors(C_BODY, G_BODY, goldK); handle.material.color.lerpColors(C_HANDLE, G_HANDLE, goldK);
+      body.material.emissiveIntensity = handle.material.emissiveIntensity = gold ? power * (0.16 + 0.06 * Math.sin(now * 7)) : thinking ? power * pulse * 0.55 : power * 0.08;
       goldAura.visible = gold && power > 0.01; goldAura.material.opacity = gold ? Math.min(1, power * (0.95 + 0.25 * Math.sin(now * 5))) : 0;
       goldAura.scale.setScalar(3.3 + 0.25 * Math.sin(now * 3.1));
       auraU.uGold.value += ((gold ? 1 : 0) - auraU.uGold.value) * Math.min(1, dt * 6);
@@ -542,7 +546,7 @@ export function createOrbi(parent, opts = {}) {
     // A brief vibration of his body as he pushes the cards out (owner, 2026-12-14: not a shake;
     // the sparks, glow and shadow stay still).
     // Stronger (owner, 2026-12-14: too subtle): a buzz that holds for a moment, then dies away.
-    const vu = (now - vibAt) / 0.75, va = vu >= 0 && vu < 1 ? 0.05 * Math.min(1, (1 - vu) * 2.2) : 0;
+    const vu = (now - vibAt) / vibLen, va = vu >= 0 && vu < 1 ? 0.05 * vibAmp * Math.min(1, (1 - vu) * 2.2) : 0;
     inner.position.x = va * (Math.random() * 2 - 1); inner.position.y = RY + va * 0.6 * (Math.random() * 2 - 1); inner.position.z = va * 0.5 * (Math.random() * 2 - 1);
     turn.rotation.y = curX * 0.55 + spin + pose.spin;
     turn.rotation.x = curY * 0.22;
@@ -584,7 +588,7 @@ export function createOrbi(parent, opts = {}) {
     };
     m.needsUpdate = true;
   });
-  let shownAt = 1, ground = 1, groundOn = true, power = 0, powerWant = 0, powerMode = 'think', powerShown = false, shell = null, auraPx = null, ripple = 0, rippleWant = 0, vibAt = -9;
+  let shownAt = 1, ground = 1, groundOn = true, power = 0, powerWant = 0, powerMode = 'think', powerShown = false, shell = null, auraPx = null, ripple = 0, rippleWant = 0, vibAt = -9, vibAmp = 1, vibLen = 0.75;
   const auraU = { uK: { value: 0 }, uT: { value: 0 }, uGold: { value: 0 } };
   /** k 0..1: how far he's been eaten; line: the portal's line in his box's own px (0 at its top). */
   function setDissolve(k, line = 0, dir = 1) {
@@ -663,5 +667,5 @@ export function createOrbi(parent, opts = {}) {
       return [r.left + (EP.x + 1) / 2 * r.width, r.top + (1 - EP.y) / 2 * r.height];
     });
   }
-  return { hop, eyePoints, setFlight, setDisplayScale, setDissolve, setRipple: (k) => { rippleWant = k; }, setShake: (k) => { if (k) vibAt = clock.getElapsedTime(); }, setPower: (k, mode) => { powerWant = k; if (mode) powerMode = mode; }, setShadow: (on) => { groundOn = on; }, setLook: (x, y) => { lookX = x; lookY = y; }, canvas: el };
+  return { hop, eyePoints, setFlight, setDisplayScale, setDissolve, setRipple: (k) => { rippleWant = k; }, setShake: (k, len) => { if (k) { vibAt = clock.getElapsedTime(); vibAmp = k; vibLen = len || 0.75; } }, setPower: (k, mode) => { powerWant = k; if (mode) powerMode = mode; }, setShadow: (on) => { groundOn = on; }, setLook: (x, y) => { lookX = x; lookY = y; }, canvas: el };
 }
