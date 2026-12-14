@@ -927,8 +927,8 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 
 <script type="module">
 import { createOrbi } from '/assets/home/orbi3d.js';
-import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14';
-import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14z7';
+import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14b';
+import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14z8';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
@@ -1056,7 +1056,7 @@ function placePortal(now) {
   }
   gone = false;
   pSpin += dt * (0.6 + 7 * open); pPhase += Math.sign(flow || 1) * dt * 1.5;
-  portal.draw({ x: mouth.x, y: mouth.y, w: 0.66 * sz, h: 0.2 * sz, open, spin: pSpin, phase: pPhase, flow: Math.abs(flow), t: now % 1000 });
+  portal.draw({ x: mouth.x, y: mouth.y, w: 0.9 * sz, h: 0.24 * sz, open, spin: pSpin, phase: pPhase, flow: Math.abs(flow), t: now % 1000 });
   // Only the part of him on this side of the portal's middle line shows.
   const line = (mouth.y - (home.y + y)) / S;
   box.style.clipPath = under ? `inset(0 0 ${Math.max(0, BOX - line).toFixed(1)}px 0)` : `inset(${Math.max(0, line).toFixed(1)}px 0 0 0)`;

@@ -2,7 +2,7 @@
  *  section, where he doesn't sit (owner, 2026-12-14). It matches the carousel's portals: a lit rim,
  *  the face one spinning spiral, one-block ripples leaving the rim, and pixels pulled in as he goes
  *  in or flung out as he comes out. Drawn on a 2D canvas, one 4 px block per canvas pixel. */
-const BLK = 4, PAD = 13, N = 56, REACH = 1.6;
+const BLK = 4, PAD = 6, N = 56, REACH = 1.6, SPREAD = 0.5;
 const sm = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 
 export function createPortal(parent) {
@@ -18,7 +18,7 @@ export function createPortal(parent) {
   function draw({ x, y, w, h, open, spin, phase, flow, t }) {
     if (open <= 0.001 && flow <= 0.001) { el.style.display = 'none'; return; }
     const A0 = w / 2 / BLK, B0 = h / 2 / BLK, A = A0 * open, B = B0 * open; // half sizes, in blocks
-    const cw = 2 * Math.ceil(Math.max(A0 + PAD, A0 * REACH + 2)), ch = 2 * Math.ceil(Math.max(B0 + PAD, B0 * REACH + 2));
+    const cw = 2 * Math.ceil(Math.max(A0 * (1 + SPREAD) + PAD, A0 * REACH + 2)), ch = 2 * Math.ceil(Math.max(B0 * (1 + SPREAD) + PAD, B0 * REACH + 2));
     if (el.width !== cw || el.height !== ch) { el.width = cw; el.height = ch; img = g.createImageData(cw, ch); }
     el.style.display = 'block';
     el.style.width = cw * BLK + 'px'; el.style.height = ch * BLK + 'px';
@@ -32,8 +32,9 @@ export function createPortal(parent) {
     };
     if (A > 0.6) {
       const ov = (px, py) => Math.pow(Math.pow(Math.abs(px) / A, 2.4) + Math.pow(Math.abs(py) / B, 2.4), 1 / 2.4);
-      const i0 = Math.max(0, Math.floor(cw / 2 - A - PAD)), i1 = Math.min(cw, Math.ceil(cw / 2 + A + PAD));
-      const j0 = Math.max(0, Math.floor(ch / 2 - B - PAD)), j1 = Math.min(ch, Math.ceil(ch / 2 + B + PAD));
+      const RA = A * (1 + SPREAD) + 3, RB = B * (1 + SPREAD) + 3; // as far as the ripples reach
+      const i0 = Math.max(0, Math.floor(cw / 2 - RA)), i1 = Math.min(cw, Math.ceil(cw / 2 + RA));
+      const j0 = Math.max(0, Math.floor(ch / 2 - RB)), j1 = Math.min(ch, Math.ceil(ch / 2 + RB));
       for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
         const px = i - cw / 2 + 0.5, py = ch / 2 - j - 0.5, r = ov(px, py);
         // How many blocks past the rim, straight out from it, so rim and rings are even all round.
@@ -47,11 +48,13 @@ export function createPortal(parent) {
           let cr = 0.03 + 0.39 * k, cg = 0.14 + 0.66 * k, cb = 0.48 + 0.52 * k;
           cr += (0.85 - cr) * hi; cg += (0.96 - cg) * hi; cb += (1 - cb) * hi;
           put(i, j, cr * dim, cg * dim, cb * dim, 0.96);
-        } else if (d < 12) {
+        } else if (r < 1 + SPREAD + 0.1) {
+          // Ripples: the rim's own shape, scaled up (this portal is flat, so rings a fixed distance
+          // out came out rounder than it, owner 2026-12-14), each one block thick.
           let a = 0.4 * Math.exp(-d / 2), ring = 0;
           for (let n = 0; n < 3; n++) {
-            const ph = (t * 0.7 + n / 3) % 1, at = 1.6 + 9 * (1 - (1 - ph) * (1 - ph));
-            if (Math.abs(d - at) <= 0.5) ring = Math.max(ring, Math.pow(1 - ph, 1.3) * open);
+            const ph = (t * 0.7 + n / 3) % 1, at = 1 + 0.06 + SPREAD * (1 - (1 - ph) * (1 - ph));
+            if (Math.abs(r - at) / gr <= 0.5) ring = Math.max(ring, Math.pow(1 - ph, 1.3) * open);
           }
           if (ring > a) put(i, j, 0.52, 0.86, 1, ring * 0.9); else put(i, j, 0.16, 0.44, 1, a * open);
         }

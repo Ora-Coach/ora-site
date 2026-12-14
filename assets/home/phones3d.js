@@ -825,9 +825,10 @@ export function createLineup(stage, { screens }) {
   const oval = { uAB: { value: new THREE.Vector2(1, 1) }, uPix: { value: 4 }, uTime: u.uTime };
   const portals = [-1, 1].map((side) => {
     const open = { value: 0 }, spin = { value: 0 }; // spin: how far its spiral has turned
+    const ab = { value: new THREE.Vector2(1, 1) }; // its half width and height, bigger as a phone passes
     const make = (ref) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...oval, uOpen: open, uSpin: spin, uRef: { value: ref } },
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...oval, uAB: ab, uOpen: open, uSpin: spin, uRef: { value: ref } },
         vertexShader: 'varying vec2 vP; uniform vec2 uAB; uniform float uPix; void main() { vP = position.xy * (uAB + 13.0 * uPix); gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 0.0, 1.0); }',
         fragmentShader: `varying vec2 vP; uniform vec2 uAB; uniform float uPix, uTime, uOpen, uSpin, uRef;
           float oval(vec2 p) { vec2 q = abs(p) / uAB; return pow(pow(q.x, 2.4) + pow(q.y, 2.4), 1.0 / 2.4); }
@@ -882,7 +883,7 @@ export function createLineup(stage, { screens }) {
     for (let i = 0; i < N; i++) { const a = Math.random(), b = Math.random(), c = Math.random();
       for (let j = 0; j < T; j++) { seed.set([a, b, c], (i * T + j) * 3); tail[i * T + j] = j; } }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(seed, 3)); geo.setAttribute('tail', new THREE.BufferAttribute(tail, 1));
-    const flow = { uPhase: { value: 0 }, uDir: { value: 1 }, uAmt: { value: 0 }, uC: { value: new THREE.Vector3() }, uAB: oval.uAB, uPx: { value: 1 } };
+    const flow = { uPhase: { value: 0 }, uDir: { value: 1 }, uAmt: { value: 0 }, uC: { value: new THREE.Vector3() }, uAB: ab, uPx: { value: 1 } };
     const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: flow,
       vertexShader: `attribute float tail; uniform float uPhase, uDir, uAmt, uPx; uniform vec2 uAB; uniform vec3 uC; varying float vA; varying vec3 vC;
@@ -897,7 +898,7 @@ export function createLineup(stage, { screens }) {
       fragmentShader: 'varying float vA; varying vec3 vC; void main() { if (vA <= 0.01) discard; gl_FragColor = vec4(vC, vA); }',
     }));
     pts.frustumCulled = false; pts.renderOrder = 3; root.add(pts);
-    return { side, gate, foot, open, spin, pts, flow, dir: 1 };
+    return { side, gate, foot, open, spin, ab, pts, flow, dir: 1 };
   });
 
   // The theme's name under the middle phone, with arrows either side.
@@ -927,7 +928,7 @@ export function createLineup(stage, { screens }) {
     pw = Math.min(W / 4.6, (Hh - ROOM - 14) / (h * 1.12));
     for (let i = 0; i < 3; i++) pw = Math.min(W / 4.6, (Hh - ROOM - 14) / (h * 1.12 * camZ / (camZ - pw * 0.45)));
     // As many each side as fit with the portal beyond the last one still on screen.
-    const fits = (a) => { const { x, z } = slot(a + 1.4), k = camZ / (camZ - z); return (x + pw * 0.66) * k + 54 <= W / 2; }; // the portal and its ripples (12 blocks) on screen
+    const fits = (a) => { const { x, z } = slot(a + 1.4), k = camZ / (camZ - z); return (x + pw * 0.76 * 1.12) * k + 54 <= W / 2; }; // the portal and its ripples (12 blocks) on screen
     const most = Math.min(W < 1700 ? 4 : W < 2300 ? 5 : 6, Math.floor((M - 4) / 2)), full = pw;
     SHOW = 1; while (SHOW < most && fits(SHOW + 1)) SHOW++;
     // Up to 16% smaller is worth one more phone each side; if that doesn't gain one, stay full size.
@@ -937,10 +938,10 @@ export function createLineup(stage, { screens }) {
     }
     stage.dataset.side = SHOW;
     // The portals, centered like the phones, a bit wider and taller than the phones beside them.
-    { const { x, z } = gate(), A = pw * 0.66, B = h * pw * 0.585, cy = level(z);
-      oval.uAB.value.set(A, B); oval.uPix.value = 4 * (camZ - z) / camZ;
+    { const { x, z } = gate(), A = pw * 0.76, B = h * pw * 0.66, cy = level(z); // a bit bigger (owner, 2026-12-14)
+      oval.uPix.value = 4 * (camZ - z) / camZ;
       for (const pt of portals) {
-        pt.base = { x: pt.side * x, y: cy, z, B };
+        pt.base = { x: pt.side * x, y: cy, z, A, B };
       } }
     u.uFade.value = h * pw * 0.26;
     arrows[0].style.top = arrows[1].style.top = (Hh - ROOM + 7) + 'px'; tag.style.top = (Hh - ROOM + 13.5) + 'px';
@@ -994,7 +995,9 @@ export function createLineup(stage, { screens }) {
     portals.forEach((pt, i) => {
       // Each portal breathes slowly up and down; its reflection moves the other way.
       const b = pt.base, up = reduce ? 0 : Math.sin(t * 0.7 + pt.side * 1.7) * 7;
-      if (b) { pt.gate.position.set(b.x, b.y + up, b.z); pt.foot.position.set(b.x, b.y - 2 * b.B - 6 - up, b.z); pt.flow.uC.value.set(b.x, b.y + up, b.z); }
+      // It swells as a phone goes in or comes out (owner, 2026-12-14).
+      const grow = 1 + 0.12 * ease(pt.open.value);
+      if (b) { pt.ab.value.set(b.A * grow, b.B * grow); pt.gate.position.set(b.x, b.y + up, b.z); pt.foot.position.set(b.x, b.y - 2 * b.B * grow - 6 - up, b.z); pt.flow.uC.value.set(b.x, b.y + up, b.z); }
       const f = pt.flow; pt.open.value = mix(pt.open.value, open[i], 1 - Math.exp(-dt * 10));
       pt.spin.value = (pt.spin.value + dt * (0.6 + 7 * pt.open.value)) % 6283.2;
       f.uAmt.value = mix(f.uAmt.value, Math.min(1, open[i] * 1.6), 1 - Math.exp(-dt * (open[i] > f.uAmt.value ? 14 : 4)));
