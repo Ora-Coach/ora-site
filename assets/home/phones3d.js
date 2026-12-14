@@ -817,17 +817,6 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
     });
     // Callouts popping out of the screens: each pinned to a point on its phone (x, y from the
     // screen's middle, in phone widths), set off to one side, bobbing a little on its own.
-    // The phone you hover comes up over the callouts it reaches (owner, 2026-12-14).
-    const front = items.find((it) => it.lift > 0.45);
-    let fb = null;
-    if (front) {
-      front.g.updateWorldMatrix(true, false); fb = [1e9, 1e9, -1e9, -1e9];
-      for (const [a, b] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) {
-        P.set(a, b * front.h, 0).applyMatrix4(front.g.matrixWorld).project(camera);
-        const sx = (P.x + 1) / 2 * CW - pad.l, sy = (1 - P.y) / 2 * CH - pad.t;
-        fb = [Math.min(fb[0], sx), Math.min(fb[1], sy), Math.max(fb[2], sx), Math.max(fb[3], sy)];
-      }
-    }
     chipEls.forEach((c, n) => {
       const it = items[c.on]; it.g.updateWorldMatrix(true, false);
       P.set(c.at[0], c.at[1], 0.02).applyMatrix4(it.g.matrixWorld).project(camera);
@@ -838,20 +827,70 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
       // Never over the text on the left, never hard against the window's right edge (owner, 2026-12-14).
       x = Math.max(chipMin, Math.min(chipMax - c.w, x));
       const y = (1 - P.y) / 2 * CH - pad.t + (reduce ? 0 : Math.sin(t * 0.9 + n * 1.7) * 4);
-      // When the hovered phone reaches it, the callout steps aside, away from the phone, then sinks
-      // back behind it, smaller and dimmer; it comes forward again when the pointer leaves
-      // (owner, 2026-12-14).
-      const under = fb && x < fb[2] && x + c.w > fb[0] && y + c.h / 2 > fb[1] && y - c.h / 2 < fb[3];
-      if (under) c.dir = x + c.w / 2 < (fb[0] + fb[2]) / 2 ? -1 : 1;
-      c.b = reduce ? (under ? 1 : 0) : mix(c.b || 0, under ? 1 : 0, 1 - Math.exp(-dt * 5));
-      const ssb = (a0, b0) => { const v = Math.min(1, Math.max(0, (c.b - a0) / (b0 - a0))); return v * v * (3 - 2 * v); };
-      const side = ssb(0, 0.55) * (1 - 0.35 * ssb(0.55, 1)), back = ssb(0.3, 1);
-      // Never into the text, never off the window.
-      const sx = Math.max(chipMin - 12 - x, Math.min(chipMax + 36 - c.w - x, (c.dir || 0) * (side * 70 + back * 24)));
-      c.el.style.transform = `translate3d(${(x + sx).toFixed(1)}px, ${y.toFixed(1)}px, 0) translateY(-50%) scale(${(1 - 0.2 * back).toFixed(3)})`;
-      c.el.style.zIndex = c.b > 0.35 ? 0 : '';
-      c.el.style.filter = c.b > 0.01 ? `brightness(${(1 - 0.4 * back).toFixed(3)}) blur(${(back * 1.2).toFixed(2)}px)` : '';
+      // Hovering its phone burns the callout away in blue pixels, from the phone's side outward;
+      // letting go builds it back the same way (owner, 2026-12-14).
+      const tgt = it.want === 1 && it.lift > 0.05 ? 1 : 0;
+      c.b = reduce ? tgt : Math.min(1, Math.max(0, (c.b || 0) + (tgt ? 1.7 : -1.5) * dt));
+      c.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translateY(-50%)`;
+      burn(c, x, y - c.h / 2, dt);
     });
+  }
+  // The pixel burn: the callout is masked in 6 px blocks (an SVG of the blocks still standing), and a
+  // canvas over it draws the hot edge and the blocks flying off.
+  const CELLPX = 6, BPAD = 40;
+  function burn(c, x, y, dt) {
+    if (!c.n || c.cols !== Math.ceil(c.w / CELLPX) || c.rows !== Math.ceil(c.h / CELLPX)) {
+      c.cols = Math.ceil(c.w / CELLPX); c.rows = Math.ceil(c.h / CELLPX); c.n = new Float32Array(c.cols * c.rows); c.was = new Uint8Array(c.cols * c.rows).fill(1); c.bits = [];
+      for (let r = 0; r < c.rows; r++) for (let q = 0; q < c.cols; q++) { const toward = c.side < 0 ? q / c.cols : 1 - q / c.cols; c.n[r * c.cols + q] = 0.55 * Math.random() + 0.45 * (1 - toward); }
+    }
+    if (!c.cv) { c.cv = document.createElement('canvas'); c.cv.className = 'chipburn'; stage.appendChild(c.cv); c.g2 = c.cv.getContext('2d'); }
+    const thr = c.b * 1.12 - 0.06;
+    if (c.b <= 0 && !c.bits.length) {
+      if (c.masked) { c.el.style.maskImage = c.el.style.webkitMaskImage = ''; c.masked = false; c.was.fill(1); }
+      if (c.cv.style.display !== 'none') c.cv.style.display = 'none';
+      return;
+    }
+    // The mask: runs of standing blocks, row by row.
+    if (c.thr !== thr) {
+      c.thr = thr; let d = '';
+      for (let r = 0; r < c.rows; r++) {
+        let q = 0;
+        while (q < c.cols) {
+          while (q < c.cols && c.n[r * c.cols + q] <= thr) q++;
+          const s0 = q; while (q < c.cols && c.n[r * c.cols + q] > thr) q++;
+          if (q > s0) d += `M${s0} ${r}h${q - s0}v1h${s0 - q}z`;
+        }
+        for (let q2 = 0; q2 < c.cols; q2++) {
+          const k = r * c.cols + q2, up = c.n[k] > thr ? 1 : 0;
+          if (up !== c.was[k] && c.bits.length < 260) { // a block leaving (or arriving) throws a spark
+            const dir = c.side < 0 ? -1 : 1;
+            c.bits.push({ x: q2 * CELLPX, y: r * CELLPX, vx: (up ? -dir : dir) * (10 + Math.random() * 30), vy: -20 - Math.random() * 50, l: 0, L: 0.45 + Math.random() * 0.4, hot: Math.random() < 0.3 });
+          }
+          c.was[k] = up;
+        }
+      }
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${c.cols} ${c.rows}' preserveAspectRatio='none' shape-rendering='crispEdges'><path d='${d || 'M0 0'}' fill='#000'/></svg>`;
+      const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+      c.el.style.maskImage = c.el.style.webkitMaskImage = url; c.el.style.maskSize = c.el.style.webkitMaskSize = `${c.cols * CELLPX}px ${c.rows * CELLPX}px`;
+      c.el.style.maskRepeat = c.el.style.webkitMaskRepeat = 'no-repeat'; c.masked = true;
+    }
+    // The hot edge and the sparks.
+    const dpr2 = Math.min(2, devicePixelRatio || 1), W2 = c.cols * CELLPX + BPAD * 2, H2 = c.rows * CELLPX + BPAD * 2;
+    if (c.cv.width !== Math.round(W2 * dpr2)) { c.cv.width = Math.round(W2 * dpr2); c.cv.height = Math.round(H2 * dpr2); c.cv.style.width = W2 + 'px'; c.cv.style.height = H2 + 'px'; }
+    c.cv.style.display = ''; c.cv.style.transform = `translate3d(${(x - BPAD).toFixed(1)}px, ${(y - BPAD).toFixed(1)}px, 0)`;
+    const g2 = c.g2; g2.setTransform(dpr2, 0, 0, dpr2, 0, 0); g2.clearRect(0, 0, W2, H2);
+    if (c.b > 0 && c.b < 1) for (let k = 0; k < c.n.length; k++) {
+      const v = c.n[k] - thr; if (v <= 0 || v > 0.07) continue;
+      g2.fillStyle = v < 0.03 ? 'rgba(190,235,255,0.95)' : 'rgba(70,150,255,0.85)';
+      g2.fillRect(BPAD + (k % c.cols) * CELLPX, BPAD + Math.floor(k / c.cols) * CELLPX, CELLPX, CELLPX);
+    }
+    c.bits = c.bits.filter((b) => (b.l += dt) < b.L);
+    for (const b of c.bits) {
+      b.x += b.vx * dt; b.y += b.vy * dt; b.vy -= 30 * dt;
+      const a = 1 - b.l / b.L, sz = b.hot ? CELLPX : CELLPX * 0.67;
+      g2.fillStyle = b.hot ? `rgba(200,240,255,${a.toFixed(2)})` : `rgba(60,140,255,${a.toFixed(2)})`;
+      g2.fillRect(BPAD + Math.round(b.x / 2) * 2, BPAD + Math.round(b.y / 2) * 2, sz, sz);
+    }
   }
   const chipEls = chips.map((c) => {
     const el = document.createElement('div'); el.className = 'chip3d'; el.innerHTML = c.html; stage.appendChild(el);
