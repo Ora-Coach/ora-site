@@ -1,7 +1,9 @@
 // The first screen: Orbi holds the two phones up with his mind. Streams of light run from him to
 // each phone and the phone glows, all behind the phones and behind him (owner, 2026-12-14). Drawn
 // in 4 px blocks, like the city.
-export function createPsy(parent, { hero, quads, eyes, reduce, onLevel }) {
+// Also used on the other sections (owner, 2026-12-14: reuse the effects): [hollow] lights only round a
+// card's edge, not over it; [inward] runs the sparks from the card into him, as he reads it.
+export function createPsy(parent, { hero, quads, eyes, reduce, onLevel, hollow = false, inward = false }) {
   const cv = document.createElement('canvas'); cv.className = 'psyfx'; cv.setAttribute('aria-hidden', 'true');
   parent.appendChild(cv);
   const g = cv.getContext('2d'), BLK = 4;
@@ -35,7 +37,7 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel }) {
         const here = Math.min(1, q.here) * q.hold, k = 0.8 + 0.2 * boost;
         level = Math.max(level, here);
         const P = (v) => [v[0] - ox, v[1] - oy], path = q.path.map(P), top = P(q.top), bot = P(q.bot), [cx, cy] = P(q.mid);
-        const [ex, ey] = [E[qi][0] - ox, E[qi][1] - oy];
+        const eye = E[q.eye ?? qi], [ex, ey] = [eye[0] - ox, eye[1] - oy];
         const dx = cx - ex, dy = cy - ey, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
         for (let s2 = 0; s2 < 4; s2++) {
           const amp = 22 + s2 * 10, sp = 1.2 + s2 * 0.35, ph = s2 * 1.7 + qi * 2.3;
@@ -43,15 +45,15 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel }) {
           // The thread itself: a faint ribbon of blocks, reaching out as the hold takes.
           const n = Math.ceil(L / 5), reach = Math.min(1, here * 1.3);
           for (let j = 1; j < n * reach; j++) {
-            const u = j / n, [x, y] = at(u), a = Math.sin(u * Math.PI) ** 0.6 * k * here * 0.38;
+            const u = inward ? 1 - j / n : j / n, [x, y] = at(u), a = Math.sin(u * Math.PI) ** 0.6 * k * here * 0.38;
             g.fillStyle = `rgba(70,150,255,${a.toFixed(3)})`; g.fillRect(snap(x), snap(y), BLK, BLK);
           }
           // Sparks running along it toward the phone, each with a short tail.
           for (let j = 0; j < 14; j++) {
-            const u0 = (j / 14 + t * (0.45 + s2 * 0.07)) % 1;
-            if (u0 > reach) continue;
+            const f0 = (j / 14 + t * (0.45 + s2 * 0.07)) % 1, u0 = inward ? 1 - f0 : f0;
+            if (f0 > reach) continue;
             for (let tail = 0; tail < 3; tail++) {
-              const u = u0 - tail * 0.018; if (u < 0) continue;
+              const u = u0 - (inward ? -1 : 1) * tail * 0.018; if (u < 0 || u > 1) continue;
               const [x, y] = at(u), a = Math.sin(u * Math.PI) * k * here * (1 - tail * 0.33) * (0.6 + 0.4 * noise(j + s2 * 17));
               g.fillStyle = tail ? `rgba(90,170,255,${a.toFixed(3)})` : `rgba(215,240,255,${a.toFixed(3)})`;
               g.fillRect(snap(x), snap(y), BLK, BLK);
@@ -64,6 +66,7 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel }) {
         g.shadowColor = `rgba(70,150,255,${(0.9 * glowAmt).toFixed(3)})`; g.shadowBlur = (26 + 8 * Math.sin(t * 3)) * dpr;
         g.fillStyle = `rgba(60,140,255,${(0.55 * glowAmt).toFixed(3)})`;
         g.beginPath(); path.forEach(([x, y], n) => (n ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill();
+        if (hollow) { g.shadowBlur = 0; g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(); }
         g.restore(); g.globalCompositeOperation = 'lighter';
         // Sparks circling the phone, drifting up.
         const wPx = Math.hypot(path[0][0] - path[9][0], path[0][1] - path[9][1]);
