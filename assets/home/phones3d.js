@@ -768,7 +768,8 @@ export function createLineup(stage, { screens }) {
   const fov = 30, camera = new THREE.PerspectiveCamera(fov, 1, 10, 40000);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const u = { uFloor: { value: -1e6 }, uFade: { value: 100 }, uCell: { value: 4 } };
-  const h = KINDS.ios.H / KINDS.ios.W, M = screens.length, SHOW = 3.1; // phones each side of the front one
+  const h = KINDS.ios.H / KINDS.ios.W, M = screens.length, ROOM = 58; // ROOM: under the floor, for the name and arrows
+  let SHOW = 3; // phones each side of the front one: as many as the width fits
   // Textures load as their phone first comes near the front, so 27 screens don't all load at once.
   const tex = screens.map(([name, src]) => src ? { src, t: null } : { t: secretScreen('SECRET') });
   const want = (j) => { const e = tex[j]; if (!e.t) { e.t = new THREE.TextureLoader().load(e.src, draw); e.t.colorSpace = THREE.SRGBColorSpace; e.t.anisotropy = 8; } return e.t; };
@@ -800,57 +801,81 @@ export function createLineup(stage, { screens }) {
   const tag = document.createElement('div'); tag.className = 'lineup-name on'; stage.appendChild(tag);
   const nav = (d, label) => { const b = document.createElement('button'); b.className = 'lineup-arrow ' + (d < 0 ? 'l' : 'r'); b.type = 'button'; b.setAttribute('aria-label', label); b.textContent = d < 0 ? '‹' : '›'; b.onclick = () => { step(d); }; stage.appendChild(b); return b; };
   const arrows = [nav(-1, 'Previous theme'), nav(1, 'Next theme')];
-  const hint = document.createElement('div'); hint.className = 'lineup-hint'; hint.textContent = 'Drag to see more themes'; stage.appendChild(hint);
 
   let W = 1, Hh = 1, camZ = 1, pw = 0, mx = 0, my = 0, tx = 0, ty = 0, seen = false, last = 0, over = null;
-  let pos = 0, target = 0, vel = 0, drag = null, idleUntil = 0, nextAuto = 0;
+  let pos = 0, target = 0, vel = 0, drag = null, idleUntil = 0, nextAuto = 0, anim = null;
   function layoutNow() {
     W = stage.clientWidth; Hh = stage.clientHeight; if (!W || !Hh) return;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(W, Hh, false);
     u.uCell.value = 4 * renderer.getPixelRatio();
     camZ = (Hh / 2) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
     camera.aspect = W / Hh; camera.position.set(0, 0, camZ); camera.updateProjectionMatrix();
-    pw = Math.min(W / (2 * SHOW * 0.86 + 1.4), (Hh - 110) / h);
-    // The arrows sit still either side of the front phone's name, and the hint just under it.
-    arrows[0].style.top = arrows[1].style.top = (Hh - 89) + 'px'; hint.style.top = (Hh - 38) + 'px';
+    // As tall as the stage allows (the front one pops out a little bigger), but at least two each side.
+    pw = Math.min((Hh - ROOM - 40) / (h * 1.2), W / 5.2);
+    // Then as many each side as fit on screen, counting how far back and so how small each one is.
+    SHOW = 2;
+    for (let a = 3; a <= Math.min(9, (M - 3) / 2); a++) {
+      const { x, z } = slot(a), k = camZ / (camZ - z);
+      if ((x + pw * 0.5) * k > W / 2 - 8) break;
+      SHOW = a;
+    }
+    // The arrows sit still either side of the front phone's name.
+    arrows[0].style.top = arrows[1].style.top = (Hh - ROOM + 6) + 'px';
     draw();
   }
   const mix = (a, b, k) => a + (b - a) * k, ease = (k) => k * k * (3 - 2 * k), P = new THREE.Vector3();
   const wrap = (s) => ((s % M) + M * 1.5) % M - M / 2;
-  function step(d) { target = Math.round(target) + d; idleUntil = performance.now() / 1000 + 10; hint.classList.add('gone'); draw(); }
+  const slot = (a) => ({ x: a * pw * 0.96 * (1 - 0.035 * a), z: -Math.pow(a, 1.3) * pw * 0.48 });
+  const inOut = (k) => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  // A swipe to [to]: an eased glide, not a spring, so each step lands cleanly in the middle.
+  function swipe(to, dur = 0.65) { target = to; anim = { from: pos, to, t0: performance.now() / 1000, dur }; vel = 0; draw(); }
+  function step(d) { swipe(Math.round(target) + d); idleUntil = performance.now() / 1000 + 6; }
   function pose(t, dt) {
     tx = mix(tx, mx, 1 - Math.exp(-dt * 3)); ty = mix(ty, my, 1 - Math.exp(-dt * 3));
-    // Turn on its own every 3.5 s until someone takes over.
-    if (!reduce && !drag && !over && t > idleUntil && t > nextAuto) { target = Math.round(target) + 1; nextAuto = t + 3.5; }
-    if (!drag) { // spring to the target
+    // Swipes on to the next theme every 3 s, except while it's dragged, just after someone used it,
+    // or while the pointer rests on the phone in the middle.
+    const reading = over && Math.abs(wrap(over.j - pos)) < 0.5;
+    if (!reduce && !drag && !reading && t > idleUntil && t > nextAuto) { swipe(Math.round(target) + 1); nextAuto = t + 3; }
+    if (reading) nextAuto = Math.max(nextAuto, t + 1.5);
+    if (drag) anim = null;
+    else if (anim) {
+      const k = Math.min(1, (t - anim.t0) / anim.dur); pos = anim.from + (anim.to - anim.from) * inOut(k);
+      if (k >= 1 || reduce) { pos = anim.to; anim = null; }
+    } else { // after a drag: a spring to the nearest phone
       const a = (target - pos) * 60 - vel * 14; vel += a * dt; pos += vel * dt;
       if (reduce) { pos = target; vel = 0; }
     }
     root.rotation.set(ty * 0.05, tx * 0.1, 0);
-    const floor = -Hh / 2 + 92; // room underneath for the name, arrows and hint
+    const floor = -Hh / 2 + ROOM;
     u.uFloor.value = floor; u.uFade.value = h * pw * 0.34;
     mirror.position.y = 2 * floor; mirrorIn.rotation.copy(root.rotation);
     let front = null, best = 9;
     for (const it of items) {
       const s = wrap(it.j - pos), a = Math.abs(s);
       if (a < best) { best = a; front = it; }
-      const show = a < SHOW + 0.9;
+      const show = a < SHOW + 0.95;
       it.pivot.visible = it.m.visible = show; if (!show) continue;
       if (a < SHOW + 1.5) for (const sc of it.scr) { const t2 = want(it.j); if (sc.material.map !== t2) { sc.material.map = t2; sc.material.needsUpdate = true; } }
-      it.gone.value = ease(Math.min(1, Math.max(0, (a - SHOW + 0.3) / 0.9)));
-      it.lift = mix(it.lift, it.want, 1 - Math.exp(-dt * 6)); const k = ease(it.lift);
-      it.g.scale.setScalar(pw); it.g.position.y = h * pw / 2;
-      it.pivot.position.set(s * pw * 0.98 * (1 - 0.04 * a), floor + k * 26 + (reduce ? 0 : Math.sin(t * 0.8 + it.j * 1.3) * 3), -Math.pow(a, 1.3) * pw * 0.5 + k * 60);
-      it.g.rotation.set(0, -Math.tanh(s * 0.55) * 0.62 * (1 - k * 0.85), 0);
+      // Solid up to the last place each side; dissolving as it moves on past it.
+      it.gone.value = ease(Math.min(1, Math.max(0, (a - SHOW - 0.05) / 0.85)));
+      // The one in the middle pops out: bigger, forward, lifted and square on (owner, 2026-12-13).
+      const pop = 1 - ease(Math.min(1, a / 0.75));
+      it.lift = mix(it.lift, it.want * (1 - pop), 1 - Math.exp(-dt * 6)); const k = ease(it.lift);
+      const { x, z } = slot(a);
+      it.g.scale.setScalar(pw * (1 + 0.12 * pop)); it.g.position.y = h * pw * (1 + 0.12 * pop) / 2;
+      // Brought forward, it would sink below the floor line on screen: raise it to sit on it, then a bit.
+      const zf = z + pop * pw * 0.45 + k * 50, up = floor * (camZ - zf) / camZ - floor;
+      it.pivot.position.set(Math.sign(s) * x, floor + up + pop * 16 + k * 22 + (reduce ? 0 : Math.sin(t * 0.8 + it.j * 1.3) * 3 * (1 - pop)), zf);
+      it.g.rotation.set(-0.04 * pop, -Math.tanh(s * 0.55) * 0.62 * (1 - k * 0.85), 0);
       it.m.position.copy(it.pivot.position); const mg = it.m.children[0];
       mg.rotation.copy(it.g.rotation); mg.scale.copy(it.g.scale); mg.position.copy(it.g.position);
     }
     const shown = over || front;
     if (shown) {
       const name = screens[shown.j][0]; if (tag.textContent !== name) tag.textContent = name;
-      shown.pivot.updateWorldMatrix(true, true);
-      P.set(0, -6, 0).applyMatrix4(shown.pivot.matrixWorld).project(camera);
-      tag.style.left = ((P.x + 1) / 2 * W).toFixed(1) + 'px'; tag.style.top = ((1 - P.y) / 2 * Hh).toFixed(1) + 'px';
+      root.updateWorldMatrix(true, false);
+      P.set(shown.pivot.position.x, floor, shown.pivot.position.z).applyMatrix4(root.matrixWorld).project(camera);
+      tag.style.left = ((P.x + 1) / 2 * W).toFixed(1) + 'px'; tag.style.top = (Hh - ROOM + 12.5) + 'px'; // level with the arrows
     }
   }
   let raf = 0;
@@ -878,7 +903,7 @@ export function createLineup(stage, { screens }) {
     if (e.button !== 0 || onCopy(e)) return;
     drag = { x: e.clientX, t: performance.now(), x0: e.clientX, j: over && over.j }; vel = 0; over = null;
     items.forEach((it) => { it.want = 0; });
-    stage.setPointerCapture(e.pointerId); stage.classList.add('dragging'); hint.classList.add('gone'); draw();
+    stage.setPointerCapture(e.pointerId); stage.classList.add('dragging'); draw();
   });
   stage.addEventListener('pointermove', (e) => {
     if (drag) {
@@ -893,8 +918,8 @@ export function createLineup(stage, { screens }) {
     if (performance.now() - drag.t > 100) vel = 0;
     vel = Math.max(-12, Math.min(12, vel));
     // A click on a side phone brings it to the front; a flick coasts on a few phones.
-    target = click && j != null ? pos + wrap(j - pos) : Math.round(pos + vel * 0.3);
-    drag = null; stage.classList.remove('dragging'); idleUntil = performance.now() / 1000 + 10; draw();
+    if (click && j != null) swipe(pos + wrap(j - pos)); else target = Math.round(pos + vel * 0.3);
+    drag = null; stage.classList.remove('dragging'); idleUntil = performance.now() / 1000 + 6; draw();
   };
   stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
   stage.addEventListener('pointerleave', () => { if (!drag) { over = null; items.forEach((it) => { it.want = 0; }); } });
