@@ -525,6 +525,9 @@ export function createOrbi(parent, opts = {}) {
     curY += (lookY - curY) * Math.min(1, dt * 4);
     bounce.scale.set(pose.sx, pose.sy, pose.sx);
     bounce.position.y = pose.lift;
+    // A small tremble while he pushes the cards out with his mind (owner, 2026-12-14).
+    shake += (shakeWant - shake) * Math.min(1, dt * 6);
+    inner.position.x = shake * 0.025 * Math.sin(now * 53); inner.rotation.z = shake * 0.035 * Math.sin(now * 37 + 1.3);
     turn.rotation.y = curX * 0.55 + spin + pose.spin;
     turn.rotation.x = curY * 0.22;
     const g = 1 - Math.min(pose.lift / 1.6, 0.6);
@@ -565,7 +568,7 @@ export function createOrbi(parent, opts = {}) {
     };
     m.needsUpdate = true;
   });
-  let shownAt = 1, ground = 1, groundOn = true, power = 0, powerWant = 0, powerMode = 'think', powerShown = false, shell = null, auraPx = null, ripple = 0, rippleWant = 0;
+  let shownAt = 1, ground = 1, groundOn = true, power = 0, powerWant = 0, powerMode = 'think', powerShown = false, shell = null, auraPx = null, ripple = 0, rippleWant = 0, shake = 0, shakeWant = 0;
   const auraU = { uK: { value: 0 }, uT: { value: 0 } };
   /** k 0..1: how far he's been eaten; line: the portal's line in his box's own px (0 at its top). */
   function setDissolve(k, line = 0, dir = 1) {
@@ -642,5 +645,5 @@ export function createOrbi(parent, opts = {}) {
       return [r.left + (EP.x + 1) / 2 * r.width, r.top + (1 - EP.y) / 2 * r.height];
     });
   }
-  return { hop, eyePoints, setFlight, setDisplayScale, setDissolve, setRipple: (k) => { rippleWant = k; }, setPower: (k, mode) => { powerWant = k; if (mode) powerMode = mode; }, setShadow: (on) => { groundOn = on; }, setLook: (x, y) => { lookX = x; lookY = y; }, canvas: el };
+  return { hop, eyePoints, setFlight, setDisplayScale, setDissolve, setRipple: (k) => { rippleWant = k; }, setShake: (k) => { shakeWant = k; }, setPower: (k, mode) => { powerWant = k; if (mode) powerMode = mode; }, setShadow: (on) => { groundOn = on; }, setLook: (x, y) => { lookX = x; lookY = y; }, canvas: el };
 }

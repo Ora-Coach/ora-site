@@ -2,7 +2,7 @@
 // last week) circle him on a tilted ring. Asked something, the cards he draws on light up and stream
 // pixels into him, and his answer streams out of him into the chat (owner, 2026-12-14: make this
 // section as striking as the ones around it).
-export function createMind(parent, { slot, section, cards, reduce, home, orbiAt }) {
+export function createMind(parent, { slot, section, cards, reduce, home, orbiAt, onFeed, onPush }) {
   const back = document.createElement('canvas'), front = document.createElement('canvas');
   back.className = 'mindfx'; front.className = 'mindfx front';
   back.setAttribute('aria-hidden', 'true'); front.setAttribute('aria-hidden', 'true');
@@ -17,7 +17,7 @@ export function createMind(parent, { slot, section, cards, reduce, home, orbiAt 
   const BLK = 4, small = matchMedia('(max-width: 860px)');
   // spread: 0 with every card inside him, 1 out on the ring. They come out once he has landed here
   // and go back into him as he leaves (owner, 2026-12-14).
-  let S = null, dpr = 1, near = false, raf = 0, last = 0, litUntil = 0, nextTrickle = 0, spin = 0, spread = reduce ? 1 : 0;
+  let S = null, dpr = 1, near = false, raf = 0, last = 0, litUntil = 0, nextTrickle = 0, spin = 0, spread = reduce ? 1 : 0, pushingWas = false;
   const bits = [];
 
   function measure() {
@@ -107,6 +107,9 @@ export function createMind(parent, { slot, section, cards, reduce, home, orbiAt 
     // Lit cards slow the ring, so the ones in use are easy to read.
     spin += dt * (litUntil > t ? 0.04 : 0.13);
     const want = !home || home() ? 1 : 0, was = spread;
+    // He pushes them out with his powers on, and lets go once they are all out.
+    const pushing = !reduce && want === 1 && spread < 1;
+    if (pushing !== pushingWas) { pushingWas = pushing; onPush?.(pushing); }
     if (!reduce) spread = Math.max(0, Math.min(1, spread + (want ? 1 / 1.1 : -1 / 0.55) * dt));
     if (!reduce && want && was < 0.05 && spread >= 0.05) { const o = orbiAt(); for (const e of els) emit(o.x, o.y, o.x + (Math.random() - 0.5) * S.w, o.y + (Math.random() - 0.5) * S.w * 0.5, 3, true, 0.6, 0.4); }
     place(t);
@@ -114,6 +117,9 @@ export function createMind(parent, { slot, section, cards, reduce, home, orbiAt 
       nextTrickle = t + 2.5 + Math.random() * 2;
       const e = els[Math.floor(Math.random() * els.length)];
       emit(e.x, e.y, S.cx, S.cy - S.w * 0.05, 6, e.d > 0, 0.9, 0.6);
+      // The card lights while it sends, and he works the bit through as it reaches him (owner, 2026-12-14).
+      e.el.classList.add('lit'); setTimeout(() => { if (!e.lit) e.el.classList.remove('lit'); }, 900);
+      setTimeout(() => onFeed?.(), 750);
     }
     if (litUntil > t && !reduce) for (const e of els) if (e.lit && Math.random() < dt * 30) emit(e.x, e.y, S.cx, S.cy - S.w * 0.05, 2, e.d > 0);
     if (litUntil && litUntil <= t) { litUntil = 0; els.forEach((e) => { e.lit = false; e.el.classList.remove('lit'); }); }

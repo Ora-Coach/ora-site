@@ -720,10 +720,14 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
     const hMax = Math.max(...items.map((it) => it.h));
     // Bigger, side by side, so neither covers the other (owner, 2026-12-14).
     pw = layout === 'fan' ? Math.min(W * 0.41, Hh * 0.84 / hMax) : Math.min(W * 0.41, Hh * 0.8 / hMax);
-    stageX = stage.getBoundingClientRect().left + scrollX; chipEls.forEach((c) => { c.w = c.el.offsetWidth; });
+    // Where the callouts may go, in stage px: right of the text column, and clear of the window's edge.
+    const copy = sec.querySelector('.copy'), cr = copy && getComputedStyle(copy).display !== 'none' ? copy.getBoundingClientRect() : null;
+    chipMin = ((cr && cr.right < st.left + st.width / 2 ? cr.right + 24 : 16) - st.left) / big;
+    chipMax = (innerWidth - 56 - st.left) / big;
+    chipEls.forEach((c) => { c.w = c.el.offsetWidth; });
     draw();
   }
-  let stageX = 0, pad = { l: 0, r: 0, t: 0, b: 0 }, CW = 1, CH = 1;
+  let chipMin = 0, chipMax = 1e4, pad = { l: 0, r: 0, t: 0, b: 0 }, CW = 1, CH = 1;
   const mix = (a, b, k) => a + (b - a) * k, P = new THREE.Vector3();
   function pose(t, dt) {
     tx = mix(tx, mx, 1 - Math.exp(-dt * 3)); ty = mix(ty, my, 1 - Math.exp(-dt * 3));
@@ -808,7 +812,8 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
       // Its inner edge [inset] px over the phone's outer edge, the rest outside.
       const ex = (P.x + 1) / 2 * CW - pad.l;
       let x = c.side < 0 ? ex + c.inset - c.w : ex - c.inset;
-      x = Math.max(16 - stageX, Math.min(innerWidth - 16 - stageX - c.w, x));
+      // Never over the text on the left, never hard against the window's right edge (owner, 2026-12-14).
+      x = Math.max(chipMin, Math.min(chipMax - c.w, x));
       const y = (1 - P.y) / 2 * CH - pad.t + (reduce ? 0 : Math.sin(t * 0.9 + n * 1.7) * 4);
       c.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translateY(-50%)`;
     });
