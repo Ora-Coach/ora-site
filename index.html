@@ -644,7 +644,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 .lineup-arrow:hover,.lineup-arrow:focus-visible{background:#156CF6;border-color:#5aa2ff;color:#fff}.lineup-arrow.l{left:calc(50% - 150px)}.lineup-arrow.r{left:calc(50% + 110px)}
 
 #style .czp{justify-content:center;margin:12px auto 0;max-width:none;gap:6px}#style .czp span{font-size:12px;padding:5px 10px}#style .lead{max-width:700px;font-size:16px;margin-top:8px}#style h2{font-size:clamp(30px,3.3vw,44px);margin-top:4px}#style .kicker{font-size:12px}
-.oportal{position:absolute;left:0;top:0;z-index:4;display:none;pointer-events:none;image-rendering:pixelated;transform-origin:0 0;will-change:transform}
+.oportal.front{z-index:6}.oportal{position:absolute;left:0;top:0;z-index:4;display:none;pointer-events:none;image-rendering:pixelated;transform-origin:0 0;will-change:transform}
 .lineup-name{position:absolute;z-index:3;transform:translate(-50%,0);padding:5px 12px;border-radius:999px;background:#0b1730d9;border:1px solid #3d8bff55;font:700 13px Roboto,sans-serif;color:#cfe0ff;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
 .lineup-name.on{opacity:1}
 @media (max-width:860px){#style .stage.lineup{display:none}}
@@ -675,7 +675,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
 <script>(function(){function f(){var b=innerWidth<=860?1:Math.max(1,Math.min(innerWidth/1500,innerHeight/940,1.8));document.documentElement.style.setProperty('--big',b.toFixed(3))}f();addEventListener('resize',f)})()</script>
-<nav><a href="/" class="home"><img src="/assets/home/ora_logo.webp" alt="Ora"></a><a class="l" href="#coach">Orbi</a><a class="l" href="#food">Food</a><a class="l" href="#plan">Plans</a><a class="l" href="#science">Science</a><a class="l" href="#rewards">Rewards</a><a class="l" href="#style">Customize</a><a class="l" href="#pro">Pricing</a><a class="l" href="#free">Free Tools</a><a class="cta" href="/get/" data-get>Get Ora</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
+<nav><a href="/" class="home"><img src="/assets/home/ora_logo.webp" alt="Ora"></a><a class="l" href="#coach">Orbi</a><a class="l" href="#style">Customize</a><a class="l" href="#food">Food</a><a class="l" href="#plan">Plans</a><a class="l" href="#science">Science</a><a class="l" href="#rewards">Rewards</a><a class="l" href="#pro">Pricing</a><a class="l" href="#free">Free Tools</a><a class="cta" href="/get/" data-get>Get Ora</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
 <div id="orbi" role="img" aria-label="Orbi, Ora's coach. Drag to spin him, tap to make him hop."></div>
 
 <main id="main" tabindex="-1">
@@ -724,6 +724,13 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
   </div>
   <div class="pills"><span><img class="oi" src="/assets/home/icons/training.webp" alt="">Adjusts mid-session</span><span><img class="oi" src="/assets/home/icons/notes.webp" alt="">Remembers you</span><span><img class="oi" src="/assets/home/icons/calendar.webp" alt="">Weekly check-in</span></div>
 </div></section>
+
+<section id="style" data-hue="#1f2470"><div class="copy ctr">
+  <div class="kicker">Make it yours</div>
+  <h2>Your app, <span class="grad">your look.</span></h2>
+  <p class="lead">Earn themes that recolor the whole app, then make your profile yours.</p>
+  <div class="pills czp"><span>App Themes</span><span>Card Frames</span><span>Avatar Rings</span><span>Profile Song</span><span>Gym Personality</span><span>Prompts</span></div>
+</div><div class="stage lineup"></div></section>
 
 <section id="food" data-hue="#0d4360"><div class="copy">
   <div class="kicker">New · One coach for training and food</div>
@@ -813,13 +820,6 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
     </div>
   </div>
 </div></section>
-
-<section id="style" data-hue="#1f2470"><div class="copy ctr">
-  <div class="kicker">Make it yours</div>
-  <h2>Your app, <span class="grad">your look.</span></h2>
-  <p class="lead">Earn themes that recolor the whole app, then make your profile yours.</p>
-  <div class="pills czp"><span>App Themes</span><span>Card Frames</span><span>Avatar Rings</span><span>Profile Song</span><span>Gym Personality</span><span>Prompts</span></div>
-</div><div class="stage lineup"></div></section>
 
 <section id="social" data-hue="#0b4a5e"><div class="copy">
   <div class="kicker">Train together</div>
@@ -927,8 +927,8 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 
 <script type="module">
 import { createOrbi } from '/assets/home/orbi3d.js';
-import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14b';
-import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14z8';
+import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14d';
+import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zb';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
@@ -998,7 +998,7 @@ let at = sectionAtMiddle(null), flight = null, shown = slotPos(at), arcU = 0;
 // (owner, 2026-12-14).
 const AWAY = sections.indexOf(document.getElementById('style'));
 const portal = createPortal(box.parentNode);
-let pm = null, gone = at === AWAY, pLast = 0, pSpin = 0, pPhase = 0; // pm: a portal hop under way
+let pm = null, gone = at === AWAY, pLast = 0, pSpin = 0, pPhase = 0, pEdge = 0; // pm: a portal hop under way
 if (gone) box.style.visibility = 'hidden';
 const arcHeight = () => narrow.matches ? Math.max(80, innerHeight * 0.12) : Math.max(110, innerHeight * 0.16);
 const heroEl = document.getElementById('hero');
@@ -1035,7 +1035,7 @@ function placePortal(now) {
   const dt = Math.min(0.05, pLast ? now - pLast : 0.016); pLast = now;
   const e = reduce ? 9 : now - pm.start, dive = pm.kind === 'dive', home = dive ? pm.from : slotPos(at), S = home.s, sz = BOX * S;
   const under = dive ? pm.below : !pm.above; // where the portal is: under his feet, or over his head
-  const mouth = { x: home.x + 0.54 * sz, y: home.y + (under ? 0.88 : 0.15) * sz };
+  const mouth = { x: home.x + 0.5 * sz, y: home.y + (under ? 0.83 : 0.2) * sz }; // his body: x 0.24-0.76, y 0.22-0.83 of his box
   let open = 0, y = 0, flow = 0;
   if (dive) {
     // Quick, so he's through before the glide has carried him far.
@@ -1056,7 +1056,11 @@ function placePortal(now) {
   }
   gone = false;
   pSpin += dt * (0.6 + 7 * open); pPhase += Math.sign(flow || 1) * dt * 1.5;
-  portal.draw({ x: mouth.x, y: mouth.y, w: 0.9 * sz, h: 0.24 * sz, open, spin: pSpin, phase: pPhase, flow: Math.abs(flow), t: now % 1000 });
+  // While he's partway through, bits of him break off at the portal's line.
+  const top = home.y + y + 0.22 * sz, bottom = home.y + y + 0.83 * sz, crossing = mouth.y > top && mouth.y < bottom ? 1 : 0;
+  pEdge += (crossing - pEdge) * (1 - Math.exp(-dt * (crossing ? 30 : 8)));
+  portal.draw({ x: mouth.x, y: mouth.y, w: 0.9 * sz, h: 0.24 * sz, open, spin: pSpin, phase: pPhase, flow: Math.abs(flow), t: now % 1000,
+    edge: { amt: pEdge, w: 0.5 * sz, up: under ? 1 : -1 } });
   // Only the part of him on this side of the portal's middle line shows.
   const line = (mouth.y - (home.y + y)) / S;
   box.style.clipPath = under ? `inset(0 0 ${Math.max(0, BOX - line).toFixed(1)}px 0)` : `inset(${Math.max(0, line).toFixed(1)}px 0 0 0)`;

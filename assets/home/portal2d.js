@@ -8,22 +8,27 @@ const sm = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
 export function createPortal(parent) {
   const el = document.createElement('canvas');
   el.className = 'oportal'; el.setAttribute('aria-hidden', 'true');
-  parent.appendChild(el);
-  const g = el.getContext('2d');
-  let img = null;
+  // A second layer in front of Orbi, for the lit edge and the bits breaking off him.
+  const fr = document.createElement('canvas');
+  fr.className = 'oportal front'; fr.setAttribute('aria-hidden', 'true');
+  parent.appendChild(el); parent.appendChild(fr);
+  const g = el.getContext('2d'), g2 = fr.getContext('2d');
+  let img = null, img2 = null;
   const seeds = Array.from({ length: N }, () => [Math.random(), Math.random(), Math.random()]);
+  const bits = Array.from({ length: 46 }, () => [Math.random(), Math.random(), Math.random()]);
 
   /** x, y: its middle in page px; w, h: its size when open; open 0..1; spin: the spiral's turn;
    *  phase: the pixel stream's (runs up to pull in, down to fling out); flow 0..1: how many show. */
-  function draw({ x, y, w, h, open, spin, phase, flow, t }) {
-    if (open <= 0.001 && flow <= 0.001) { el.style.display = 'none'; return; }
+  function draw({ x, y, w, h, open, spin, phase, flow, t, edge }) {
+    if (open <= 0.001 && flow <= 0.001 && !(edge && edge.amt > 0.01)) { el.style.display = fr.style.display = 'none'; return; }
     const A0 = w / 2 / BLK, B0 = h / 2 / BLK, A = A0 * open, B = B0 * open; // half sizes, in blocks
-    const cw = 2 * Math.ceil(Math.max(A0 * (1 + SPREAD) + PAD, A0 * REACH + 2)), ch = 2 * Math.ceil(Math.max(B0 * (1 + SPREAD) + PAD, B0 * REACH + 2));
-    if (el.width !== cw || el.height !== ch) { el.width = cw; el.height = ch; img = g.createImageData(cw, ch); }
-    el.style.display = 'block';
-    el.style.width = cw * BLK + 'px'; el.style.height = ch * BLK + 'px';
-    el.style.transform = `translate3d(${(x - cw * BLK / 2).toFixed(1)}px,${(y - ch * BLK / 2).toFixed(1)}px,0)`;
-    const D = img.data; D.fill(0);
+    const cw = 2 * Math.ceil(Math.max(A0 * (1 + SPREAD) + PAD, A0 * REACH + 2)), ch = 2 * Math.ceil(Math.max(B0 * (1 + SPREAD) + PAD, B0 * REACH + 2, 30));
+    if (el.width !== cw || el.height !== ch) { el.width = fr.width = cw; el.height = fr.height = ch; img = g.createImageData(cw, ch); img2 = g2.createImageData(cw, ch); }
+    for (const c of [el, fr]) {
+      c.style.display = 'block'; c.style.width = cw * BLK + 'px'; c.style.height = ch * BLK + 'px';
+      c.style.transform = `translate3d(${(x - cw * BLK / 2).toFixed(1)}px,${(y - ch * BLK / 2).toFixed(1)}px,0)`;
+    }
+    let D = img.data; D.fill(0); img2.data.fill(0);
     const put = (i, j, r, gg, b, a) => {
       if (i < 0 || j < 0 || i >= cw || j >= ch || a <= 0.01) return;
       const o = (j * cw + i) * 4, a0 = D[o + 3] / 255, ao = a + a0 * (1 - a);
@@ -69,7 +74,25 @@ export function createPortal(parent) {
       const i = Math.floor(cw / 2 + Math.cos(ang) * A0 * away), j = Math.floor(ch / 2 - Math.sin(ang) * B0 * away);
       if (s2 < 0.14) put(i, j, 1, 0.83, 0.36, a); else put(i, j, 0.24 + 0.48 * s0, 0.58 + 0.34 * s0, 1, a);
     }
-    g.putImageData(img, 0, 0);
+    // Where Orbi meets the portal: a lit edge across him, and bits of him breaking off and flying
+    // away from it (owner, 2026-12-14). edge.up: 1 when they fly up, -1 down.
+    D = img2.data;
+    if (edge && edge.amt > 0.01) {
+      const EW = edge.w / 2 / BLK, mid = ch / 2, f = Math.floor(t * 14);
+      for (let i = Math.floor(cw / 2 - EW); i <= Math.ceil(cw / 2 + EW); i++) {
+        const n = Math.abs(Math.sin(i * 12.9898 + f * 78.233) * 43758.5453) % 1, j = Math.floor(mid) - (edge.up > 0 ? 1 : 0);
+        put(i, j, 0.62 + 0.3 * n, 0.9, 1, edge.amt * (0.55 + 0.45 * n));
+        if (n > 0.6) put(i, j - edge.up, 0.5, 0.84, 1, edge.amt * 0.6);
+      }
+      for (const [s0, s1, s2] of bits) {
+        const q = (t * 1.7 + s1) % 1, H = 8 + 18 * s2, rise = q * H - q * q * H * 0.45;
+        const i = Math.floor(cw / 2 + (s0 * 2 - 1) * EW * (1 + 0.5 * q)), j = Math.floor(mid - edge.up * rise);
+        const a = (1 - q) * edge.amt;
+        if (s2 < 0.12) put(i, j, 1, 0.83, 0.36, a); else put(i, j, 0.3 + 0.6 * s0, 0.62 + 0.3 * s0, 1, a);
+        if (s2 > 0.75) put(i + 1, j, 0.3 + 0.6 * s0, 0.62 + 0.3 * s0, 1, a * 0.8);
+      }
+    }
+    g.putImageData(img, 0, 0); g2.putImageData(img2, 0, 0);
   }
-  return { draw, hide: () => { el.style.display = 'none'; } };
+  return { draw, hide: () => { el.style.display = fr.style.display = 'none'; } };
 }

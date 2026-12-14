@@ -808,7 +808,10 @@ export function createLineup(stage, { screens }) {
       if (vWY > uFloor) discard;
       float d = (uFloor - vWY) / uFade, n = ${speckGl};
       if (d > n * 0.85 + 0.1) discard;
-      gl_FragColor.rgb = mix(gl_FragColor.rgb * 0.42, vec3(0.05, 0.16, 0.45), 0.35 + 0.4 * d);`);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb * 0.42, vec3(0.05, 0.16, 0.45), 0.35 + 0.4 * d);
+      // Behind everything else, in their own order, so a phone's reflection never covers a portal
+      // (owner, 2026-12-14).
+      gl_FragDepth = 0.999 + 0.001 * gl_FragCoord.z;`);
   }; };
   const own = (g, fn) => g.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.side = THREE.DoubleSide; fn(o.material); } });
   const root = new THREE.Group(); scene.add(root);
@@ -928,7 +931,7 @@ export function createLineup(stage, { screens }) {
     pw = Math.min(W / 4.6, (Hh - ROOM - 14) / (h * 1.12));
     for (let i = 0; i < 3; i++) pw = Math.min(W / 4.6, (Hh - ROOM - 14) / (h * 1.12 * camZ / (camZ - pw * 0.45)));
     // As many each side as fit with the portal beyond the last one still on screen.
-    const fits = (a) => { const { x, z } = slot(a + 1.4), k = camZ / (camZ - z); return (x + pw * 0.76 * 1.12) * k + 54 <= W / 2; }; // the portal and its ripples (12 blocks) on screen
+    const fits = (a) => { const { x, z } = slot(a + 1.4), k = camZ / (camZ - z); return (x + pw * 0.66 * 1.16) * k + 54 <= W / 2; }; // the portal and its ripples (12 blocks) on screen
     const most = Math.min(W < 1700 ? 4 : W < 2300 ? 5 : 6, Math.floor((M - 4) / 2)), full = pw;
     SHOW = 1; while (SHOW < most && fits(SHOW + 1)) SHOW++;
     // Up to 16% smaller is worth one more phone each side; if that doesn't gain one, stay full size.
@@ -938,7 +941,7 @@ export function createLineup(stage, { screens }) {
     }
     stage.dataset.side = SHOW;
     // The portals, centered like the phones, a bit wider and taller than the phones beside them.
-    { const { x, z } = gate(), A = pw * 0.76, B = h * pw * 0.66, cy = level(z); // a bit bigger (owner, 2026-12-14)
+    { const { x, z } = gate(), A = pw * 0.66, B = h * pw * 0.585, cy = level(z);
       oval.uPix.value = 4 * (camZ - z) / camZ;
       for (const pt of portals) {
         pt.base = { x: pt.side * x, y: cy, z, A, B };
@@ -995,8 +998,8 @@ export function createLineup(stage, { screens }) {
     portals.forEach((pt, i) => {
       // Each portal breathes slowly up and down; its reflection moves the other way.
       const b = pt.base, up = reduce ? 0 : Math.sin(t * 0.7 + pt.side * 1.7) * 7;
-      // It swells as a phone goes in or comes out (owner, 2026-12-14).
-      const grow = 1 + 0.12 * ease(pt.open.value);
+      // Its usual size at rest; it swells about 16% as a phone goes in or comes out (owner, 2026-12-14).
+      const grow = 1 + 0.16 * ease(pt.open.value);
       if (b) { pt.ab.value.set(b.A * grow, b.B * grow); pt.gate.position.set(b.x, b.y + up, b.z); pt.foot.position.set(b.x, b.y - 2 * b.B * grow - 6 - up, b.z); pt.flow.uC.value.set(b.x, b.y + up, b.z); }
       const f = pt.flow; pt.open.value = mix(pt.open.value, open[i], 1 - Math.exp(-dt * 10));
       pt.spin.value = (pt.spin.value + dt * (0.6 + 7 * pt.open.value)) % 6283.2;
@@ -1064,9 +1067,15 @@ export function createLineup(stage, { screens }) {
   function warm() {
     if (!warmed && pw) { warmed = true; const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } }); renderer.compile(scene, camera); hid.forEach((o) => { o.visible = false; }); }
     if (!seen) upload();
-    if (!warmed || queue.length || tex.some((e) => e.t && !e.t.image)) setTimeout(warm, seen ? 40 : 110);
+    if (!warmed || queue.length || tex.some((e) => e.t && !e.t.image)) setTimeout(warm, seen ? 40 : 160);
   }
-  new IntersectionObserver((es) => { if (es[es.length - 1].isIntersecting && !warmed) { tex.forEach((_, j) => want(j)); warm(); } }, { rootMargin: '200% 0px' }).observe(stage);
+  // Near the top of the page now, so it waits for the first screen to settle before it starts.
+  let warmGo = false;
+  const startWarm = () => { if (warmGo || warmed) return; warmGo = true; tex.forEach((_, j) => want(j)); warm(); };
+  new IntersectionObserver((es) => {
+    if (!es[es.length - 1].isIntersecting) return;
+    const t = performance.now(); setTimeout(startWarm, Math.max(0, 2500 - t));
+  }, { rootMargin: '200% 0px' }).observe(stage);
   new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; if (seen) { tex.forEach((_, j) => want(j)); nextAuto = Math.max(nextAuto, performance.now() / 1000 + 2); draw(); } }, { rootMargin: '80px' }).observe(stage);
   if (window.ResizeObserver) new ResizeObserver(layoutNow).observe(stage);
   addEventListener('resize', layoutNow);
