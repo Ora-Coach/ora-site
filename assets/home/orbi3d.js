@@ -405,6 +405,15 @@ export function createOrbi(parent, opts = {}) {
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
   })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
   aura.scale.set(2.7, 2.7, 1); aura.position.set(0, RY + 0.2, -1.2); // centred on him, not his base (owner, 2026-12-14) aura.visible = false; bounce.add(aura);
+  // A gold halo for when he gains XP (owner, 2026-12-14: "make orbi glow gold").
+  const goldAura = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,236,160,0.95)'); gr.addColorStop(0.35, 'rgba(255,184,40,0.5)'); gr.addColorStop(1, 'rgba(255,170,20,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+  })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+  goldAura.position.copy(aura.position); goldAura.visible = false; bounce.add(goldAura);
+  const EM_BLUE = new THREE.Color(0x1d5bff), EM_GOLD = new THREE.Color(0xffa418), emNow = new THREE.Color(0x1d5bff);
   body.material.emissive = new THREE.Color(0x1d5bff); handle.material.emissive = new THREE.Color(0x1d5bff);
 
   // ---- interaction state
@@ -504,9 +513,14 @@ export function createOrbi(parent, opts = {}) {
       // His body lights up from inside, pulsing faster while he thinks, and a halo opens behind him.
       const pulse = powerMode === 'think' ? 0.75 + 0.25 * Math.sin(now * 9) : 0.8 + 0.2 * Math.sin(now * 2.2);
       const thinking = powerMode === 'think';
-      body.material.emissiveIntensity = handle.material.emissiveIntensity = thinking ? power * pulse * 0.55 : power * 0.08;
+      const gold = powerMode === 'gold';
+      emNow.lerp(gold ? EM_GOLD : EM_BLUE, Math.min(1, dt * 6)); body.material.emissive.copy(emNow); handle.material.emissive.copy(emNow);
+      body.material.emissiveIntensity = handle.material.emissiveIntensity = gold ? power * (0.55 + 0.15 * Math.sin(now * 7)) : thinking ? power * pulse * 0.55 : power * 0.08;
+      goldAura.visible = gold && power > 0.01; goldAura.material.opacity = gold ? Math.min(1, power * (0.95 + 0.25 * Math.sin(now * 5))) : 0;
+      goldAura.scale.setScalar(3.3 + 0.25 * Math.sin(now * 3.1));
+      auraU.uGold.value += ((gold ? 1 : 0) - auraU.uGold.value) * Math.min(1, dt * 6);
       face.material.emissiveIntensity = 1.15 + power * 0.5;
-      aura.material.opacity = Math.min(1, power * pulse * (thinking ? 0.75 : 1.3)); aura.visible = power > 0.01;
+      aura.material.opacity = gold ? 0 : Math.min(1, power * pulse * (thinking ? 0.75 : 1.3)); aura.visible = !gold && power > 0.01;
       aura.scale.setScalar(thinking ? 2.7 : 3.4 + 0.2 * Math.sin(now * 2.2));
       // The same aura when he thinks (owner, 2026-12-14).
       if (shell) { shell.visible = power > 0.01; auraU.uK.value = power; auraU.uT.value = now; auraPx.value = 4 * renderer.getPixelRatio(); }
@@ -571,7 +585,7 @@ export function createOrbi(parent, opts = {}) {
     m.needsUpdate = true;
   });
   let shownAt = 1, ground = 1, groundOn = true, power = 0, powerWant = 0, powerMode = 'think', powerShown = false, shell = null, auraPx = null, ripple = 0, rippleWant = 0, vibAt = -9;
-  const auraU = { uK: { value: 0 }, uT: { value: 0 } };
+  const auraU = { uK: { value: 0 }, uT: { value: 0 }, uGold: { value: 0 } };
   /** k 0..1: how far he's been eaten; line: the portal's line in his box's own px (0 at its top). */
   function setDissolve(k, line = 0, dir = 1) {
     const pr = renderer.getPixelRatio(), H = renderer.domElement.height;
@@ -609,8 +623,8 @@ export function createOrbi(parent, opts = {}) {
           vHot = step(0.8, seed.w);
           gl_Position = projectionMatrix * mv; gl_PointSize = uPx * (vHot > 0.5 ? 1.0 : 1.0);
         }`,
-      fragmentShader: `varying float vA; varying float vHot;
-        void main() { gl_FragColor = vec4(mix(vec3(0.25, 0.6, 1.0), vec3(0.8, 0.94, 1.0), vHot) * vA, vA); }`,
+      fragmentShader: `uniform float uGold; varying float vA; varying float vHot;
+        void main() { vec3 c = mix(mix(vec3(0.25, 0.6, 1.0), vec3(1.0, 0.74, 0.22), uGold), mix(vec3(0.8, 0.94, 1.0), vec3(1.0, 0.95, 0.7), uGold), vHot); gl_FragColor = vec4(c * vA, vA); }`,
     }));
     // On its own group, so the sparks stay put when his body vibrates.
     const auraG = new THREE.Group(); auraG.position.y = RY; turn.add(auraG);
