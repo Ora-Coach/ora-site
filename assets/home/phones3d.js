@@ -596,7 +596,7 @@ export function createPhones(hero, sets) {
  *  - 'stagger': both standing on a glossy floor, one nearer and one farther back, turned toward the
  *    text, each reflected below in a fade of 4 px blocks.
  *  The phones lean a little toward the pointer; the one under it lifts. Draws only while in view. */
-export function createShowcase(stage, { layout, screens }) {
+export function createShowcase(stage, { layout, screens, chips = [] }) {
   const canvas = document.createElement('canvas');
   canvas.className = 'ph3d-sc'; canvas.setAttribute('aria-hidden', 'true');
   let renderer;
@@ -655,9 +655,12 @@ export function createShowcase(stage, { layout, screens }) {
     camZ = (Hh / 2) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
     camera.aspect = W / Hh; camera.position.set(0, 0, camZ); camera.updateProjectionMatrix();
     const hMax = Math.max(...items.map((it) => it.h));
-    pw = layout === 'fan' ? Math.min(W * 0.38, Hh * 0.8 / hMax) : Math.min(W * 0.38, Hh * 0.7 / hMax);
+    // Bigger, side by side, so neither covers the other (owner, 2026-12-14).
+    pw = layout === 'fan' ? Math.min(W * 0.41, Hh * 0.84 / hMax) : Math.min(W * 0.41, Hh * 0.8 / hMax);
+    stageX = stage.getBoundingClientRect().left + scrollX; chipEls.forEach((c) => { c.w = c.el.offsetWidth; });
     draw();
   }
+  let stageX = 0;
   const mix = (a, b, k) => a + (b - a) * k, P = new THREE.Vector3();
   function pose(t, dt) {
     tx = mix(tx, mx, 1 - Math.exp(-dt * 3)); ty = mix(ty, my, 1 - Math.exp(-dt * 3));
@@ -668,19 +671,19 @@ export function createShowcase(stage, { layout, screens }) {
       const side = i ? 1 : -1, h = it.h * pw, k = it.lift * it.lift * (3 - 2 * it.lift);
       it.g.scale.setScalar(pw); it.g.position.y = h / 2; // standing on its pivot
       if (layout === 'fan') {
-        // Bottoms close together just below the middle of the stage, tops spread apart; the Pixel a
-        // little behind. The lifted one slides up along its own length and straightens a little.
-        const base = Hh / 2 - Hh * 0.88;
-        it.pivot.position.set(W * 0.06 + side * pw * 0.16, base + k * 26, i ? -50 : 30);
-        it.pivot.rotation.set(0, 0, -side * (0.2 - 0.05 * k) + sway * Math.sin(t * 0.7 + i * 2) * 0.012);
-        it.g.rotation.set(-0.06, side * -0.2 * (1 - k * 0.5), 0);
+        // Floating side by side, both whole: the iPhone lower and in front, the Pixel higher and
+        // behind, each turned a little toward the other, drifting gently out of step.
+        const y0 = -h / 2 + (i ? Hh * 0.035 : -Hh * 0.035);
+        it.pivot.position.set(side * pw * 0.6, y0 + k * 18 + sway * Math.sin(t * 0.75 + i * 2.4) * 5, i ? -70 : 30);
+        it.pivot.rotation.set(0, 0, sway * Math.sin(t * 0.6 + i * 2) * 0.008);
+        it.g.rotation.set(-0.03, -side * 0.13 * (1 - k * 0.5), 0);
       } else {
-        // Standing on the floor: the iPhone nearer and to the left, the Pixel farther back and right,
-        // both turned toward the text. The lifted one rises off the floor.
-        const floor = Hh / 2 - Hh * 0.06 - hMaxPx();
-        it.pivot.position.set(i ? W * 0.13 : -W * 0.17, floor + k * 22 + sway * Math.sin(t * 0.8 + i * 2.2) * 3, i ? -150 : 40);
+        // Standing on the glossy floor side by side, the iPhone a step nearer, both only slightly
+        // turned (owner, 2026-12-14: less tilt). The lifted one rises off the floor.
+        const floor = Hh / 2 - Hh * 0.075 - hMaxPx();
+        it.pivot.position.set(side * pw * 0.6, floor + k * 22 + sway * Math.sin(t * 0.8 + i * 2.2) * 3, i ? -90 : 40);
         it.pivot.rotation.set(0, 0, 0);
-        it.g.rotation.set(0, -0.36 + k * 0.14, 0);
+        it.g.rotation.set(0, -side * 0.14 * (1 - k * 0.5), 0);
         u.uFloor.value = floor; u.uFade.value = h * 0.38;
         mirror.position.y = 2 * floor; mirrorIn.rotation.copy(root.rotation);
         it.m.position.copy(it.pivot.position); it.m.rotation.copy(it.pivot.rotation);
@@ -696,7 +699,22 @@ export function createShowcase(stage, { layout, screens }) {
       const sx = (P.x + 1) / 2 * W * pr, sy = (P.y + 1) / 2 * Hh * pr;
       if (layout === 'fan') v.set(sx, sy, pw * 1.1 * pr, it.h * pw * 0.6 * pr); else v.set(sx, sy, pw * 0.75 * pr, pw * 0.12 * pr);
     });
+    // Callouts popping out of the screens: each pinned to a point on its phone (x, y from the
+    // screen's middle, in phone widths), set off to one side, bobbing a little on its own.
+    chipEls.forEach((c, n) => {
+      const it = items[c.on]; it.g.updateWorldMatrix(true, false);
+      P.set(c.at[0], c.at[1], 0.02).applyMatrix4(it.g.matrixWorld).project(camera);
+      // Straddling the phone's outer edge, kept inside the window.
+      let x = (P.x + 1) / 2 * W + c.side * pw * c.out - c.w / 2;
+      x = Math.max(16 - stageX, Math.min(innerWidth - 16 - stageX - c.w, x));
+      const y = (1 - P.y) / 2 * Hh + (reduce ? 0 : Math.sin(t * 0.9 + n * 1.7) * 4);
+      c.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translateY(-50%)`;
+    });
   }
+  const chipEls = chips.map((c) => {
+    const el = document.createElement('div'); el.className = 'chip3d'; el.innerHTML = c.html; stage.appendChild(el);
+    return { ...c, out: c.out ?? 0, w: 0, el };
+  });
   function hMaxPx() { return Math.max(...items.map((it) => it.h)) * pw; }
   let raf = 0;
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
@@ -726,6 +744,7 @@ export function createShowcase(stage, { layout, screens }) {
     items.forEach((it) => { it.want = it === over ? 1 : 0; });
   }, { passive: true });
   new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; if (seen) draw(); }, { rootMargin: '80px' }).observe(stage);
+  new IntersectionObserver((es) => { if (es[es.length - 1].isIntersecting) chipEls.forEach((c, n) => setTimeout(() => c.el.classList.add('in'), 350 + n * 180)); }, { threshold: 0.6 }).observe(stage);
   if (window.ResizeObserver) new ResizeObserver(layoutNow).observe(stage);
   addEventListener('resize', layoutNow);
   document.addEventListener('visibilitychange', draw);

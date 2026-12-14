@@ -36,7 +36,9 @@ export function createPortal(parent) {
       D[o + 2] = (b * a + D[o + 2] / 255 * a0 * (1 - a)) / ao * 255; D[o + 3] = ao * 255;
     };
     if (A > 0.6) {
-      const ov = (px, py) => Math.pow(Math.pow(Math.abs(px) / A, 2.4) + Math.pow(Math.abs(py) / B, 2.4), 1 / 2.4);
+      // A true ellipse: the flat portal comes to clean points at its ends (owner, 2026-12-14: the
+      // rounder-cornered shape looked cut off at the sides).
+      const ov = (px, py) => Math.hypot(px / A, py / B);
       const RA = A * (1 + SPREAD) + 3, RB = B * (1 + SPREAD) + 3; // as far as the ripples reach
       const i0 = Math.max(0, Math.floor(cw / 2 - RA)), i1 = Math.min(cw, Math.ceil(cw / 2 + RA));
       const j0 = Math.max(0, Math.floor(ch / 2 - RB)), j1 = Math.min(ch, Math.ceil(ch / 2 + RB));

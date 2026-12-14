@@ -644,12 +644,12 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 .lineup-arrow:hover,.lineup-arrow:focus-visible{background:#156CF6;border-color:#5aa2ff;color:#fff}.lineup-arrow.l{left:calc(50% - 150px)}.lineup-arrow.r{left:calc(50% + 110px)}
 
 #style .czp{justify-content:center;margin:12px auto 0;max-width:none;gap:6px}#style .czp span{font-size:12px;padding:5px 10px}#style .lead{max-width:700px;font-size:16px;margin-top:8px}#style h2{font-size:clamp(30px,3.3vw,44px);margin-top:4px}#style .kicker{font-size:12px}
-.oportal.front{z-index:6}.oportal{position:absolute;left:0;top:0;z-index:4;display:none;pointer-events:none;image-rendering:pixelated;transform-origin:0 0;will-change:transform}
+.oportal.front{z-index:6}.chip3d{position:absolute;left:0;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(12,24,58,.8);border:1px solid rgba(90,150,255,.35);box-shadow:0 10px 30px rgba(0,10,40,.55),0 0 24px rgba(42,134,255,.25);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;pointer-events:none;white-space:nowrap;opacity:0;scale:.85;transition:opacity .5s,scale .5s cubic-bezier(.2,1.4,.4,1)}.chip3d.in{opacity:1;scale:1}.chip3d small{display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#8fb6ff;font-weight:700}.chip3d b{display:block;font-size:17px;font-weight:800}.chip3d i.g{font-style:normal;display:grid;place-items:center;width:34px;height:34px;border-radius:9px;border:2px solid #4fd1c5;color:#4fd1c5;font-weight:800;font-size:18px}@media (prefers-reduced-motion:reduce){.chip3d{transition:none}}.oportal{position:absolute;left:0;top:0;z-index:4;display:none;pointer-events:none;image-rendering:pixelated;transform-origin:0 0;will-change:transform}
 .lineup-name{position:absolute;z-index:3;transform:translate(-50%,0);padding:5px 12px;border-radius:999px;background:#0b1730d9;border:1px solid #3d8bff55;font:700 13px Roboto,sans-serif;color:#cfe0ff;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
 .lineup-name.on{opacity:1}
 @media (max-width:860px){#style .stage.lineup{display:none}}
 /* Orbi peeks in from a corner of these stages, so he doesn't cover the phones' screens. */
-@media (min-width:861px){#food .stage.ph3d-on .planpeek{left:-6%;transform:none;bottom:2%}#plan .stage.ph3d-on .planpeek{left:auto;right:-4%;transform:none;bottom:0}}#hero.nophones canvas.ph3d{display:none}
+@media (min-width:861px){#food .stage.ph3d-on .planpeek,#plan .stage.ph3d-on .planpeek{left:-25%;transform:none;bottom:2%}}#hero.nophones canvas.ph3d{display:none}
 @media (max-width:860px){#hero canvas.ph3d{display:none}}
 /* The entrance plays whenever the first screen comes into view: on load and on every way back up. */
 @media (prefers-reduced-motion:no-preference){
@@ -927,8 +927,8 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 
 <script type="module">
 import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14c';
-import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14e';
-import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zc';
+import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14f';
+import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14ze';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
@@ -939,8 +939,15 @@ if (!matchMedia('(max-width: 860px)').matches) {
     [['Nutrition', PH('and-nutrition')], ['Social', PH('and-social')], ['Profile', PH('and-profile')], ['Progress', PH('and-progress')]],
   ])) document.getElementById('hero').classList.add('flat');
   // The sections' phones: Food fanned out like cards, Plans standing on a glossy floor.
-  createShowcase(document.querySelector('#food .stage'), { layout: 'fan', screens: [['ios', PH('ios-snap')], ['and', PH('and-grade')]] });
-  createShowcase(document.querySelector('#plan .stage'), { layout: 'stagger', screens: [['ios', PH('ios-block')], ['and', PH('and-why')]] });
+  // Callouts quote what is on those screens.
+  createShowcase(document.querySelector('#food .stage'), { layout: 'fan', screens: [['ios', PH('ios-snap')], ['and', PH('and-grade')]], chips: [
+    { on: 0, at: [-0.5, 0.62], side: -1, out: 0.3, html: '<span><small>From one photo</small><b>About 700 kcal</b></span>' },
+    { on: 1, at: [0.5, 0.5], side: 1, out: 0.3, html: '<i class="g">A</i><span><small>Food grade</small><b>Great Choice</b></span>' },
+  ] });
+  createShowcase(document.querySelector('#plan .stage'), { layout: 'stagger', screens: [['ios', PH('ios-block')], ['and', PH('and-why')]], chips: [
+    { on: 0, at: [-0.5, 0.05], side: -1, out: 0.3, html: '<span><small>Squat aim</small><b>315 → 345 lb</b></span>' },
+    { on: 1, at: [0.5, 0.3], side: 1, out: 0.3, html: '<span><small>Why this set</small><b>202.5 lb × 7</b></span>' },
+  ] });
   // Customize: every app theme but the seasonal and rare ones, which stay secret (owner, 2026-12-13).
   const THEMES = [['ora', 'Dark'], ['ocean', 'Ocean'], ['midnight', 'Midnight'], ['sunset', 'Sunset'], ['forest', 'Forest'], ['sakura', 'Sakura'], ['carbon', 'Carbon'], ['aurora', 'Aurora'], null,
     ['ember', 'Ember'], ['galaxy', 'Galaxy'], ['gold_rush', 'Gold Rush'], ['olympus', 'Olympus'], ['frost', 'Frost'], ['unbreakable', 'Unbreakable'], ['iron_forge', 'Iron Forge'], ['deep_current', 'Deep Current'], null,
@@ -1033,8 +1040,8 @@ const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a
  *  him past its middle line is cut away, so he goes through it. */
 function placePortal(now) {
   const dt = Math.min(0.05, pLast ? now - pLast : 0.016); pLast = now;
-  // A fall in stays put on the screen while the page glides on, so it can be seen through.
-  const e = reduce ? 9 : now - pm.start, dive = pm.kind === 'dive', home = dive ? { ...pm.from, y: pm.from.y + scrollY - pm.sy } : slotPos(at), S = home.s, sz = BOX * S;
+  // A fall in stays with its section, so the page carries him away with it (owner, 2026-12-14).
+  const e = reduce ? 9 : now - pm.start, dive = pm.kind === 'dive', home = dive ? pm.from : slotPos(at), S = home.s, sz = BOX * S;
   orbi.setShadow(false);
   const under = dive ? pm.below : !pm.above; // where the portal is: under his feet, or over his head
   const mouth = { x: home.x + 0.5 * sz, y: home.y + (under ? 0.83 : 0.2) * sz }; // his body: x 0.24-0.76, y 0.22-0.83 of his box
