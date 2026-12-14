@@ -725,7 +725,7 @@ export function createShowcase(stage, { layout, screens }) {
     }
     items.forEach((it) => { it.want = it === over ? 1 : 0; });
   }, { passive: true });
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) draw(); }, { rootMargin: '80px' }).observe(stage);
+  new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; if (seen) draw(); }, { rootMargin: '80px' }).observe(stage);
   if (window.ResizeObserver) new ResizeObserver(layoutNow).observe(stage);
   addEventListener('resize', layoutNow);
   document.addEventListener('visibilitychange', draw);
@@ -774,7 +774,19 @@ export function createLineup(stage, { screens }) {
   const h = KINDS.ios.H / KINDS.ios.W, M = screens.length, ROOM = 56; // ROOM: under the floor, for the name and arrows
   let SHOW = 3; // phones each side of the middle one: as many as the width fits
   const tex = screens.map(([, src]) => src ? { src, t: null } : { t: secretScreen('SECRET') });
-  const want = (j) => { const e = tex[j]; if (!e.t) { e.t = new THREE.TextureLoader().load(e.src, draw); e.t.colorSpace = THREE.SRGBColorSpace; e.t.anisotropy = 8; } return e.t; };
+  // The screens decode in the background two sections early and go to the graphics card one per
+  // frame, so arriving never stalls on 27 images at once (owner, 2026-12-14: it froze at first).
+  const queue = [], blank = new THREE.DataTexture(new Uint8Array([4, 4, 6, 255]), 1, 1); blank.needsUpdate = true;
+  const want = (j) => { const e = tex[j]; if (!e.t) {
+    e.t = new THREE.Texture(); e.t.colorSpace = THREE.SRGBColorSpace; e.t.anisotropy = 8;
+    const done = (img) => { e.t.image = img; queue.push(e.t); draw(); };
+    const plain = () => { const img = new Image(); img.onload = () => done(img); img.src = e.src; };
+    // Decoded off the main thread; a bitmap isn't flipped on upload, so the picture is flipped by its UVs.
+    if (window.createImageBitmap) fetch(e.src).then((r) => r.blob()).then((b) => createImageBitmap(b)).then((bm) => {
+      e.t.flipY = false; e.t.repeat.y = -1; e.t.offset.y = 1; done(bm);
+    }).catch(plain); else plain();
+  } return e.t; };
+  const upload = () => { const t = queue.shift(); if (t) { t.needsUpdate = true; renderer.initTexture(t); } };
   const speckGl = 'fract(sin(dot(floor(gl_FragCoord.xy / uCell), vec2(12.9898, 78.233))) * 43758.5453)';
   // The phone itself: in a portal, it's eaten in blocks from its edges inward.
   const real = (mat, sink, mid) => { mat.onBeforeCompile = (sh) => {
@@ -802,7 +814,7 @@ export function createLineup(stage, { screens }) {
   const root = new THREE.Group(); scene.add(root);
   const mirror = new THREE.Group(), mirrorIn = new THREE.Group(); mirror.scale.y = -1; mirror.add(mirrorIn); scene.add(mirror);
   const items = screens.map((_, j) => {
-    const g = phone('ios', null), pivot = new THREE.Group(), sink = { value: 0 }, mid = { value: new THREE.Vector4(0, 0, 1, 1) }, foot = { value: 0 };
+    const g = phone('ios', blank), pivot = new THREE.Group(), sink = { value: 0 }, mid = { value: new THREE.Vector4(0, 0, 1, 1) }, foot = { value: 0 };
     g.rotation.order = 'YXZ'; pivot.add(g); root.add(pivot); own(g, (m) => real(m, sink, mid));
     const m = pivot.clone(); own(m, (x) => mirrored(x, foot)); mirrorIn.add(m);
     return { g, pivot, m, j, sink, mid, foot, scr: [g, m.children[0]].map((x) => x.getObjectByName('screen')), e: 0 };
@@ -812,12 +824,12 @@ export function createLineup(stage, { screens }) {
   // falling into its middle; its reflection on the floor; and a burst of pixels as a phone passes.
   const oval = { uAB: { value: new THREE.Vector2(1, 1) }, uPix: { value: 4 }, uTime: u.uTime };
   const portals = [-1, 1].map((side) => {
-    const open = { value: 0 };
+    const open = { value: 0 }, spin = { value: 0 }; // spin: how far its spiral has turned
     const make = (ref) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...oval, uOpen: open, uRef: { value: ref } },
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...oval, uOpen: open, uSpin: spin, uRef: { value: ref } },
         vertexShader: 'varying vec2 vP; uniform vec2 uAB; void main() { vP = position.xy * uAB * 1.4; gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 0.0, 1.0); }',
-        fragmentShader: `varying vec2 vP; uniform vec2 uAB; uniform float uPix, uTime, uOpen, uRef;
+        fragmentShader: `varying vec2 vP; uniform vec2 uAB; uniform float uPix, uTime, uOpen, uSpin, uRef;
           float oval(vec2 p) { vec2 q = abs(p) / uAB; return pow(pow(q.x, 2.4) + pow(q.y, 2.4), 1.0 / 2.4); }
           void main() {
             vec2 c = floor(vP / uPix), p = (c + 0.5) * uPix;
@@ -831,7 +843,11 @@ export function createLineup(stage, { screens }) {
               col += vec3(0.08, 0.26, 0.46) * smoothstep(0.3, 1.0, sin(ang * 3.0 - log(r + 0.08) * 5.0 - uTime * 1.6)) * smoothstep(0.0, 0.5, r);
               float ring = fract(-log(r + 0.05) * 0.9 - uTime * 0.35);
               col = mix(col, vec3(0.50, 0.84, 1.0), smoothstep(0.90, 0.97, ring) * 0.45 * r);
-              col += vec3(0.30, 0.55, 0.75) * uOpen * (1.0 - r) * 0.9; // lights up as a phone passes
+              // As a phone passes, the whole face turns into one spiral, spinning hard (owner, 2026-12-14).
+              float arm = sin(ang * 3.0 + log(r + 0.04) * 6.0 - uSpin);
+              vec3 sp = mix(vec3(0.03, 0.14, 0.48), vec3(0.42, 0.80, 1.0), smoothstep(-0.35, 0.75, arm));
+              sp = mix(sp, vec3(0.85, 0.96, 1.0), smoothstep(0.86, 0.98, arm) * 0.8) * smoothstep(0.0, 0.22, r);
+              col = mix(col, sp, smoothstep(0.0, 0.45, uOpen));
               col = mix(col, vec3(0.70, 0.90, 1.0), step(0.985, fract(n + uTime * 0.15)) * 0.7);
               a = 0.96;
             } else {
@@ -876,7 +892,7 @@ export function createLineup(stage, { screens }) {
       fragmentShader: 'varying float vA; varying vec3 vC; void main() { if (vA <= 0.01) discard; gl_FragColor = vec4(vC, vA); }',
     }));
     pts.frustumCulled = false; pts.renderOrder = 3; root.add(pts);
-    return { side, gate, foot, open, pts, flow, dir: 1 };
+    return { side, gate, foot, open, spin, pts, flow, dir: 1 };
   });
 
   // The theme's name under the middle phone, with arrows either side.
@@ -931,7 +947,7 @@ export function createLineup(stage, { screens }) {
   function step(d) { swipe(Math.round(anim ? anim.to : pos) + d); idleUntil = performance.now() / 1000 + 5; }
   function pose(t, dt) {
     tx = mix(tx, mx, 1 - Math.exp(-dt * 3));
-    if (!reduce && !drag && t > idleUntil && t > nextAuto) { swipe(Math.round(pos) + 1); nextAuto = t + 3.6; }
+    if (!reduce && !drag && t > idleUntil && t > nextAuto) { swipe(Math.round(pos) + 1); nextAuto = t + 6; }
     if (drag) anim = null;
     else if (anim) {
       const k = Math.min(1, (t - anim.t0) / anim.dur); pos = anim.from + (anim.to - anim.from) * inOut(k);
@@ -967,8 +983,9 @@ export function createLineup(stage, { screens }) {
     }
     portals.forEach((pt, i) => {
       const f = pt.flow; pt.open.value = mix(pt.open.value, open[i], 1 - Math.exp(-dt * 10));
+      pt.spin.value = (pt.spin.value + dt * (0.6 + 7 * pt.open.value)) % 6283.2;
       f.uAmt.value = mix(f.uAmt.value, Math.min(1, open[i] * 1.6), 1 - Math.exp(-dt * (open[i] > f.uAmt.value ? 14 : 4)));
-      f.uDir.value = pt.dir; f.uPhase.value = (f.uPhase.value + pt.dir * dt * 1.5) % 1000; pt.pts.visible = f.uAmt.value > 0.01;
+      f.uDir.value = pt.dir; f.uPhase.value = (f.uPhase.value + pt.dir * dt * 1.5) % 1000;
     });
     if (front) {
       const name = screens[front.j][0]; if (tag.textContent !== name) tag.textContent = name;
@@ -979,6 +996,7 @@ export function createLineup(stage, { screens }) {
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame() {
     raf = 0; if (!pw) return;
+    upload();
     const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t; u.uTime.value = t % 1000;
     pose(t, dt); renderer.render(scene, camera);
     if (seen && !document.hidden && (!reduce || drag || anim)) draw(); else last = 0;
@@ -1023,7 +1041,16 @@ export function createLineup(stage, { screens }) {
   }, { passive: true });
   stage.tabIndex = 0; stage.setAttribute('aria-label', 'App themes: use the left and right arrow keys to see more');
   stage.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); } });
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) { tex.forEach((_, j) => want(j)); nextAuto = Math.max(nextAuto, performance.now() / 1000 + 2); draw(); } }, { rootMargin: '80px' }).observe(stage);
+  // Two screens ahead: start decoding, compile every shader (the portals' particles included) and
+  // upload the screens one at a time, all before the section is reached.
+  let warmed = false;
+  function warm() {
+    if (!warmed && pw) { warmed = true; const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } }); renderer.compile(scene, camera); hid.forEach((o) => { o.visible = false; }); }
+    if (!seen) upload();
+    if (!warmed || queue.length || tex.some((e) => e.t && !e.t.image)) setTimeout(warm, seen ? 40 : 110);
+  }
+  new IntersectionObserver((es) => { if (es[es.length - 1].isIntersecting && !warmed) { tex.forEach((_, j) => want(j)); warm(); } }, { rootMargin: '200% 0px' }).observe(stage);
+  new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; if (seen) { tex.forEach((_, j) => want(j)); nextAuto = Math.max(nextAuto, performance.now() / 1000 + 2); draw(); } }, { rootMargin: '80px' }).observe(stage);
   if (window.ResizeObserver) new ResizeObserver(layoutNow).observe(stage);
   addEventListener('resize', layoutNow);
   document.addEventListener('visibilitychange', draw);
