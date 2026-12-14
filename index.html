@@ -222,17 +222,11 @@ p.lead{font-size:19px;line-height:1.55;color:var(--sub);margin:0 0 28px}
 .scr{position:relative;width:100%;aspect-ratio:600/1304;border-radius:32px;overflow:hidden;clip-path:inset(0 round 32px);background:#0b1220}
 .scr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transform:translateX(18%) scale(.98);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.9,.3,1)}
 .scr img.on{opacity:1;transform:none}.scr img.off{opacity:0;transform:translateX(-18%) scale(.98)}
-.tap{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;border:3px solid #fff;background:#ffffff33;opacity:0;pointer-events:none}
-.tap.go{animation:tap .7s ease-out}
 @keyframes tap{0%{opacity:0;transform:scale(1.6)}30%{opacity:1;transform:scale(.8)}100%{opacity:0;transform:scale(1.4)}}
 .glare{position:absolute;inset:10px;border-radius:32px;overflow:hidden;pointer-events:none}
 .glare:after{content:'';position:absolute;top:-10%;bottom:-10%;width:40%;left:-60%;background:linear-gradient(100deg,transparent,#ffffff2a,transparent);transform:skewX(-12deg)}
 .glare.go:after{animation:glare .9s ease-in-out}
 @keyframes glare{to{left:130%}}
-.slot.logslot{--w:max(200px,min(19vw,30vh));width:var(--w);aspect-ratio:1;margin:10px 0 calc(var(--w) * -.15) 30px}
-.screens{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
-.screens span{font-size:13px;font-weight:700;padding:7px 12px;border-radius:999px;background:#ffffff0d;border:1px solid #ffffff1a;color:var(--sub);transition:all .3s}
-.screens span.on{background:#156CF6;color:#fff;border-color:#3D8BFF;box-shadow:0 6px 20px #156cf655}
 /* chat */
 .chat{display:flex;flex-direction:column;gap:10px;margin:22px 0 0}
 .bub{max-width:430px;padding:12px 16px;border-radius:18px;font-size:15px;line-height:1.45}
@@ -363,9 +357,6 @@ main:focus{outline:none}
 .asks button{white-space:nowrap;flex:1 1 calc(50% - 3px);border:1px solid #3d8bff66;background:#3d8bff14;color:#dce8ff;border-radius:999px;padding:7px 12px;font:600 12.5px Roboto;cursor:pointer;transition:all .2s}
 .asks button:hover{background:#3d8bff33;transform:translateY(-1px)}.asks button:disabled{opacity:.35;cursor:default;transform:none}
 /* clickable screen chips */
-.screens button{font:700 13px Roboto;padding:7px 12px;border-radius:999px;background:#ffffff0d;border:1px solid #ffffff1a;color:var(--sub);cursor:pointer;transition:all .3s}
-.screens button:hover{color:#fff;border-color:#3d8bff88}
-.screens button.on{background:#156CF6;color:#fff;border-color:#3D8BFF;box-shadow:0 6px 20px #156cf655}
 
 .oi{width:20px;height:20px;object-fit:contain;vertical-align:-4px;margin-right:6px}
 .sc .ic .oi{width:34px;height:34px;margin:0}
@@ -473,8 +464,6 @@ main:focus{outline:none}
   .stage{height:404px;max-width:380px;margin-top:30px}.phone{width:165px}.phone.p1{left:0}.phone.p2{top:46px}
   .phone{border-radius:30px;padding:8px}.scr{border-radius:23px;clip-path:inset(0 round 23px)}
   .phone.p1{transform:rotateY(8deg) rotateZ(-3deg)}.phone.p2{transform:rotateY(-8deg) rotateZ(3deg)}
-  .slot.logslot{position:absolute;right:0;top:-24px;width:var(--side);margin:0}
-  #log h2{padding-right:calc(var(--side) * .78)!important}
   .crewside{margin-top:24px;position:static}.crewside:before{display:none}.board .lip{display:none}.slot.crew{position:absolute;right:4vw;top:86px;width:var(--side);margin:0}
   .stats{gap:8px}.stat b{font-size:24px}.stat img{height:38px}
   .shelf{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -540,7 +529,7 @@ main:focus{outline:none}
 .pn.prolock .protag{font:700 19px/1 Fredoka,Roboto,sans-serif;color:#0F1F2E;margin-left:2px}
 .prolock span:last-child{font:500 15px Roboto;color:var(--sub);margin-left:4px}
 /* Cards sit over the animated skyline (/assets/skyline.js): a solid navy backing under their tint keeps the city lights from showing through. */
-.stat,.freegrid a,.sc,.plan,.ticks li,.tablewrap,.friend,.wlrow,.hint,.ghost,.screens span,.screens button,.pills span,.goals label span{background-color:#0d1526e6}
+.stat,.freegrid a,.sc,.plan,.ticks li,.tablewrap,.friend,.wlrow,.hint,.ghost,.pills span,.goals label span{background-color:#0d1526e6}
 .copy p,.copy li,.fine,.lead,.kicker{text-shadow:0 1px 2px #05080fd9,0 0 12px #05080fb3}.grad{text-shadow:none}
 /* Download buttons on this page (owner's pick B1, 2026-12-11). The shared badge
    styles are in /assets/get/get.css. The first row is as wide as the stats
@@ -637,7 +626,17 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 /* The 3D phones (assets/home/phones3d.js) replace the flat ones when WebGL works. */
 #hero canvas.ph3d{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
 /* The flat phones stand in only where 3D can't run, so they never flash up first. */
-#hero:not(.flat) .hph{display:none}#hero.nophones canvas.ph3d{display:none}
+#hero:not(.flat) .hph{display:none}
+/* Under a lifted phone: the screen's name and a dot per screen (click one to show it). */
+#hero .phlabel{position:absolute;z-index:6;bottom:6px;transform:translate(-50%,6px);display:flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;background:#0b1730d9;border:1px solid #3d8bff55;font:700 12px Roboto,sans-serif;color:#cfe0ff;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#hero .phlabel.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#hero .phlabel b{margin-right:3px;font-weight:700}
+#hero .phlabel i{width:7px;height:7px;border-radius:2px;background:#ffffff40;cursor:pointer}#hero .phlabel i.on{background:#5aa2ff;box-shadow:0 0 6px #5aa2ff}
+/* Section phones in 3D: the flat ones stay for phones and browsers without WebGL. */
+.stage canvas.ph3d-sc{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.stage.ph3d-on .tilt{display:none}
+/* Orbi peeks in from a corner of these stages, so he doesn't cover the phones' screens. */
+@media (min-width:861px){#food .stage.ph3d-on .planpeek{left:-6%;transform:none;bottom:2%}#plan .stage.ph3d-on .planpeek{left:auto;right:-4%;transform:none;bottom:0}}#hero.nophones canvas.ph3d{display:none}
 @media (max-width:860px){#hero canvas.ph3d{display:none}}
 /* The entrance plays whenever the first screen comes into view: on load and on every way back up. */
 @media (prefers-reduced-motion:no-preference){
@@ -659,7 +658,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
  #hero .slot.big{order:0}
 }
 </style><link rel="stylesheet" href="/assets/get/get.css?v=2026-12-11b"><script src="/assets/get/get.js?v=2026-12-11"></script>
-<link rel="preload" as="image" href="/assets/home/phone_training.webp?v=2026-12-13" media="(min-width:861px)" crossorigin><link rel="preload" as="image" href="/assets/home/phone_nutrition.webp?v=2026-12-13b" media="(min-width:861px)" crossorigin>
+<link rel="preload" as="image" href="/assets/home/ph/ios-training.webp?v=2026-12-13" media="(min-width:861px)" crossorigin><link rel="preload" as="image" href="/assets/home/ph/and-nutrition.webp?v=2026-12-13" media="(min-width:861px)" crossorigin>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
 <script>(function(){function f(){var b=innerWidth<=860?1:Math.max(1,Math.min(innerWidth/1500,innerHeight/940,1.8));document.documentElement.style.setProperty('--big',b.toFixed(3))}f();addEventListener('resize',f)})()</script>
@@ -673,7 +672,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
   <div class="brow"><div class="badges"><a class="ios" href="https://apps.apple.com/app/id6777463062"><img src="/assets/get/app-store.svg" alt="Download on the App Store" width="180" height="60"></a><a class="and" href="https://play.google.com/store/apps/details?id=com.oracoach.app"><img src="/assets/get/google-play.png" alt="Get it on Google Play" width="201" height="60"></a></div></div>
   <div class="mrow"><a class="meet" href="#coach">Meet Orbi ↓</a><span class="micro">Free on iPhone · Early access on Android</span></div>
 </div><div class="slot big" data-slot></div>
-<div class="hph l" aria-hidden="true"><i><div class="dev ios"><b style="top:19%;height:5%"></b><b style="top:27%;height:9%"></b><b style="top:38%;height:9%"></b><b class="k" style="top:30%;height:13%"></b><div class="gl"><div class="isl"></div><div class="scr"><img src="/assets/home/app_training.webp?v=2026-12-08" alt="" loading="eager"></div></div></div></i></div><div class="hph r" aria-hidden="true"><i><div class="dev and"><b style="top:22%;height:8%"></b><b style="top:34%;height:15%"></b><div class="gl"><div class="cam"></div><div class="scr"><img src="/assets/home/app_nutrition.webp?v=2026-12-08" alt="" loading="eager"></div></div></div></i></div></section>
+<div class="hph l" aria-hidden="true"><i><div class="dev ios"><b style="top:19%;height:5%"></b><b style="top:27%;height:9%"></b><b style="top:38%;height:9%"></b><b class="k" style="top:30%;height:13%"></b><div class="gl"><div class="isl"></div><div class="scr"><img src="/assets/home/ph/ios-training.webp?v=2026-12-13" alt="" loading="eager"></div></div></div></i></div><div class="hph r" aria-hidden="true"><i><div class="dev and"><b style="top:22%;height:8%"></b><b style="top:34%;height:15%"></b><div class="gl"><div class="cam"></div><div class="scr"><img src="/assets/home/app_nutrition.webp?v=2026-12-08" alt="" loading="eager"></div></div></div></i></div></section>
 <script>
 // First screen: Orbi stands under the text on his pole. On short or narrow screens he shrinks so the
 // text never covers him and his feet stay on screen. The skyline redraws the pole when this changes.
@@ -725,8 +724,8 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
   </ul>
   <div class="fine">Keep a Food Streak, and send a Fuel High Five when a friend hits their food targets. Sharing is off until you turn it on, and friends never see your foods, calories or macros. Food numbers are estimates; Ora gives training and nutrition guidance, not medical advice.</div>
 </div><div class="stage plain"><div class="slot peek planpeek" data-slot></div><div class="tilt">
-  <div class="phone p1"><div class="scr"><img class="on" src="/assets/home/app_nutrition.webp?v=2026-12-08" alt="Ora's Nutrition tab: a 12-day Food Streak, today's calories, protein, carbs and fat against their targets, and the food diary" loading="lazy" decoding="async"></div><i class="glare"></i></div>
-  <div class="phone p2"><div class="scr"><img class="on" src="/assets/home/app_snap_meal.webp?v=2026-12-08" alt="Snap a Meal: Orbi's estimate from a lunch photo, with each food listed to check before you log it" loading="lazy" decoding="async"></div><i class="glare"></i></div>
+  <div class="phone p1"><div class="scr"><img class="on" src="/assets/home/ph/ios-snap.webp?v=2026-12-13" alt="Snap a Meal: Orbi's estimate from a lunch photo, with each food listed to check before you log it" loading="lazy" decoding="async"></div><i class="glare"></i></div>
+  <div class="phone p2"><div class="scr"><img class="on" src="/assets/home/ph/and-grade.webp?v=2026-12-13" alt="Food Grade: a Great Choice grade with the reasons behind it" loading="lazy" decoding="async"></div><i class="glare"></i></div>
 </div></div></section>
 
 <section id="plan" data-hue="#12306e"><div class="copy">
@@ -734,14 +733,15 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
   <h2>A plan for the <span class="grad">whole block.</span></h2>
   <p class="lead">Orbi builds your program around your goal and style, then plans the weeks ahead: build-up phases, deloads and returns.</p>
   <ul class="ticks">
+    <li><b>Every set, two taps.</b> Next-set targets, rest timers and quick swaps keep up with your session instead of slowing it down.</li>
     <li><b>Why This Set.</b> Tap Why on any set to see the reason behind the number, in plain words.</li>
     <li><b>Test Day.</b> Measure a new max when you're ready, never after logged pain or a sick day.</li>
     <li><b>Weekly check-ins.</b> Orbi looks at what you did and what's next, and asks before it changes anything.</li>
     <li><b>Your style.</b> Powerlifting, bodybuilding, powerbuilding, general strength or general fitness.</li>
   </ul>
 </div><div class="stage plain"><div class="slot peek planpeek" data-slot></div><div class="tilt">
-  <div class="phone p1"><div class="scr"><img class="on" src="/assets/home/app_block.webp?v=2026-11-22" alt="A training block plan: phases, a deload week and a Test Day"></div><i class="glare"></i></div>
-  <div class="phone p2"><div class="scr"><img class="on" src="/assets/home/app_why.webp?v=2026-11-22" alt="Why This Set: the reason behind the next set's target"></div><i class="glare"></i></div>
+  <div class="phone p1"><div class="scr"><img class="on" src="/assets/home/ph/ios-block.webp?v=2026-12-13" alt="A training block plan: phases, a deload week and a Test Day"></div><i class="glare"></i></div>
+  <div class="phone p2"><div class="scr"><img class="on" src="/assets/home/ph/and-why.webp?v=2026-12-13" alt="Why This Set: the reason behind the next set's target"></div><i class="glare"></i></div>
 </div></div></section>
 
 <section id="science" data-hue="#123d7a"><div class="copy wide">
@@ -780,17 +780,6 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
   <div class="mid-cta"><a class="cta" href="/get/" data-get>Get Ora Free</a><span>Logging, food, XP and friends cost nothing.</span></div>
 </div><div class="slot mid cmp-slot" data-slot></div></section>
 
-<section id="log" data-hue="#14306e"><div class="copy">
-  <div class="kicker">Log without friction</div>
-  <h2>Every set, <span class="grad">two taps.</span></h2>
-  <p class="lead">Next-set targets, rest timers and quick swaps keep up with your session instead of slowing it down. Your progress builds itself.</p>
-  <a class="cta ghost" href="#rewards">See what you earn →</a>
-  <div class="screens" id="screenNames" role="group" aria-label="Show a screen"><button class="on">Training</button><button>Workout</button><button>Orbi</button><button>Social</button><button>Profile</button><button>Progress</button></div>
-    <div class="slot logslot" data-slot></div>
-</div><div class="stage" id="stage"><div class="tilt" id="tilt">
-  <div class="phone p1"><div class="scr"><img class="on" src="/assets/home/app_training.webp?v=2026-12-12" alt="Ora's Training tab: today's steps, the program, this week's sessions and the next workout" data-name="Training" data-tap="50,72"><img src="/assets/home/app_workout.webp?v=2026-12-12" alt="A workout in progress: Ora eases the next set back after a hard one and explains why" data-name="Workout" data-tap="21,11"><img src="/assets/home/app_coach.webp?v=2026-12-12" alt="Orbi answering whether to go up on bench next week" data-name="Orbi" data-tap="13,92"></div><i class="tap"></i><i class="glare"></i></div>
-  <div class="phone p2"><div class="scr"><img class="on" src="/assets/home/app_social.webp?v=2026-12-12" alt="Ora's Social tab: a Duo Streak, friends' activity and cheers" data-name="Social" data-tap="86,92"><img src="/assets/home/app_profile.webp?v=2026-12-12" alt="Ora's Profile tab: an Olympus-frame card with level, rank, workouts, badges and streak" data-name="Profile"><img src="/assets/home/app_progress.webp?v=2026-12-12" alt="Ora's Progress page: a year of workouts, volume, PRs and lifts then and now" data-name="Progress"></div><i class="tap"></i><i class="glare"></i></div>
-</div></div></section>
 
 <section id="rewards" data-hue="#2a1b6b"><div class="slot mid" data-slot></div><div class="copy">
   <div class="kicker">Only on Ora</div>
@@ -918,11 +907,20 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 
 <script type="module">
 import { createOrbi } from '/assets/home/orbi3d.js';
-import { createPhones } from '/assets/home/phones3d.js?v=2026-12-13zi';
+import { createPhones, createShowcase } from '/assets/home/phones3d.js?v=2026-12-14c';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
-if (!matchMedia('(max-width: 860px)').matches && !createPhones(document.getElementById('hero'), ['/assets/home/phone_training.webp?v=2026-12-13', '/assets/home/phone_nutrition.webp?v=2026-12-13b'])) document.getElementById('hero').classList.add('flat');
+const PH = (n) => `/assets/home/ph/${n}.webp?v=2026-12-13`;
+if (!matchMedia('(max-width: 860px)').matches) {
+  if (!createPhones(document.getElementById('hero'), [
+    [['Training', PH('ios-training')], ['Workout', PH('ios-workout')], ['Orbi', PH('ios-orbi')]],
+    [['Nutrition', PH('and-nutrition')], ['Social', PH('and-social')], ['Profile', PH('and-profile')], ['Progress', PH('and-progress')]],
+  ])) document.getElementById('hero').classList.add('flat');
+  // The sections' phones: Food fanned out like cards, Plans standing on a glossy floor.
+  createShowcase(document.querySelector('#food .stage'), { layout: 'fan', screens: [['ios', PH('ios-snap')], ['and', PH('and-grade')]] });
+  createShowcase(document.querySelector('#plan .stage'), { layout: 'stagger', screens: [['ios', PH('ios-block')], ['and', PH('and-why')]] });
+}
 const orbi = createOrbi(box, { hopOnLoad: !reduce, jump: 0.22, target: 1.2, onHop: () => { if (!chatHop) window.__hops = (window.__hops || 0) + 1; } }); // test hook: travel jumps only
 let chatHop = false;
 const BOX = 560;
@@ -1234,47 +1232,6 @@ document.querySelectorAll('.clock').forEach(el => {
 })();
 if (!reduce) rise('#board', '#board', 0); else document.getElementById('board').style.opacity = 1;
 
-// ---- Live phones: real screens cycle; the chips pick a screen ---------------
-const phones = [...document.querySelectorAll('#stage .phone')];
-const chips = [...document.querySelectorAll('#screenNames button')];
-let logVisible = false, turn = 0, pausedUntil = 0;
-new IntersectionObserver(([e]) => { logVisible = e.isIntersecting; }, { threshold: 0.3 }).observe(document.getElementById('log'));
-function showName(name) { chips.forEach(c => c.classList.toggle('on', c.textContent === name)); }
-/** Slides [next] in on its phone, after a tap ripple at [tapAt] (the spot on
- *  the current screen that leads there). */
-function showScreen(phone, next, tapAt) {
-  const imgs = [...phone.querySelectorAll('.scr img')];
-  const curr = imgs.find(i => i.classList.contains('on'));
-  showName(next.dataset.name);
-  if (curr === next) return;
-  const tap = phone.querySelector('.tap'), glare = phone.querySelector('.glare');
-  if (tapAt && !reduce) {
-    const [tx, ty] = tapAt.split(',').map(Number);
-    tap.style.left = `calc(10px + (100% - 20px) * ${tx / 100})`; tap.style.top = `calc(10px + (100% - 20px) * ${ty / 100})`;
-    tap.classList.remove('go'); void tap.offsetWidth; tap.classList.add('go');
-  }
-  setTimeout(() => {
-    curr.classList.remove('on'); curr.classList.add('off');
-    next.classList.remove('off'); next.classList.add('on');
-    setTimeout(() => curr.classList.remove('off'), 650);
-    if (!reduce) { glare.classList.remove('go'); void glare.offsetWidth; glare.classList.add('go'); }
-  }, tapAt && !reduce ? 380 : 0);
-}
-function advance() {
-  if (!logVisible || document.hidden || performance.now() < pausedUntil) return;
-  const phone = phones[turn++ % phones.length];
-  const imgs = [...phone.querySelectorAll('.scr img')];
-  const at = imgs.findIndex(i => i.classList.contains('on'));
-  showScreen(phone, imgs[(at + 1) % imgs.length], imgs[at].dataset.tap);
-}
-setInterval(advance, 2600);
-chips.forEach(chip => chip.addEventListener('click', () => {
-  const img = document.querySelector(`.scr img[data-name="${chip.textContent}"]`);
-  const phone = img.closest('.phone');
-  pausedUntil = performance.now() + 9000; // let them look before cycling again
-  showScreen(phone, img, null);
-  gsap.fromTo(phone, { scale: 0.97 }, { scale: 1, duration: .5, ease: 'back.out(3)', clearProps: 'scale' });
-}));
 
 // ---- Coach chat: tap a question, Orbi types and answers ---------------------
 const msgs = document.getElementById('msgs'), asks = document.getElementById('asks');
@@ -1322,13 +1279,6 @@ async function converse(c) {
 convos.forEach((c, i) => { const b = document.createElement('button'); b.textContent = c.chip; b.dataset.i = i; b.onclick = () => converse(c); asks.appendChild(b); });
 new IntersectionObserver(([e]) => { if (e.isIntersecting && !chatStarted) { chatStarted = true; setTimeout(() => converse(convos[0]), 500); } }, { threshold: 0.5 }).observe(document.getElementById('chatwin'));
 
-// The phones lean toward the cursor.
-const tilt = document.getElementById('tilt');
-if (!reduce) addEventListener('pointermove', (e) => {
-  if (!logVisible) return;
-  const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
-  tilt.style.transform = `rotateY(${x * 14}deg) rotateX(${-y * 10}deg)`;
-}, { passive: true });
 
 // ---- Hero stats count up ------------------------------------------------------
 document.querySelectorAll('[data-count]').forEach(el => {

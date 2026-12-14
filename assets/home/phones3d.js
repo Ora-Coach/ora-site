@@ -69,6 +69,7 @@ function phone(kind, tex) {
   glass.position.z = zf; body.add(glass);
   // The screen: the app's real screenshot, unlit, with no glare on it.
   const screen = new THREE.Mesh(flat(rrect(k.sw, k.sh, k.sr), 64), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  screen.material.userData.swap = { uMap2: { value: tex }, uSwap: { value: 0 } };
   screen.position.z = zf + 0.02; screen.name = 'screen'; body.add(screen);
   const top = k.sh / 2, zs = zf + 0.04, black = new THREE.MeshBasicMaterial({ color: 0x000000 });
   if (k.island) {
@@ -185,6 +186,15 @@ const MELT = /* glsl */`
   }
   gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.74, 0.90, 1.0), 1.0 - smoothstep(1.8, 4.2, abs(up - 1.0))); // the line where it crosses
 }`;
+/** A screen change: the next screen sweeps up from the bottom in 4 px blocks behind a bright edge. */
+const SWAP_MAP = /* glsl */`
+#ifdef USE_MAP
+  float swapV = floor(vMapUv.y * 140.0) / 140.0 + (speck(floor(gl_FragCoord.xy / uCell) + 7.0) - 0.5) * 0.08;
+  float swapFront = uSwap * 1.2 - 0.1;
+  vec4 sampledDiffuseColor = mix(texture2D(map, vMapUv), texture2D(uMap2, vMapUv), step(swapV, swapFront));
+  diffuseColor *= sampledDiffuseColor;
+  swapGlow = (1.0 - smoothstep(0.0, 0.05, abs(swapV - swapFront))) * step(0.001, uSwap) * step(uSwap, 0.999);
+#endif`;
 function melting(g, u) {
   g.traverse((o) => {
     if (!o.isMesh || o.material.userData.melt) return;
@@ -192,7 +202,15 @@ function melting(g, u) {
     o.material.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWY = (modelMatrix * vec4(transformed, 1.0)).y;');
-      sh.fragmentShader = 'varying float vWY; uniform float uEdge, uBand, uHole, uEat;\n' + ON_PLANE + sh.fragmentShader.replace('#include <dithering_fragment>', MELT);
+      let f = sh.fragmentShader.replace('#include <dithering_fragment>', MELT);
+      const sw = o.material.userData.swap;
+      if (sw) {
+        Object.assign(sh.uniforms, sw);
+        f = 'uniform sampler2D uMap2; uniform float uSwap;\n' + f.replace('void main() {', 'void main() {\n  float swapGlow = 0.0;')
+          .replace('#include <map_fragment>', SWAP_MAP)
+          .replace(MELT, 'gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.55, 0.88, 1.0), swapGlow * 0.85);\n' + MELT);
+      }
+      sh.fragmentShader = 'varying float vWY; uniform float uEdge, uBand, uHole, uEat;\n' + ON_PLANE + f;
     };
   });
 }
@@ -294,7 +312,9 @@ function portal(shared, look) {
   return { ring, pts, rim, own };
 }
 
-export function createPhones(hero, images) {
+/** The first screen's two phones. [sets]: for the iPhone, then the Pixel, a list of [name, image]; each
+ *  phone shows its screens in turn (owner, 2026-12-13: the old screen showcase folded in here). */
+export function createPhones(hero, sets) {
   const canvas = document.createElement('canvas');
   canvas.className = 'ph3d';
   canvas.setAttribute('aria-hidden', 'true');
@@ -313,10 +333,12 @@ export function createPhones(hero, images) {
   const rim = new THREE.DirectionalLight(0x3d8bff, 0.8); rim.position.set(0, -0.3, -1); scene.add(rim);
   const fov = 30, camera = new THREE.PerspectiveCamera(fov, 1, 10, 20000);
 
-  let loaded = 0; // the entrance waits for both screens, so a phone never arrives blank
+  const images = [0, 1]; // the entrance waits for each phone's first screen, so none arrives blank
+  let loaded = 0;
   const got = () => { if (++loaded === images.length) { if (hero.classList.contains('play')) arrive(0); draw(); } };
-  const load = (src) => { const t = new THREE.TextureLoader().load(src, got, undefined, got); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-  const L = phone('ios', load(images[0])), R = phone('and', load(images[1]));
+  const load = (src, cb) => { const t = new THREE.TextureLoader().load(src, cb, undefined, cb); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const tex = sets.map((set) => set.map(([, src], i) => { const t = load(src, i ? () => { t.ready = true; } : () => { t.ready = true; got(); }); return t; }));
+  const L = phone('ios', tex[0][0]), R = phone('and', tex[1][0]);
   // Lean back in the phone's own frame first, then turn toward the middle: no sideways slant.
   L.rotation.order = R.rotation.order = 'YXZ';
   scene.add(L, R);
@@ -416,13 +438,57 @@ export function createPhones(hero, images) {
     g.visible = pw > 0 && p.here > 0.01;
     f.ring.visible = pw > 0 && open > 0.01; f.pts.visible = f.rim.visible = !reduce && f.ring.visible;
   }
+  // Screens take turns: each phone moves on every 5 s, the Pixel half a beat after the iPhone. A
+  // lifted phone waits; a click on it, or on its dots, moves on at once.
+  const CYCLE = 5, SWAP = 0.9;
+  [L, R].forEach((g, i) => { const p = st.get(g); p.set = i; p.idx = 0; p.swap = null; p.nextAt = performance.now() / 1000 + 4 + i * 2.5; });
+  function show(g, to) {
+    const p = st.get(g), t = performance.now() / 1000, T = tex[p.set];
+    if (p.swap || to === p.idx || !T[to].ready) { if (!T[to].ready) p.nextAt = t + 1; return; }
+    const m = fx.get(g).scr.material, sw = m.userData.swap;
+    if (reduce) { m.map = T[to]; p.idx = to; fx.get(g).own.uMap.value = T[to]; draw(); return; }
+    sw.uMap2.value = T[to]; sw.uSwap.value = 0; p.swap = { to, t0: t }; p.nextAt = t + SWAP + CYCLE; draw();
+  }
+  function cycle(t) {
+    for (const g of [L, R]) {
+      const p = st.get(g), m = fx.get(g).scr.material, sw = m.userData.swap, n = tex[p.set].length;
+      if (p.swap) {
+        const k = (t - p.swap.t0) / SWAP;
+        if (k >= 1) { m.map = tex[p.set][p.swap.to]; fx.get(g).own.uMap.value = m.map; sw.uSwap.value = 0; p.idx = p.swap.to; p.swap = null; }
+        else sw.uSwap.value = k;
+      } else if (p.want || p.here < 0.99) p.nextAt = Math.max(p.nextAt, t + 3);
+      else if (!reduce && n > 1 && t > p.nextAt) show(g, (p.idx + 1) % n);
+    }
+  }
+  // Under a lifted phone: the screen's name and a dot for each screen.
+  const tag = [L, R].map((g) => {
+    const p = st.get(g), el = document.createElement('div');
+    el.className = 'phlabel'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<b></b>' + sets[p.set].map((_, i) => `<i data-i="${i}"></i>`).join('');
+    el.addEventListener('click', (e) => { const d = e.target.closest('i'); if (d) show(g, +d.dataset.i); });
+    hero.appendChild(el); return el;
+  });
+  const V = new THREE.Vector3();
+  function labels() {
+    [L, R].forEach((g, i) => {
+      const p = st.get(g), el = tag[i], on = p.out > 0.6 && p.here > 0.99;
+      el.classList.toggle('on', on);
+      if (!on && !el.dataset.was) return;
+      el.dataset.was = on ? '1' : '';
+      const idx = p.swap ? p.swap.to : p.idx;
+      el.firstChild.textContent = sets[p.set][idx][0];
+      [...el.querySelectorAll('i')].forEach((d, j) => d.classList.toggle('on', j === idx));
+      V.copy(fx.get(g).own.uC.value).project(camera);
+      el.style.left = ((V.x + 1) / 2 * W).toFixed(1) + 'px';
+    });
+  }
   let raf = 0;
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame() {
     raf = 0;
     if (!place || loaded < images.length) return;
     const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t; shared.uTime.value = t % 1000;
-    pose(L, t, dt); pose(R, t, dt);
+    pose(L, t, dt); pose(R, t, dt); cycle(t); labels();
     renderer.render(scene, camera);
     // Keep moving while the first screen is in view.
     if (!reduce && scrollY < innerHeight && !document.hidden) draw();
@@ -465,6 +531,7 @@ export function createPhones(hero, images) {
   }
   let dropTo = 0;
   function hover(e) {
+    if (over && e.target.closest && e.target.closest('.phlabel')) { clearTimeout(dropTo); dropTo = 0; return; }
     const g = hit(e);
     if (g || !over || !near(over, e)) {
       if (g || !over) { clearTimeout(dropTo); dropTo = 0; setOver(g); }
@@ -496,12 +563,13 @@ export function createPhones(hero, images) {
     const g = hit(e); if (!g) return;
     e.preventDefault(); setOver(g);
     const p = st.get(g); p.drag = true; p.vx = p.vy = 0;
-    drag = { g, x: e.clientX, y: e.clientY, t: performance.now() / 1000 };
+    drag = { g, x: e.clientX, y: e.clientY, t: performance.now() / 1000, x0: e.clientX, y0: e.clientY, t0: performance.now() };
     document.documentElement.style.cursor = 'grabbing';
   });
   addEventListener('pointerup', (e) => {
     if (!drag) return;
     const p = st.get(drag.g); p.drag = false;
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5 && performance.now() - drag.t0 < 400) show(drag.g, (p.idx + 1) % tex[p.set].length);
     // A last move older than 0.1 s means the pointer stopped before letting go: no coast.
     if (performance.now() / 1000 - drag.t > 0.1) p.vx = p.vy = 0;
     p.vy = Math.max(-14, Math.min(14, p.vy)); p.vx = Math.max(-6, Math.min(6, p.vx));
@@ -520,4 +588,148 @@ export function createPhones(hero, images) {
   }).observe(hero, { attributes: true, attributeFilter: ['class'] });
   layout();
   return { layout };
+}
+
+/** The phones in a section beside its text (owner, 2026-12-13: real phones, styled like a product site,
+ *  each section its own arrangement). [screens]: [kind, image] for each phone. Layouts:
+ *  - 'fan': the two phones fanned out from one point near the bottom, like a hand of cards, floating.
+ *  - 'stagger': both standing on a glossy floor, one nearer and one farther back, turned toward the
+ *    text, each reflected below in a fade of 4 px blocks.
+ *  The phones lean a little toward the pointer; the one under it lifts. Draws only while in view. */
+export function createShowcase(stage, { layout, screens }) {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'ph3d-sc'; canvas.setAttribute('aria-hidden', 'true');
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
+  catch (e) { return null; }
+  stage.appendChild(canvas);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  const scene = new THREE.Scene(), pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(studio(), 0.02).texture;
+  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-1, 1.4, 1.2); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x3d8bff, 0.8); rim.position.set(0, -0.3, -1); scene.add(rim);
+  const fov = 30, camera = new THREE.PerspectiveCamera(fov, 1, 10, 20000);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const u = { uFloor: { value: -1e5 }, uFade: { value: 100 }, uCell: { value: 4 } };
+  let pending = screens.length;
+  const load = (src) => { const t = new THREE.TextureLoader().load(src, () => { pending--; draw(); }, undefined, () => { pending--; }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  // Each phone hangs from a pivot (its bottom centre). With a floor, a mirrored copy hangs below it.
+  const root = new THREE.Group(), mirror = new THREE.Group(), mirrorIn = new THREE.Group(); scene.add(root); mirror.add(mirrorIn);
+  const items = screens.map(([kind, src]) => {
+    const g = phone(kind, load(src)), pivot = new THREE.Group(), h = KINDS[kind].h;
+    g.rotation.order = 'YXZ'; g.position.y = h / 2; pivot.add(g); root.add(pivot);
+    g.traverse((o) => { if (!o.isMesh) return; o.material.side = THREE.DoubleSide;
+      o.material.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, u);
+        sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWY = (modelMatrix * vec4(transformed, 1.0)).y;');
+        sh.fragmentShader = 'varying float vWY; uniform float uFloor, uFade, uCell;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+          if (vWY < uFloor) { // the reflection: dimmer and bluer with depth, fading out in blocks
+            float d = (uFloor - vWY) / uFade, n = fract(sin(dot(floor(gl_FragCoord.xy / uCell), vec2(12.9898, 78.233))) * 43758.5453);
+            if (d > n * 0.85 + 0.1) discard;
+            gl_FragColor.rgb = mix(gl_FragColor.rgb * 0.42, vec3(0.05, 0.16, 0.45), 0.35 + 0.4 * d);
+          }`);
+      }; });
+    return { g, pivot, h, kind, lift: 0, want: 0 };
+  });
+  if (layout === 'stagger') { mirror.scale.y = -1; scene.add(mirror); for (const it of items) { it.m = it.pivot.clone(); mirrorIn.add(it.m); } }
+  // A soft pool of light on the floor under each phone (stagger), or behind the fan.
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+    uniforms: { uA: { value: new THREE.Vector4() }, uB: { value: new THREE.Vector4() }, uCell: u.uCell },
+    vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `uniform vec4 uA, uB; uniform float uCell;
+      float spot(vec2 p, vec4 s) { vec2 q = (p - s.xy) / s.zw; return exp(-dot(q, q) * 2.2); }
+      void main() { vec2 p = (floor(gl_FragCoord.xy / uCell) + 0.5) * uCell;
+        float a = spot(p, uA) + spot(p, uB);
+        gl_FragColor = vec4(0.10, 0.36, 1.0, min(0.5, a * 0.42)); }`,
+  }));
+  glow.frustumCulled = false; glow.renderOrder = -1; scene.add(glow);
+
+  let W = 1, Hh = 1, camZ = 1, pw = 0, mx = 0, my = 0, tx = 0, ty = 0, seen = false, last = 0;
+  function layoutNow() {
+    W = stage.clientWidth; Hh = stage.clientHeight; if (!W || !Hh) return;
+    const big = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--big')) || 1;
+    renderer.setPixelRatio(Math.min(devicePixelRatio * big, 2.5));
+    renderer.setSize(W, Hh, false); u.uCell.value = 4 * renderer.getPixelRatio() / big;
+    camZ = (Hh / 2) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
+    camera.aspect = W / Hh; camera.position.set(0, 0, camZ); camera.updateProjectionMatrix();
+    const hMax = Math.max(...items.map((it) => it.h));
+    pw = layout === 'fan' ? Math.min(W * 0.38, Hh * 0.8 / hMax) : Math.min(W * 0.38, Hh * 0.7 / hMax);
+    draw();
+  }
+  const mix = (a, b, k) => a + (b - a) * k, P = new THREE.Vector3();
+  function pose(t, dt) {
+    tx = mix(tx, mx, 1 - Math.exp(-dt * 3)); ty = mix(ty, my, 1 - Math.exp(-dt * 3));
+    root.rotation.set(ty * 0.08, tx * 0.16, 0);
+    const sway = reduce ? 0 : 1;
+    items.forEach((it, i) => {
+      it.lift = mix(it.lift, it.want, 1 - Math.exp(-dt * 6));
+      const side = i ? 1 : -1, h = it.h * pw, k = it.lift * it.lift * (3 - 2 * it.lift);
+      it.g.scale.setScalar(pw); it.g.position.y = h / 2; // standing on its pivot
+      if (layout === 'fan') {
+        // Bottoms close together just below the middle of the stage, tops spread apart; the Pixel a
+        // little behind. The lifted one slides up along its own length and straightens a little.
+        const base = Hh / 2 - Hh * 0.88;
+        it.pivot.position.set(W * 0.06 + side * pw * 0.16, base + k * 26, i ? -50 : 30);
+        it.pivot.rotation.set(0, 0, -side * (0.2 - 0.05 * k) + sway * Math.sin(t * 0.7 + i * 2) * 0.012);
+        it.g.rotation.set(-0.06, side * -0.2 * (1 - k * 0.5), 0);
+      } else {
+        // Standing on the floor: the iPhone nearer and to the left, the Pixel farther back and right,
+        // both turned toward the text. The lifted one rises off the floor.
+        const floor = Hh / 2 - Hh * 0.06 - hMaxPx();
+        it.pivot.position.set(i ? W * 0.13 : -W * 0.17, floor + k * 22 + sway * Math.sin(t * 0.8 + i * 2.2) * 3, i ? -150 : 40);
+        it.pivot.rotation.set(0, 0, 0);
+        it.g.rotation.set(0, -0.36 + k * 0.14, 0);
+        u.uFloor.value = floor; u.uFade.value = h * 0.38;
+        mirror.position.y = 2 * floor; mirrorIn.rotation.copy(root.rotation);
+        it.m.position.copy(it.pivot.position); it.m.rotation.copy(it.pivot.rotation);
+        const mg = it.m.children[0]; mg.rotation.copy(it.g.rotation); mg.scale.copy(it.g.scale); mg.position.copy(it.g.position);
+      }
+    });
+    // The light under (or behind) each phone, in device px.
+    const pr = renderer.getPixelRatio();
+    items.forEach((it, i) => {
+      it.pivot.updateWorldMatrix(true, false);
+      P.set(0, layout === 'fan' ? it.h * pw * 0.55 : 0, 0).applyMatrix4(it.pivot.matrixWorld).project(camera);
+      const v = (i ? glow.material.uniforms.uB : glow.material.uniforms.uA).value;
+      const sx = (P.x + 1) / 2 * W * pr, sy = (P.y + 1) / 2 * Hh * pr;
+      if (layout === 'fan') v.set(sx, sy, pw * 1.1 * pr, it.h * pw * 0.6 * pr); else v.set(sx, sy, pw * 0.75 * pr, pw * 0.12 * pr);
+    });
+  }
+  function hMaxPx() { return Math.max(...items.map((it) => it.h)) * pw; }
+  let raf = 0;
+  function draw() { if (!raf) raf = requestAnimationFrame(frame); }
+  function frame() {
+    raf = 0; if (!pw || pending > 0) return;
+    const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t;
+    pose(t, dt); renderer.render(scene, camera);
+    if (seen && !reduce && !document.hidden) draw(); else last = 0;
+  }
+  // Hover: the phone under the pointer lifts; the pair leans toward the pointer.
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  addEventListener('pointermove', (e) => {
+    if (!seen || e.pointerType === 'touch') return;
+    const r = canvas.getBoundingClientRect();
+    mx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / innerWidth * 2));
+    my = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / innerHeight * 2));
+    let over = null;
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+      const top = document.elementFromPoint(e.clientX, e.clientY);
+      if (!(top && top.closest('a,button,#orbi'))) {
+        ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+        ray.setFromCamera(ndc, camera);
+        const h = ray.intersectObjects(items.map((it) => it.pivot), true)[0];
+        if (h) over = items.find((it) => { let o = h.object; while (o && o !== it.pivot) o = o.parent; return o === it.pivot; });
+      }
+    }
+    items.forEach((it) => { it.want = it === over ? 1 : 0; });
+  }, { passive: true });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) draw(); }, { rootMargin: '80px' }).observe(stage);
+  if (window.ResizeObserver) new ResizeObserver(layoutNow).observe(stage);
+  addEventListener('resize', layoutNow);
+  document.addEventListener('visibilitychange', draw);
+  stage.classList.add('ph3d-on');
+  layoutNow();
+  return { layout: layoutNow };
 }
