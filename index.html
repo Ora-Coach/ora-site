@@ -644,7 +644,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 .lineup-arrow:hover,.lineup-arrow:focus-visible{background:#156CF6;border-color:#5aa2ff;color:#fff}.lineup-arrow.l{left:calc(50% - 150px)}.lineup-arrow.r{left:calc(50% + 110px)}
 
 #style .czp{justify-content:center;margin:12px auto 0;max-width:none;gap:6px}#style .czp span{font-size:12px;padding:5px 10px}#style .lead{max-width:700px;font-size:16px;margin-top:8px}#style h2{font-size:clamp(30px,3.3vw,44px);margin-top:4px}#style .kicker{font-size:12px}
-.oportal.front{z-index:6}.chip3d{position:absolute;left:0;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(12,24,58,.8);border:1px solid rgba(90,150,255,.35);box-shadow:0 10px 30px rgba(0,10,40,.55),0 0 24px rgba(42,134,255,.25);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;pointer-events:none;white-space:nowrap;opacity:0;scale:.85;transition:opacity .5s,scale .5s cubic-bezier(.2,1.4,.4,1)}.chip3d.in{opacity:1;scale:1}.chip3d small{display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#8fb6ff;font-weight:700}.chip3d b{display:block;font-size:17px;font-weight:800}.chip3d i.g{font-style:normal;display:grid;place-items:center;width:34px;height:34px;border-radius:9px;border:2px solid #4fd1c5;color:#4fd1c5;font-weight:800;font-size:18px}@media (prefers-reduced-motion:reduce){.chip3d{transition:none}}.oportal{position:absolute;left:0;top:0;z-index:4;display:none;pointer-events:none;image-rendering:pixelated;transform-origin:0 0;will-change:transform}
+.oportal.front{z-index:6}.mindfx{position:absolute;left:0;top:0;z-index:4;pointer-events:none;image-rendering:pixelated;transform-origin:0 0}.mindfx.front{z-index:6}.mem{position:absolute;left:0;top:0;display:flex;align-items:center;gap:9px;padding:8px 13px 8px 9px;border-radius:12px;background:rgba(12,24,58,.8);border:1px solid rgba(90,150,255,.3);box-shadow:0 8px 24px rgba(0,10,40,.5);color:#fff;pointer-events:none;white-space:nowrap;will-change:transform,opacity;transition:border-color .3s,box-shadow .3s,background-color .3s}.mem img{width:26px;height:26px}.mem small{display:block;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:#8fb6ff;font-weight:700}.mem b{display:block;font-size:14px;font-weight:800}.mem.lit{border-color:#7cc4ff;background-color:rgba(26,62,140,.92);box-shadow:0 0 0 1px #7cc4ff66,0 0 30px rgba(80,170,255,.6)}@media (max-width:860px){.mindfx,.mem{display:none}}.chip3d{position:absolute;left:0;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(12,24,58,.8);border:1px solid rgba(90,150,255,.35);box-shadow:0 10px 30px rgba(0,10,40,.55),0 0 24px rgba(42,134,255,.25);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;pointer-events:none;white-space:nowrap;opacity:0;scale:.85;transition:opacity .5s,scale .5s cubic-bezier(.2,1.4,.4,1)}.chip3d.in{opacity:1;scale:1}.chip3d small{display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#8fb6ff;font-weight:700}.chip3d b{display:block;font-size:17px;font-weight:800}.chip3d i.g{font-style:normal;display:grid;place-items:center;width:34px;height:34px;border-radius:9px;border:2px solid #4fd1c5;color:#4fd1c5;font-weight:800;font-size:18px}@media (prefers-reduced-motion:reduce){.chip3d{transition:none}}.oportal{position:absolute;left:0;top:0;z-index:4;display:none;pointer-events:none;image-rendering:pixelated;transform-origin:0 0;will-change:transform}
 .lineup-name{position:absolute;z-index:3;transform:translate(-50%,0);padding:5px 12px;border-radius:999px;background:#0b1730d9;border:1px solid #3d8bff55;font:700 13px Roboto,sans-serif;color:#cfe0ff;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
 .lineup-name.on{opacity:1}
 @media (max-width:860px){#style .stage.lineup{display:none}}
@@ -928,6 +928,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 <script type="module">
 import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14c';
 import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14f';
+import { createMind } from '/assets/home/mind.js?v=2026-12-14b';
 import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14ze';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1005,6 +1006,16 @@ let at = sectionAtMiddle(null), flight = null, shown = slotPos(at), arcU = 0;
 // (owner, 2026-12-14).
 const AWAY = sections.indexOf(document.getElementById('style'));
 const portal = createPortal(box.parentNode);
+// What Orbi knows about you, circling him in his own section (owner, 2026-12-14).
+const coachSec = document.getElementById('coach');
+const mind = createMind(box.parentNode, { slot: coachSec.querySelector('[data-slot]'), section: coachSec, reduce, cards: [
+  { icon: 'training', label: 'Bench', value: '225 × 5 · 5 weeks' },
+  { icon: 'progress', label: 'Calories', value: '2,350 of 2,800' },
+  { icon: 'intensity', label: 'Squat', value: 'RPE 9, last 2' },
+  { icon: 'pain', label: 'Left shoulder', value: 'Easy on presses' },
+  { icon: 'calendar', label: 'Last week', value: '3 of 4 sessions' },
+  { icon: 'workout_plan', label: 'Goal', value: 'Strength · 4 days' },
+] });
 let pm = null, gone = at === AWAY, pLast = 0, pSpin = 0, pPhase = 0, pEdge = 0; // pm: a portal hop under way
 if (gone) box.style.visibility = 'hidden';
 const arcHeight = () => narrow.matches ? Math.max(80, innerHeight * 0.12) : Math.max(110, innerHeight * 0.16);
@@ -1335,14 +1346,14 @@ if (!reduce) rise('#board', '#board', 0); else document.getElementById('board').
 const msgs = document.getElementById('msgs'), asks = document.getElementById('asks');
 const ic = (n) => `<img src="/assets/home/icons/${n}.webp" alt="">`;
 const convos = [
-  { chip: 'Bench is stuck', ask: 'My bench has been stuck at 225 for over a month. Why?', reply: 'Your bench sessions look steady, but you were under your calorie target on 5 of the last 7 days, about 2,350 of 2,800 kcal. Eat to your calorie, protein, carbs and fat targets every day this week and keep your bench plan as it is.',
+  { chip: 'Bench is stuck', uses: [0, 1], ask: 'My bench has been stuck at 225 for over a month. Why?', reply: 'Your bench sessions look steady, but you were under your calorie target on 5 of the last 7 days, about 2,350 of 2,800 kcal. Eat to your calorie, protein, carbs and fat targets every day this week and keep your bench plan as it is.',
     card: `<div class="change"><div class="t">${ic('calendar')}Calories vs. target · last 7 days</div><div class="week"><span><i>Mon</i>Under</span><span><i>Tue</i>Under</span><span class="on"><i>Wed</i>Hit</span><span><i>Thu</i>Under</span><span><i>Fri</i>Under</span><span class="on"><i>Sat</i>Hit</span><span><i>Sun</i>Under</span></div></div>` },
-  { chip: 'Squat felt heavy', ask: 'Squat felt heavy today. Still 5×5?', reply: 'Your last two squat sessions slowed down at RPE 9. Keep all 5 sets, but drop the weight and leave 2 reps in the tank.',
+  { chip: 'Squat felt heavy', uses: [2, 4], ask: 'Squat felt heavy today. Still 5×5?', reply: 'Your last two squat sessions slowed down at RPE 9. Keep all 5 sets, but drop the weight and leave 2 reps in the tank.',
     card: `<div class="change"><div class="t">${ic('training')}Back Squat · 5 × 5</div><div class="v"><s>315 lb</s> → <b>295 lb</b> · RPE 8</div><div class="acts"><button data-apply>Apply</button><button class="ghost2">Not today</button></div></div>`,
     after: "Done. If the bar moves well, we'll build back up next week." },
-  { chip: 'Plan my week', ask: 'Plan my week', reply: "You hit 3 of 4 sessions last week. Your bench is close to a PR, so I put a heavy single on Thursday.",
+  { chip: 'Plan my week', uses: [4, 5, 0], ask: 'Plan my week', reply: "You hit 3 of 4 sessions last week. Your bench is close to a PR, so I put a heavy single on Thursday.",
     card: `<div class="change"><div class="t">${ic('calendar')}This week</div><div class="week"><span class="on"><i>Mon</i>Upper</span><span class="on"><i>Tue</i>Lower</span><span><i>Wed</i>Rest</span><span class="pr"><i>Thu</i>PR<b> day</b></span><span><i>Fri</i>Rest</span><span class="on"><i>Sat</i>Lower</span><span><i>Sun</i>Rest</span></div></div>` },
-  { chip: 'Shoulder hurts', ask: 'My shoulder hurts on bench', reply: "Let's not push through pain. Swap to a neutral-grip dumbbell press today and keep it easy, around RPE 7. If it still hurts next time, get it checked by a physio.",
+  { chip: 'Shoulder hurts', uses: [3, 0], ask: 'My shoulder hurts on bench', reply: "Let's not push through pain. Swap to a neutral-grip dumbbell press today and keep it easy, around RPE 7. If it still hurts next time, get it checked by a physio.",
     card: `<div class="change"><div class="t">${ic('safety')}Swap for today</div><div class="v"><s>Bench Press</s> → <b>Neutral-Grip DB Press</b></div><div class="acts"><button data-apply>Apply</button><button class="ghost2">Keep bench</button></div></div>` },
 ];
 let talking = false, chatStarted = false;
@@ -1360,10 +1371,12 @@ async function converse(c) {
   bubble('me', c.ask);
   await wait(450);
   const typing = bubble('o typing', '<i></i><i></i><i></i>');
+  mind.think(c.uses || [], 1700);
   await wait(1100);
   typing.remove();
   if (at === sections.indexOf(document.getElementById('coach')) && !flight) { chatHop = true; orbi.hop({ crouch: 0.08, air: 0.45 }); chatHop = false; }
   const r = bubble('o', c.reply + (c.card || ''));
+  mind.answer(r);
   r.querySelectorAll('[data-apply]').forEach(btn => btn.addEventListener('click', async () => {
     btn.textContent = 'Applied ✓'; btn.classList.add('done'); btn.disabled = true;
     btn.nextElementSibling?.remove();
