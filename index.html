@@ -1020,7 +1020,7 @@ import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14f';
 import { createMind } from '/assets/home/mind.js?v=2026-12-14d';
 import { createPsy } from '/assets/home/psy.js?v=2026-12-14l';
 import { pixBurn } from '/assets/home/pix.js?v=2026-12-14b';
-import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zz10';
+import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zz13';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
@@ -1729,7 +1729,7 @@ document.querySelectorAll('.cheer').forEach(btn => btn.addEventListener('click',
       if (at === sciIdx) psyUntil = now + 700;
       sciQ = PX.map((X, k) => ringQuad(wr.left + X, wr.top + top + band / 2, 24, band * 0.52, sOpen, k));
       sciPsy.set(here && now < psyUntil);
-      if (openP < 0.999) sciLookTo = now + 1600; // and a beat after they're at the sides (owner, 2026-12-14)
+      if (openP < 0.999) sciLookTo = now + 600; // and a beat after they're at the sides (owner, 2026-12-14)
       gazeAt('sci', here && at === sciIdx && !flight && now < sciLookTo ? { x: wr.left + W / 2, y: wr.top + H / 2 } : null);
       ports.forEach((o, k) => { o.d.style.transform = `translate(${ox + PX[k]}px,${oy + top + band / 2}px) rotate(90deg)`;
         o.p.draw({ x: 0, y: 0, w: band * 1.02, h: 46, open: Math.min(1, openP * 4), spin: 0, phase: ph[k], flow: here ? 1 : 0, t: now / 1000 }); });

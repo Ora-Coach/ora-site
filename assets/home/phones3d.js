@@ -1094,9 +1094,19 @@ export function createLineup(stage, { screens }) {
   // The screens decode in the background two sections early and go to the graphics card one per
   // frame, so arriving never stalls on 27 images at once (owner, 2026-12-14: it froze at first).
   const queue = [], blank = new THREE.DataTexture(new Uint8Array([4, 4, 6, 255]), 1, 1); blank.needsUpdate = true;
+  // A faint glow round each phone in its theme's colour (owner, 2026-12-14): the screen's average
+  // colour, brightened so even a dark theme glows. The secret phones glow in their sparks' colour.
+  const glowCol = screens.map(([, , v], j) => ({ value: new THREE.Color(tex[j].tick ? [0x5aa0ff, 0x4fdcff, 0xffcc5a][(v || 0) % 3] : 0x3d86ff) }));
+  const tint = (j, img) => { try {
+    const c = document.createElement('canvas'); c.width = c.height = 12; const g2 = c.getContext('2d'); g2.drawImage(img, 0, 0, 12, 12);
+    const d = g2.getImageData(0, 0, 12, 12).data; let r = 0, g = 0, b = 0, w = 0;
+    for (let i = 0; i < d.length; i += 4) { const k = 0.2 + Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]); r += d[i] * k; g += d[i + 1] * k; b += d[i + 2] * k; w += k; } // colourful pixels count more
+    const col = new THREE.Color(r / w / 255, g / w / 255, b / w / 255), hsl = {}; col.getHSL(hsl);
+    glowCol[j].value.setHSL(hsl.h, Math.max(0.55, hsl.s), 0.6);
+  } catch (e) { /* keep the blue */ } };
   const want = (j) => { const e = tex[j]; if (!e.t) {
     e.t = new THREE.Texture(); e.t.colorSpace = THREE.SRGBColorSpace; e.t.anisotropy = 8;
-    const done = (img) => { e.t.image = img; queue.push(e.t); draw(); };
+    const done = (img) => { e.t.image = img; queue.push(e.t); tint(j, img); draw(); };
     const plain = () => { const img = new Image(); img.onload = () => done(img); img.src = e.src; };
     // Decoded off the main thread; a bitmap isn't flipped on upload, so the picture is flipped by its UVs.
     if (window.createImageBitmap) fetch(e.src).then((r) => r.blob()).then((b) => createImageBitmap(b)).then((bm) => {
@@ -1137,6 +1147,18 @@ export function createLineup(stage, { screens }) {
     const g = phone('ios', blank), pivot = new THREE.Group(), sink = { value: 0 }, mid = { value: new THREE.Vector4(0, 0, 1, 1) }, foot = { value: 0 };
     g.rotation.order = 'YXZ'; pivot.add(g); root.add(pivot); own(g, (m) => real(m, sink, mid));
     const m = pivot.clone(); own(m, (x) => mirrored(x, foot)); mirrorIn.add(m);
+    // the glow: a soft rounded-rect halo just behind the phone, added after the reflection was copied so it isn't reflected
+    const M2 = 0.32, glow = new THREE.Mesh(new THREE.PlaneGeometry(1 + 2 * M2, h + 2 * M2), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uCol: glowCol[j], uSink: sink, uH: { value: h }, uM: { value: M2 } },
+      vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec2 vP; uniform vec3 uCol; uniform float uSink, uH, uM;
+        void main() {
+          vec2 q = abs(vP) - vec2(0.5, uH * 0.5) + 0.09; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.09; // past the phone's rounded edge
+          float a = 0.42 * exp(-max(d, 0.0) / 0.085) * (1.0 - smoothstep(uM * 0.55, uM, d)) * (1.0 - clamp(uSink * 3.0, 0.0, 1.0));
+          gl_FragColor = vec4(uCol, a); // additive blending already scales by alpha
+        }`,
+    }));
+    glow.position.z = -0.08; glow.renderOrder = 1; g.add(glow);
     return { g, pivot, m, j, sink, mid, foot, scr: [g, m.children[0]].map((x) => x.getObjectByName('screen')), e: 0 };
   });
   // Around the limited-time and secret phones: pixel sparks leaving the phone's edges and drifting up
