@@ -3,7 +3,8 @@
 // in 4 px blocks, like the city.
 // Also used on the other sections (owner, 2026-12-14: reuse the effects): [hollow] lights only round a
 // card's edge, not over it; [inward] runs the sparks from the card into him, as he reads it.
-export function createPsy(parent, { hero, quads, eyes, reduce, onLevel, hollow = false, inward = false }) {
+// [threads] false: no streams from his eyes, only the glow round what he holds (and his own glow).
+export function createPsy(parent, { hero, quads, eyes, reduce, onLevel, hollow = false, inward = false, threads = true }) {
   const cv = document.createElement('canvas'); cv.className = 'psyfx'; cv.setAttribute('aria-hidden', 'true');
   parent.appendChild(cv);
   const g = cv.getContext('2d'), BLK = 4;
@@ -39,7 +40,7 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel, hollow =
         const P = (v) => [v[0] - ox, v[1] - oy], path = q.path.map(P), top = P(q.top), bot = P(q.bot), [cx, cy] = P(q.mid);
         const eye = E[q.eye ?? qi], [ex, ey] = [eye[0] - ox, eye[1] - oy];
         const dx = cx - ex, dy = cy - ey, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
-        for (let s2 = 0; s2 < 4; s2++) {
+        for (let s2 = 0; s2 < (threads ? 4 : 0); s2++) {
           const amp = 22 + s2 * 10, sp = 1.2 + s2 * 0.35, ph = s2 * 1.7 + qi * 2.3;
           const at = (u) => { const w = Math.sin(u * Math.PI) * Math.sin(u * 6 - t * sp * 2 + ph) * amp * 0.5 + Math.sin(u * Math.PI) * (s2 - 1.5) * 16; return [ex + dx * u + nx * w, ey + dy * u + ny * w]; };
           // The thread itself: a faint ribbon of blocks, reaching out as the hold takes.

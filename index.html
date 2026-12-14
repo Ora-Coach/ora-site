@@ -1017,7 +1017,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14p';
 import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14f';
 import { createMind } from '/assets/home/mind.js?v=2026-12-14d';
-import { createPsy } from '/assets/home/psy.js?v=2026-12-14i';
+import { createPsy } from '/assets/home/psy.js?v=2026-12-14j';
 import { pixBurn } from '/assets/home/pix.js?v=2026-12-14a';
 import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zz8';
 gsap.registerPlugin(ScrollTrigger);
@@ -1109,7 +1109,7 @@ const heroPower = (on) => { if (!on) { orbi.setPower(0); orbi.setRipple(0); } ps
 // Orbi's telekinesis on other sections (owner, 2026-12-14): beams of light from his eyes to what he
 // holds, glowing round it, and his own glow as he holds it. Whoever turned his power on turns it off.
 let psyOwner = null;
-const holdPsy = (sec, quads) => { const id = {}; return createPsy(box.parentNode, { hero: sec, quads, eyes: orbi.eyePoints, reduce, hollow: true,
+const holdPsy = (sec, quads, threads = true) => { const id = {}; return createPsy(box.parentNode, { hero: sec, quads, eyes: orbi.eyePoints, reduce, hollow: true, threads,
   onLevel: (k) => { if (k > 0.01) { psyOwner = id; orbi.setPower(0.9 * k, 'psy'); } else if (psyOwner === id) { psyOwner = null; orbi.setPower(0); } } }); };
 // An outline round a box or an oval (client px), for holdPsy; p < 1 squares it off.
 const ringQuad = (cx, cy, hw, hh, hold, eye, p = 1, orbit = 1) => { const path = [];
@@ -1118,7 +1118,7 @@ const ringQuad = (cx, cy, hw, hh, hold, eye, p = 1, orbit = 1) => { const path =
 // Food and Plans: he pulls the phones out of their portals with his mind, and lets go once the portals
 // close; leaving, he holds them again as they sink back in.
 for (const [sec, sc] of showcases) if (sc?.quads) {
-  const idx = sections.indexOf(sec), ps = holdPsy(sec, () => sc.quads()); let until = 0;
+  const idx = sections.indexOf(sec), ps = holdPsy(sec, () => sc.quads(), false); let until = 0; // no threads here (owner, 2026-12-14)
   requestAnimationFrame(function tk(now) { if (at === idx) until = now + 900; ps.set(!reduce && now < until && sc.portals() > 0.02); requestAnimationFrame(tk); });
 }
 heroPower(at === 0);
@@ -1649,7 +1649,7 @@ document.querySelectorAll('.cheer').forEach(btn => btn.addEventListener('click',
     win.style.maskImage = win.style.webkitMaskImage = 'none'; // each paper masks itself now
     ports = [0, 1].map(() => { const d = document.createElement('div'); d.className = 'sideportal'; win.parentNode.appendChild(d); return { d, p: createPortal(d) }; });
   }
-  let flick = 0, acc = 0, openP = 0, maskAt = 0, sciQ = null, psyUntil = 0; const sciPsy = cv ? holdPsy(document.getElementById('science'), () => sciQ) : null; const cards = [...row.querySelectorAll('.ref')]; let offs = null;
+  let flick = 0, acc = 0, openP = 0, maskAt = 0, sciQ = null, psyUntil = 0; const sciPsy = cv ? holdPsy(document.getElementById('science'), () => sciQ, false) : null; const cards = [...row.querySelectorAll('.ref')]; let offs = null;
   addEventListener('resize', () => { offs = null; });
   (function tick(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
