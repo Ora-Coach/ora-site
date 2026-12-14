@@ -763,7 +763,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 .qscan{position:absolute;left:7px;right:7px;top:7px;height:3px;pointer-events:none;border-radius:2px;background:#3d8bff;box-shadow:0 0 10px 2px #3d8bffaa,0 0 2px #fff;animation:qscan 2.4s ease-in-out infinite;opacity:.9}
 @keyframes qscan{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(var(--qh,60px) - 3px))}}
 /* Questions: a blinking pixel cursor while an answer types itself out */
-.faq p.typing::after{content:'';display:inline-block;width:.5em;height:.9em;margin-left:2px;vertical-align:-1px;background:#5aa0ff;animation:blink .5s steps(1) infinite}
+.faq .tgh{visibility:hidden}.faq .tcur{position:relative;display:inline-block;width:0;height:1em;vertical-align:-2px}.faq .tcur::after{content:'';position:absolute;left:1px;top:1px;width:.5em;height:.9em;background:#5aa0ff;animation:blink .5s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.qscan{display:none}}
 </style><link rel="stylesheet" href="/assets/get/get.css?v=2026-12-11b"><script src="/assets/get/get.js?v=2026-12-11"></script>
@@ -1025,11 +1025,11 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 <div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="popName"><div class="card"><div class="rays"></div><img class="hero" id="popImg" alt=""><div class="k">New Badge</div><div class="n" id="popName"></div><div style="color:var(--sub);font-size:14px" id="popHow"></div><button class="cta" id="popClose" style="margin-top:16px">Nice!</button></div></div>
 
 <script type="module">
-import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14p';
+import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14r';
 import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14f';
 import { createMind } from '/assets/home/mind.js?v=2026-12-14d';
 import { createPsy } from '/assets/home/psy.js?v=2026-12-14k';
-import { pixBurn } from '/assets/home/pix.js?v=2026-12-14a';
+import { pixBurn } from '/assets/home/pix.js?v=2026-12-14b';
 import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zz9';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2040,6 +2040,9 @@ if (FX) {
 // here, a gold volley as you arrive, for "your next PR"; a scan line runs down the QR code.
 if (FX) {
   const fin = document.querySelector('footer > .fin'), fIdx = sections.indexOf(fin);
+  // He's happy while you point at a way to get the app (owner, 2026-12-14): ^ ^ eyes and a little hop.
+  fin.querySelectorAll('.badges a, .qmini').forEach((el) => { el.addEventListener('pointerenter', () => { if (at !== fIdx) return; orbi.setHappy(1); if (!flight && !pm) { chatHop = true; orbi.hop({ crouch: 0.06, air: 0.32 }); chatHop = false; } });
+    el.addEventListener('pointerleave', () => orbi.setHappy(0)); });
   const qm = fin.querySelector('.qmini'); if (qm) { const sl = document.createElement('i'); sl.className = 'qscan'; sl.setAttribute('aria-hidden', 'true'); qm.appendChild(sl); qm.style.setProperty('--qh', (qm.querySelector('img').offsetHeight || 60) + 'px'); }
   const fc = document.createElement('canvas'); fc.className = 'xpfx behind'; fc.setAttribute('aria-hidden', 'true'); document.body.appendChild(fc);
   const fx = fc.getContext('2d'), PAL = [['#3d86ff', '#8ec5ff', '#eaf6ff'], ['#ffd45c', '#ffb020', '#fff3c4'], ['#7CF2B0', '#2fd17a', '#eafff4'], ['#5aa0ff', '#ffd45c', '#ffffff']];
@@ -2073,8 +2076,12 @@ if (FX) {
   const rest = document.querySelector('footer > .rest'), rIdx = sections.indexOf(rest), faq = rest.querySelector('.faq'), upd = rest.querySelector('.upd'), btn = rest.querySelector('#waitlist-submit');
   const bu = pixBurn(upd, { from: 'right', reduce }), qs = [...faq.querySelectorAll('details')]; // the list grows as answers open, so it slides in rather than burning
   rest.querySelectorAll('.faq details').forEach((d) => { const p = d.querySelector('p'), full = p.textContent; let typeT = 0;
-    d.addEventListener('toggle', () => { clearInterval(typeT); p.textContent = full; p.classList.remove('typing'); if (!d.open) return;
-      let n = 0; p.classList.add('typing'); p.textContent = ''; typeT = setInterval(() => { n = Math.min(full.length, n + 4); p.textContent = full.slice(0, n); if (n >= full.length) { clearInterval(typeT); setTimeout(() => p.classList.remove('typing'), 700); } }, 16); }); });
+    // The whole answer is laid out from the start, the untyped part invisible, and the cursor takes no
+    // room, so nothing reflows as it types or when it finishes (owner, 2026-12-14).
+    const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    d.addEventListener('toggle', () => { clearInterval(typeT); p.textContent = full; if (!d.open) return;
+      let n = 0; const show = () => { p.innerHTML = esc(full.slice(0, n)) + (n < full.length ? '<span class="tcur" aria-hidden="true"></span><span class="tgh">' + esc(full.slice(n)) + '</span>' : ''); };
+      show(); typeT = setInterval(() => { n = Math.min(full.length, n + 4); show(); if (n >= full.length) clearInterval(typeT); }, 16); }); });
   const pc = document.createElement('canvas'); pc.className = 'xpfx'; pc.setAttribute('aria-hidden', 'true'); document.body.appendChild(pc);
   const pg = pc.getContext('2d'); let shown = false, live = false, t0 = 0, raf = 0, trail = [], puff = [];
   const PLANE = ['....##', '..####', '######', '..####', '....##'];
@@ -2156,7 +2163,41 @@ if (FX) {
   }
   if (!reduce) { let k = 0; setInterval(() => {
     if (document.hidden || cards.some((c) => c.matches(':hover'))) return;
-    cards.forEach((c) => c.classList.remove('auto')); const c = cards[k++ % cards.length]; void c.offsetWidth; c.classList.add('auto');
+    cards.forEach((c) => c.classList.remove('auto')); const c = cards[k++ % cards.length]; void c.offsetWidth; c.classList.add('auto'); cardStart(c);
   }, 2400); }
+  // As a card starts its preview, Orbi holds it with his mind (no threads), pixel motes orbit it, and he
+  // looks at it (owner, 2026-12-14). Hovered: for as long as it's hovered; on its own: a moment.
+  let cardStart = () => {};
+  if (FX) {
+    const sec = document.getElementById('free'), fIdx = sections.indexOf(sec), hold = { v: 0 };
+    let cur = null, until = 0;
+    cardStart = (c) => { if (at !== fIdx || cards.some((x) => x.matches(':hover'))) return; cur = c; until = performance.now() + 1700; };
+    cards.forEach((c) => { c.addEventListener('pointerenter', () => { cur = c; until = Infinity; }); c.addEventListener('pointerleave', () => { if (cur === c) until = performance.now() + 300; }); });
+    const box2 = () => cur && cur.getBoundingClientRect();
+    const ps = holdPsy(sec, () => { const r = box2(); return r ? [ringQuad(r.left + r.width / 2, r.top + r.height / 2, r.width / 2, r.height / 2, hold.v, 0, 0.18, 0.7)] : []; }, false);
+    const oc = document.createElement('canvas'); oc.className = 'xpfx'; oc.setAttribute('aria-hidden', 'true'); document.body.appendChild(oc);
+    const og = oc.getContext('2d'), OCOL = ['#8ec5ff', '#5aa0ff', '#3d86ff', '#eaf6ff', '#2b6cf0'];
+    const motes = Array.from({ length: 70 }, () => ({ s: Math.random(), v: 0.06 + Math.random() * 0.07, d: 3 + Math.random() * 12, ph: Math.random() * 6.28, z: 3 + (Math.random() * 3 | 0), c: OCOL[Math.random() * OCOL.length | 0] }));
+    let last = 0, clear = true, gazing = false;
+    requestAnimationFrame(function tk(now) {
+      const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+      const on = at === fIdx && !flight && !pm && cur && now < until;
+      hold.v += ((on ? 1 : 0) - hold.v) * Math.min(1, dt * (on ? 6 : 3)); if (hold.v < 0.01 && !on) hold.v = 0;
+      ps.set(hold.v > 0.01);
+      const r = box2();
+      if (on && r) { orbi.setGaze({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); gazing = true; } else if (gazing) { orbi.setGaze(null); gazing = false; }
+      if (hold.v > 0.01 && r) {
+        const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (oc.width !== W * dpr || oc.height !== H * dpr) { oc.width = W * dpr; oc.height = H * dpr; }
+        og.setTransform(dpr, 0, 0, dpr, 0, 0); og.clearRect(0, 0, W, H); clear = false;
+        const per = 2 * (r.width + r.height);
+        for (const m of motes) { m.s = (m.s + m.v * dt) % 1; const d = m.d + Math.sin(now / 450 + m.ph) * 3; let L = m.s * per, x, y;
+          if (L < r.width) { x = r.left + L; y = r.top - d; } else if ((L -= r.width) < r.height) { x = r.right + d; y = r.top + L; }
+          else if ((L -= r.height) < r.width) { x = r.right - L; y = r.bottom + d; } else { L -= r.width; x = r.left - d; y = r.bottom - L; }
+          og.globalAlpha = hold.v * (0.55 + 0.45 * Math.sin(now / 160 + m.ph * 3)); og.fillStyle = m.c; og.fillRect(Math.round(x / 2) * 2, Math.round(y / 2) * 2, m.z, m.z); }
+        og.globalAlpha = 1;
+      } else if (!clear) { og.clearRect(0, 0, oc.width, oc.height); clear = true; }
+      requestAnimationFrame(tk);
+    });
+  }
 }
 </script><script src="/assets/stats.js" defer></script><script src="/assets/skyline.js" data-mode="home" defer></script></body></html>

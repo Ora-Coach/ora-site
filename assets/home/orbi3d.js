@@ -69,7 +69,9 @@ function makeScreen() {
   // fx: { k: 0..1, mode: 'think' | 'psy', t: seconds }. Thinking, data runs across the glass, a scan
   // line sweeps it and rings spin round each eye; in psy mode (the first screen) the eyes burn
   // brighter and send waves out (owner, 2026-12-14).
-  function draw(open, fx) {
+  let happy = 0; // 0..1: his eyes curve up into ^ ^ (owner, 2026-12-14)
+  function draw(open, fx, hk) {
+    if (hk !== undefined) happy = hk;
     const k = fx ? fx.k : 0, t = fx ? fx.t : 0, think = fx && fx.mode === 'think', wave = fx && !think ? Math.max(k, fx.ripple || 0) : 0;
     // Gold (Rewards): his eyes burn gold too (owner, 2026-12-14), blending in with the power.
     const gk = fx && fx.mode === 'gold' ? Math.min(1, k * 1.6) : 0, mixC = (a, b) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * gk).toString(16).padStart(2, '0')).join(''); };
@@ -114,7 +116,15 @@ function makeScreen() {
         }
         g.restore();
       }
-      g.save();
+      if (happy > 0.02) {
+        // Happy: the eye folds up into a glowing arc, like a smile.
+        const hw = EYE_W * unit * 1.05, hh = EYE_H * unit * 0.55, lw = Math.max(6, EYE_W * unit * 0.42);
+        g.save(); g.globalAlpha = happy; g.lineCap = 'round'; g.lineWidth = lw; g.strokeStyle = '#eaf6ff';
+        for (const [blur, color] of [[70, '#2f86ff'], [34, '#6fb6ff'], [12, '#cfe8ff']]) { g.shadowColor = color; g.shadowBlur = blur; g.beginPath(); g.ellipse(cx, cy + hh * 0.6, hw, hh, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+        g.restore();
+        if (happy > 0.98) continue;
+      }
+      g.save(); g.globalAlpha = 1 - happy;
       // Light, not paint: a wide soft bloom, then the bright core.
       g.fillStyle = mixC('#eaf6ff', '#fff4d6');
       for (const [blur, color, gc] of (k > 0.01 && !think ? [[110, '#2f86ff', '#ff9a0a'], [60, '#6fb6ff', '#ffc23c'], [22, '#dff1ff', '#fff0c0']] : [[70, '#2f86ff', '#ff9a0a'], [34, '#6fb6ff', '#ffc23c'], [12, '#cfe8ff', '#ffeab0']])) {
@@ -432,11 +442,12 @@ export function createOrbi(parent, opts = {}) {
   // even when the mouse hasn't moved.
   let pointer = null;
   const onPointer = (e) => { if (followPointer) pointer = { x: e.clientX, y: e.clientY }; };
+  let gaze = null; // a point the page asks him to look at, over the pointer
   function aim() {
-    if (!pointer) return;
+    const pointer2 = gaze || pointer; if (!pointer2) return;
     const r = renderer.domElement.getBoundingClientRect();
-    lookX = THREE.MathUtils.clamp((pointer.x - (r.left + r.width / 2)) / (innerWidth / 2), -1, 1);
-    lookY = THREE.MathUtils.clamp((pointer.y - (r.top + r.height / 2)) / (innerHeight / 2), -1, 1);
+    lookX = THREE.MathUtils.clamp((pointer2.x - (r.left + r.width / 2)) / (innerWidth / 2), -1, 1);
+    lookY = THREE.MathUtils.clamp((pointer2.y - (r.top + r.height / 2)) / (innerHeight / 2), -1, 1);
   }
   addEventListener('pointermove', onPointer, { passive: true });
   const el = renderer.domElement;
@@ -506,13 +517,14 @@ export function createOrbi(parent, opts = {}) {
         if (k >= 1) { blinkStart = -1; nextBlink = now + 2.5 + Math.random() * 3; } else open = 1 - Math.sin(k * Math.PI) * 0.92;
       }
       power += (powerWant - power) * Math.min(1, dt * (powerWant > power ? 5 : 2.5));
+      happyK += (happyWant - happyK) * Math.min(1, dt * 9); if (Math.abs(happyWant - happyK) < 0.005) happyK = happyWant;
       ripple += (rippleWant - ripple) * Math.min(1, dt * 5);
       if (power > 0.01 || ripple > 0.01 || powerShown) {
         eyeOpen = open; powerShown = power > 0.01 || ripple > 0.01;
         // A screen change on the first screen ripples his eyes and nothing else (owner, 2026-12-14).
         const fx = power > 0.01 ? { k: power, mode: powerMode, t: now, ripple } : ripple > 0.01 ? { k: 0, mode: 'psy', t: now, ripple } : null;
-        screen.draw(open, fx);
-      } else if (Math.abs(open - eyeOpen) > 0.02 || (open === 1 && eyeOpen !== 1)) { eyeOpen = open; screen.draw(open); }
+        screen.draw(open, fx, happyK);
+      } else if (Math.abs(open - eyeOpen) > 0.02 || (open === 1 && eyeOpen !== 1) || Math.abs(happyK - happyShown) > 0.01) { eyeOpen = open; happyShown = happyK; screen.draw(open, null, happyK); }
       // His body lights up from inside, pulsing faster while he thinks, and a halo opens behind him.
       const pulse = powerMode === 'think' ? 0.75 + 0.25 * Math.sin(now * 9) : 0.8 + 0.2 * Math.sin(now * 2.2);
       const thinking = powerMode === 'think';
@@ -590,7 +602,7 @@ export function createOrbi(parent, opts = {}) {
     };
     m.needsUpdate = true;
   });
-  let shownAt = 1, ground = 1, groundOn = true, power = 0, powerWant = 0, powerMode = 'think', powerShown = false, shell = null, auraPx = null, ripple = 0, rippleWant = 0, vibAt = -9, vibAmp = 1, vibLen = 0.75;
+  let shownAt = 1, ground = 1, groundOn = true, power = 0, powerWant = 0, powerMode = 'think', powerShown = false, shell = null, auraPx = null, ripple = 0, rippleWant = 0, vibAt = -9, vibAmp = 1, vibLen = 0.75, happyK = 0, happyWant = 0, happyShown = 0;
   const auraU = { uK: { value: 0 }, uT: { value: 0 }, uGold: { value: 0 } };
   /** k 0..1: how far he's been eaten; line: the portal's line in his box's own px (0 at its top). */
   function setDissolve(k, line = 0, dir = 1) {
@@ -669,5 +681,5 @@ export function createOrbi(parent, opts = {}) {
       return [r.left + (EP.x + 1) / 2 * r.width, r.top + (1 - EP.y) / 2 * r.height];
     });
   }
-  return { hop, eyePoints, setFlight, setDisplayScale, setDissolve, setRipple: (k) => { rippleWant = k; }, setShake: (k, len) => { if (k) { vibAt = clock.getElapsedTime(); vibAmp = k; vibLen = len || 0.75; } }, setPower: (k, mode) => { powerWant = k; if (mode) powerMode = mode; }, setShadow: (on) => { groundOn = on; }, setLook: (x, y) => { lookX = x; lookY = y; }, canvas: el };
+  return { hop, eyePoints, setFlight, setDisplayScale, setDissolve, setRipple: (k) => { rippleWant = k; }, setShake: (k, len) => { if (k) { vibAt = clock.getElapsedTime(); vibAmp = k; vibLen = len || 0.75; } }, setPower: (k, mode) => { powerWant = k; if (mode) powerMode = mode; }, setShadow: (on) => { groundOn = on; }, setHappy: (k) => { happyWant = k; }, setGaze: (p) => { gaze = p; }, setLook: (x, y) => { lookX = x; lookY = y; }, canvas: el };
 }

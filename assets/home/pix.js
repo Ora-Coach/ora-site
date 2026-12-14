@@ -76,7 +76,7 @@ export function pixBurn(el, { from = 'left', cell = 5, speed = 2.2, hidden = tru
       g.fillRect(PAD + Math.round(b.x), PAD + Math.round(b.y), cell * b.s, cell * b.s);
     }
     g.globalAlpha = 1;
-    if (v !== want || bits.length) raf = requestAnimationFrame(frame); else last = 0;
+    if (v !== want || bits.length) raf = requestAnimationFrame(frame); else { last = 0; if (v <= 0) { unmask(); if (cv) cv.style.display = 'none'; } } // fully shown: no mask left to trim what pokes out of the box
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
   if (reduce) { el.style.opacity = 1; el.style.transform = 'none'; return { to() {}, get v() { return 0; } }; }
