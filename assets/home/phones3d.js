@@ -747,12 +747,13 @@ function secretScreen(label) {
   const t = new THREE.CanvasTexture(big); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-/** The Customize section (owner, 2026-12-13): the same iPhone in each app theme, standing in a shallow
- *  arc on the glossy floor with pixel-faded reflections. The one in the middle pops out. Drag, the
+/** The Customize section (owner, 2026-12-13): the same iPhone in each app theme, floating in a shallow
+ *  arc, all centered on one line (owner, 2026-12-14), each with its pixel-faded reflection right beneath it. The one in the middle pops out. Drag, the
  *  arrows, the keys or a click on a side phone turn the arc, and it swipes on by itself every few
  *  seconds. At each end a portal stands upright, facing the viewer, a bit bigger than the phones beside it
- *  (owner, 2026-12-14): a phone leaving the arc turns to face front and shrinks away into it, the next
- *  one comes out of the other toward you, each time with a quick burst of pixels.
+ *  (owner, 2026-12-14): a phone leaving the arc turns to face front and is eaten away into its middle
+ *  in pixels, barely shrinking, while the portal pulls pixels in; the next one comes out of the other
+ *  the same way in reverse, pushing pixels out.
  *  [screens]: [name, image], or [name, null] for a secret theme. */
 export function createLineup(stage, { screens }) {
   const canvas = document.createElement('canvas');
@@ -769,28 +770,27 @@ export function createLineup(stage, { screens }) {
   const rim = new THREE.DirectionalLight(0x3d8bff, 0.8); rim.position.set(0, -0.3, -1); scene.add(rim);
   const fov = 30, camera = new THREE.PerspectiveCamera(fov, 1, 10, 40000);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const u = { uFloor: { value: -1e6 }, uFade: { value: 100 }, uCell: { value: 4 }, uTime: { value: 0 } };
+  const u = { uFade: { value: 100 }, uCell: { value: 4 }, uTime: { value: 0 } };
   const h = KINDS.ios.H / KINDS.ios.W, M = screens.length, ROOM = 56; // ROOM: under the floor, for the name and arrows
   let SHOW = 3; // phones each side of the middle one: as many as the width fits
   const tex = screens.map(([, src]) => src ? { src, t: null } : { t: secretScreen('SECRET') });
   const want = (j) => { const e = tex[j]; if (!e.t) { e.t = new THREE.TextureLoader().load(e.src, draw); e.t.colorSpace = THREE.SRGBColorSpace; e.t.anisotropy = 8; } return e.t; };
   const speckGl = 'fract(sin(dot(floor(gl_FragCoord.xy / uCell), vec2(12.9898, 78.233))) * 43758.5453)';
-  // The phone itself: nothing below the floor; going into a portal, it turns blue and breaks up in blocks.
-  const real = (mat, sink) => { mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, u, { uSink: sink });
-    sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWY = (modelMatrix * vec4(transformed, 1.0)).y;');
-    sh.fragmentShader = 'varying float vWY; uniform float uFloor, uCell, uSink, uTime;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
-      float up = vWY - uFloor;
-      if (up < 0.0) discard;
-      if (uSink > 0.0) {
-        float n = ${speckGl};
-        if (n < smoothstep(0.45, 1.0, uSink)) discard;
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.30, 0.70, 1.0), smoothstep(0.1, 0.9, uSink) * 0.85);
+  // The phone itself: in a portal, it's eaten in blocks from its edges inward.
+  const real = (mat, sink, mid) => { mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u, { uSink: sink, uMid: mid });
+    sh.vertexShader = 'varying vec2 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xy;');
+    sh.fragmentShader = 'varying vec2 vWP; uniform float uCell, uSink; uniform vec4 uMid;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      if (uSink > 0.0) { // uMid: the phone's middle and half size
+        float n = ${speckGl}, left = mix(1.75, -0.45, uSink) - length((vWP - uMid.xy) / uMid.zw) - n * 0.4;
+        if (left < 0.0) discard;
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.16, 0.50, 1.0), uSink * 0.45);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.62, 0.90, 1.0), 1.0 - smoothstep(0.0, 0.16, left)); // the lit edge
       }`);
   }; };
-  // Its reflection: only below the floor, darker and bluer with depth, fading out in blocks.
-  const mirrored = (mat) => { mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, u);
+  // Its reflection: only below its own floor line, darker and bluer with depth, fading out in blocks.
+  const mirrored = (mat, foot) => { mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u, { uFloor: foot });
     sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWY = (modelMatrix * vec4(transformed, 1.0)).y;');
     sh.fragmentShader = 'varying float vWY; uniform float uFloor, uFade, uCell;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
       if (vWY > uFloor) discard;
@@ -802,10 +802,10 @@ export function createLineup(stage, { screens }) {
   const root = new THREE.Group(); scene.add(root);
   const mirror = new THREE.Group(), mirrorIn = new THREE.Group(); mirror.scale.y = -1; mirror.add(mirrorIn); scene.add(mirror);
   const items = screens.map((_, j) => {
-    const g = phone('ios', null), pivot = new THREE.Group(), sink = { value: 0 };
-    g.rotation.order = 'YXZ'; pivot.add(g); root.add(pivot); own(g, (m) => real(m, sink));
-    const m = pivot.clone(); own(m, mirrored); mirrorIn.add(m);
-    return { g, pivot, m, j, sink, scr: [g, m.children[0]].map((x) => x.getObjectByName('screen')), e: 0 };
+    const g = phone('ios', null), pivot = new THREE.Group(), sink = { value: 0 }, mid = { value: new THREE.Vector4(0, 0, 1, 1) }, foot = { value: 0 };
+    g.rotation.order = 'YXZ'; pivot.add(g); root.add(pivot); own(g, (m) => real(m, sink, mid));
+    const m = pivot.clone(); own(m, (x) => mirrored(x, foot)); mirrorIn.add(m);
+    return { g, pivot, m, j, sink, mid, foot, scr: [g, m.children[0]].map((x) => x.getObjectByName('screen')), e: 0 };
   });
 
   // The portals: an upright oval at each end, in 4 px blocks like the first screen's pools, with rings
@@ -836,7 +836,7 @@ export function createLineup(stage, { screens }) {
               a = 0.96;
             } else { col = vec3(0.16, 0.44, 1.0); a = (0.34 + 0.3 * uOpen) * exp(-d / 4.5) * (1.0 - smoothstep(1.2, 1.38, r)); }
             if (uRef > 0.5) { // on the floor: dimmer, breaking up with distance from the portal's foot
-              float deep = (p.y + uAB.y) / (uAB.y * 0.7);
+              float deep = (p.y + uAB.y) / (uAB.y * 0.5);
               if (deep > n * 0.85 + 0.1) discard;
               col *= 0.55; a *= 0.6;
             }
@@ -846,23 +846,28 @@ export function createLineup(stage, { screens }) {
       m.renderOrder = 2; m.frustumCulled = false; root.add(m); return m;
     };
     const gate = make(0), foot = make(1); foot.scale.y = -1;
-    const N = 34, seed = new Float32Array(N * 3); for (let i = 0; i < N * 3; i++) seed[i] = Math.random();
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(seed, 3));
-    const burst = { uAge: { value: 9 }, uC: { value: new THREE.Vector3() }, uAB: oval.uAB, uPx: { value: 1 } };
+    // Pixels spiralling into the middle as a phone goes in, or flung out of it as one comes out: the
+    // same stream, its phase run forward or back. Each has a short tail of three fading blocks.
+    const N = 90, T = 4, seed = new Float32Array(N * T * 3), tail = new Float32Array(N * T);
+    for (let i = 0; i < N; i++) { const a = Math.random(), b = Math.random(), c = Math.random();
+      for (let j = 0; j < T; j++) { seed.set([a, b, c], (i * T + j) * 3); tail[i * T + j] = j; } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(seed, 3)); geo.setAttribute('tail', new THREE.BufferAttribute(tail, 1));
+    const flow = { uPhase: { value: 0 }, uDir: { value: 1 }, uAmt: { value: 0 }, uC: { value: new THREE.Vector3() }, uAB: oval.uAB, uPx: { value: 1 } };
     const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: burst,
-      vertexShader: `uniform float uAge, uPx; uniform vec2 uAB; uniform vec3 uC; varying float vA; varying vec3 vC;
-        void main() { // thrown outward from the rim, easing off
-          vec3 s = position; float ang = s.x * 6.2832, k = clamp(uAge / (0.5 + s.z * 0.45), 0.0, 1.0), go = 1.0 - (1.0 - k) * (1.0 - k);
-          vec2 dir = vec2(cos(ang), sin(ang));
-          vec3 p = uC + vec3(dir * uAB * (0.85 + 0.15 * s.y) + dir * go * uAB.x * (0.25 + 0.6 * s.z), 4.0 + go * 40.0 * s.y);
-          vA = 1.0 - k; vC = s.z < 0.2 ? vec3(1.0, 0.83, 0.36) : mix(vec3(0.24, 0.55, 1.0), vec3(0.66, 0.89, 1.0), s.x);
-          gl_PointSize = (3.0 + floor(s.y * 3.0)) * uPx; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: flow,
+      vertexShader: `attribute float tail; uniform float uPhase, uDir, uAmt, uPx; uniform vec2 uAB; uniform vec3 uC; varying float vA; varying vec3 vC;
+        void main() {
+          vec3 s = position; float k = fract(s.y + uPhase * (0.75 + 0.5 * s.z)) - uDir * tail * 0.022; // 0 far out, 1 in the middle
+          float reach = 1.25 + 0.75 * s.z, away = reach * (1.0 - pow(clamp(k, 0.0, 1.0), 1.5)), ang = s.x * 6.2832 + k * 1.9;
+          vec3 p = uC + vec3(cos(ang) * uAB.x * away, sin(ang) * uAB.y * away, uAB.x * (0.15 + 0.7 * (1.0 - k)));
+          vA = (k < 0.0 || k > 1.0) ? 0.0 : smoothstep(0.0, 0.25, k) * (1.0 - smoothstep(0.88, 1.0, k)) * uAmt * (1.0 - tail * 0.23);
+          vC = s.z < 0.14 ? vec3(1.0, 0.83, 0.36) : mix(vec3(0.24, 0.58, 1.0), vec3(0.72, 0.92, 1.0), s.x);
+          gl_PointSize = max(2.0, 3.0 + floor(s.z * 3.0) - tail) * uPx; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         }`,
-      fragmentShader: 'varying float vA; varying vec3 vC; void main() { if (vA <= 0.0) discard; gl_FragColor = vec4(vC, vA); }',
+      fragmentShader: 'varying float vA; varying vec3 vC; void main() { if (vA <= 0.01) discard; gl_FragColor = vec4(vC, vA); }',
     }));
     pts.frustumCulled = false; pts.renderOrder = 3; root.add(pts);
-    return { side, gate, foot, open, pts, burst, last: -9 };
+    return { side, gate, foot, open, pts, flow, dir: 1 };
   });
 
   // The theme's name under the middle phone, with arrows either side.
@@ -870,17 +875,18 @@ export function createLineup(stage, { screens }) {
   const nav = (d, label) => { const b = document.createElement('button'); b.className = 'lineup-arrow ' + (d < 0 ? 'l' : 'r'); b.type = 'button'; b.setAttribute('aria-label', label); b.textContent = d < 0 ? '‹' : '›'; b.addEventListener('click', (e) => { e.stopPropagation(); step(d); }); stage.appendChild(b); return b; };
   const arrows = [nav(-1, 'Previous theme'), nav(1, 'Next theme')];
 
-  let W = 1, Hh = 1, camZ = 1, pw = 0, mx = 0, tx = 0, seen = false, last = 0, over = null, floor = 0;
+  let W = 1, Hh = 1, camZ = 1, pw = 0, mx = 0, tx = 0, seen = false, last = 0, over = null, line = 0;
   let pos = 0, target = 0, vel = 0, drag = null, idleUntil = 0, nextAuto = 0, anim = null;
   const slot = (a) => ({ x: a * pw * 0.76, z: -Math.pow(a, 1.2) * pw * 0.4 });
+  const level = (z) => line * (camZ - z) / camZ; // the world height that shows on that line, at depth z
   const gate = () => slot(SHOW + 1.4); // the portals: clear of the last phone each side
   function layoutNow() {
     W = stage.clientWidth; Hh = stage.clientHeight; if (!W || !Hh) return;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(W, Hh, false);
-    u.uCell.value = 4 * renderer.getPixelRatio(); for (const pt of portals) pt.burst.uPx.value = renderer.getPixelRatio();
+    u.uCell.value = 4 * renderer.getPixelRatio(); for (const pt of portals) pt.flow.uPx.value = renderer.getPixelRatio();
     camZ = (Hh / 2) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
     camera.aspect = W / Hh; camera.position.set(0, 0, camZ); camera.updateProjectionMatrix();
-    floor = -Hh / 2 + ROOM;
+    line = (ROOM - 8) / 2; // line: the height on screen every phone and portal is centered on
     // As tall as the stage allows, the middle one popped out (bigger, nearer) included.
     pw = Math.min(W / 4.6, (Hh - ROOM - 14) / (h * 1.12));
     for (let i = 0; i < 3; i++) pw = Math.min(W / 4.6, (Hh - ROOM - 14) / (h * 1.12 * camZ / (camZ - pw * 0.45)));
@@ -894,27 +900,27 @@ export function createLineup(stage, { screens }) {
       if (fits(SHOW + 1)) SHOW++; else pw = full;
     }
     stage.dataset.side = SHOW;
-    // The portals stand on the floor, a bit wider and taller than the phones beside them.
-    { const { x, z } = gate(), A = pw * 0.66, B = h * pw * 0.585, cy = floor + B + 4;
+    // The portals, centered like the phones, a bit wider and taller than the phones beside them.
+    { const { x, z } = gate(), A = pw * 0.66, B = h * pw * 0.585, cy = level(z);
       oval.uAB.value.set(A, B); oval.uPix.value = 4 * (camZ - z) / camZ;
       for (const pt of portals) {
-        pt.gate.position.set(pt.side * x, cy, z); pt.foot.position.set(pt.side * x, 2 * floor - cy, z);
-        pt.burst.uC.value.set(pt.side * x, cy, z);
+        pt.gate.position.set(pt.side * x, cy, z); pt.foot.position.set(pt.side * x, cy - 2 * B - 6, z);
+        pt.flow.uC.value.set(pt.side * x, cy, z);
       } }
-    u.uFloor.value = floor; u.uFade.value = h * pw * 0.34; mirror.position.y = 2 * floor;
+    u.uFade.value = h * pw * 0.26;
     arrows[0].style.top = arrows[1].style.top = (Hh - ROOM + 7) + 'px'; tag.style.top = (Hh - ROOM + 13.5) + 'px';
     draw();
   }
   const mix = (a, b, k) => a + (b - a) * k, ease = (k) => k * k * (3 - 2 * k), P = new THREE.Vector3();
   const clamp01 = (k) => Math.min(1, Math.max(0, k));
   const wrap = (s) => ((s % M) + M * 1.5) % M - M / 2;
-  const inOut = (k) => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  const inOut = (k) => 0.5 - Math.cos(Math.PI * k) / 2; // gentle, so there's time to see a phone go in
   // A swipe to [to]: an eased glide that lands the next phone exactly in the middle.
-  function swipe(to, dur = 0.7) { target = to; anim = { from: pos, to, t0: performance.now() / 1000, dur }; vel = 0; draw(); }
+  function swipe(to, dur = 1) { target = to; anim = { from: pos, to, t0: performance.now() / 1000, dur }; vel = 0; draw(); }
   function step(d) { swipe(Math.round(anim ? anim.to : pos) + d); idleUntil = performance.now() / 1000 + 5; }
   function pose(t, dt) {
     tx = mix(tx, mx, 1 - Math.exp(-dt * 3));
-    if (!reduce && !drag && t > idleUntil && t > nextAuto) { swipe(Math.round(pos) + 1); nextAuto = t + 3.2; }
+    if (!reduce && !drag && t > idleUntil && t > nextAuto) { swipe(Math.round(pos) + 1); nextAuto = t + 3.6; }
     if (drag) anim = null;
     else if (anim) {
       const k = Math.min(1, (t - anim.t0) / anim.dur); pos = anim.from + (anim.to - anim.from) * inOut(k);
@@ -930,22 +936,29 @@ export function createLineup(stage, { screens }) {
       const s = wrap(it.j - pos), a = Math.abs(s), side = s < 0 ? 0 : 1;
       if (a < best) { best = a; front = it; }
       // Past the last place: over to the portal, turning to face front, then away into its middle.
-      const e = clamp01(a - SHOW), show = e < 1;
+      const e = clamp01(a - SHOW), show = e < 1; // it.e: where it was last frame, so which way it's going
       it.pivot.visible = it.m.visible = show; if (!show) { it.e = 1; continue; }
       for (const sc of it.scr) { const t2 = want(it.j); if (sc.material.map !== t2) { sc.material.map = t2; sc.material.needsUpdate = true; } }
-      const pop = 1 - ease(clamp01(a / 0.75)), glide = ease(clamp01(e / 0.6)), sink = clamp01((e - 0.35) / 0.65);
+      const pop = 1 - ease(clamp01(a / 0.75)), glide = ease(clamp01(e / 0.5)), sink = clamp01((e - 0.25) / 0.75);
       it.sink.value = sink; open[side] = Math.max(open[side], Math.sin(Math.PI * clamp01(e)));
-      if (e > 0.08 && e < 0.92) { const pt = portals[side]; if (t - pt.last > 0.5) { pt.last = t; } }
+      if (e > 0 && Math.abs(e - it.e) > 1e-4) portals[side].dir = e > it.e ? 1 : -1;
+      it.e = e;
       const A = slot(SHOW), B = gate(), sl = e > 0 ? { x: mix(A.x, B.x, glide), z: mix(A.z, B.z, glide) } : slot(a);
-      const sc = pw * (1 + 0.12 * pop) * (1 - 0.85 * ease(sink)), zf = sl.z + pop * pw * 0.45 + glide * pw * 0.12, up = floor * (camZ - zf) / camZ - floor;
+      const sc = pw * (1 + 0.12 * pop) * (1 - 0.18 * ease(sink)), zf = sl.z + pop * pw * 0.45 + glide * pw * 0.12, cy = level(zf);
       it.g.scale.setScalar(sc); it.g.position.y = h * sc / 2;
-      const bob = reduce ? 0 : (1 + Math.sin(t * 0.8 + it.j * 1.3)) * 2.5 * (1 - pop) * (1 - e);
-      it.pivot.position.set(Math.sign(s) * sl.x, floor + up * pop + pop * 14 + bob + glide * (h * pw * 0.585 + 4 - h * sc / 2), zf);
+      const bob = reduce ? 0 : Math.sin(t * 0.8 + it.j * 1.3) * 3 * (1 - pop) * (1 - e);
+      it.pivot.position.set(Math.sign(s) * sl.x, cy + bob - h * sc / 2, zf);
       it.g.rotation.set(-0.04 * pop, -Math.tanh(s * 0.55) * 0.62 * (1 - glide), 0);
-      it.m.position.copy(it.pivot.position); const mg = it.m.children[0];
+      if (sink > 0) { P.set(Math.sign(s) * sl.x, cy + bob, zf).applyAxisAngle(root.up, root.rotation.y); it.mid.value.set(P.x, P.y, sc / 2, h * sc / 2); }
+      it.foot.value = cy - h * pw * (1 + 0.12 * pop) / 2 - 5; // its floor line, just under it, steady while it bobs or goes in
+      it.m.position.copy(it.pivot.position); it.m.position.y -= 2 * it.foot.value; const mg = it.m.children[0];
       mg.rotation.copy(it.g.rotation); mg.scale.copy(it.g.scale); mg.position.copy(it.g.position);
     }
-    portals.forEach((pt, i) => { pt.open.value = mix(pt.open.value, open[i], 1 - Math.exp(-dt * 10)); pt.burst.uAge.value = t - pt.last; });
+    portals.forEach((pt, i) => {
+      const f = pt.flow; pt.open.value = mix(pt.open.value, open[i], 1 - Math.exp(-dt * 10));
+      f.uAmt.value = mix(f.uAmt.value, Math.min(1, open[i] * 1.6), 1 - Math.exp(-dt * (open[i] > f.uAmt.value ? 14 : 4)));
+      f.uDir.value = pt.dir; f.uPhase.value = (f.uPhase.value + pt.dir * dt * 1.5) % 1000; pt.pts.visible = f.uAmt.value > 0.01;
+    });
     if (front) {
       const name = screens[front.j][0]; if (tag.textContent !== name) tag.textContent = name;
       tag.style.left = (W / 2).toFixed(1) + 'px';
