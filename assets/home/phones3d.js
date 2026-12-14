@@ -733,3 +733,140 @@ export function createShowcase(stage, { layout, screens }) {
   layoutNow();
   return { layout: layoutNow };
 }
+
+/** The Customize section (owner, 2026-12-13): the same iPhone several times over, each in its own look.
+ *  [screens]: [name, image] for each phone. Layouts:
+ *  - 'arc': 5 or 7 phones standing in a shallow arc on the glossy floor, the middle one in front and
+ *    each further one a step back and turned in, with pixel-faded reflections. Hover lifts one and
+ *    turns it to face you, with its name below.
+ *  - 'grid': a field of phones lying on a tilted table, in diagonal columns that drift slowly, the
+ *    text sitting in a clear patch on top. */
+export function createLineup(stage, { layout, screens }) {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'ph3d-sc'; canvas.setAttribute('aria-hidden', 'true');
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
+  catch (e) { return null; }
+  stage.appendChild(canvas);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  const scene = new THREE.Scene(), pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(studio(), 0.02).texture;
+  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-1, 1.4, 1.2); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x3d8bff, 0.8); rim.position.set(0, -0.3, -1); scene.add(rim);
+  const fov = 30, camera = new THREE.PerspectiveCamera(fov, 1, 10, 40000);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const u = { uFloor: { value: -1e6 }, uFade: { value: 100 }, uCell: { value: 4 } };
+  let pending = screens.length;
+  const tex = screens.map(([, src]) => { const t = new THREE.TextureLoader().load(src, () => { pending--; draw(); }, undefined, () => { pending--; }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
+  const h = KINDS.ios.H / KINDS.ios.W;
+  const reflective = (g) => g.traverse((o) => {
+    if (!o.isMesh) return; o.material = o.material.clone(); o.material.side = THREE.DoubleSide;
+    o.material.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, u);
+      sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWY = (modelMatrix * vec4(transformed, 1.0)).y;');
+      sh.fragmentShader = 'varying float vWY; uniform float uFloor, uFade, uCell;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+        if (vWY < uFloor) {
+          float d = (uFloor - vWY) / uFade, n = fract(sin(dot(floor(gl_FragCoord.xy / uCell), vec2(12.9898, 78.233))) * 43758.5453);
+          if (d > n * 0.85 + 0.1) discard;
+          gl_FragColor.rgb = mix(gl_FragColor.rgb * 0.42, vec3(0.05, 0.16, 0.45), 0.35 + 0.4 * d);
+        }`);
+    };
+  });
+  const root = new THREE.Group(); scene.add(root);
+  const mirror = new THREE.Group(), mirrorIn = new THREE.Group(); mirror.scale.y = -1; mirror.add(mirrorIn);
+  const N = layout === 'grid' ? 24 : screens.length;
+  const items = [];
+  for (let i = 0; i < N; i++) {
+    const j = i % screens.length, g = phone('ios', tex[j]), pivot = new THREE.Group();
+    g.rotation.order = 'YXZ'; pivot.add(g); root.add(pivot);
+    const it = { g, pivot, j, lift: 0, want: 0 };
+    if (layout === 'arc') { reflective(g); it.m = pivot.clone(); mirrorIn.add(it.m); }
+    items.push(it);
+  }
+  if (layout === 'arc') scene.add(mirror);
+  // The name of the phone under the pointer.
+  const tag = document.createElement('div'); tag.className = 'lineup-name'; stage.appendChild(tag);
+
+  let W = 1, Hh = 1, camZ = 1, pw = 0, mx = 0, my = 0, tx = 0, ty = 0, seen = false, last = 0, over = null;
+  function layoutNow() {
+    W = stage.clientWidth; Hh = stage.clientHeight; if (!W || !Hh) return;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(W, Hh, false);
+    u.uCell.value = 4 * renderer.getPixelRatio();
+    camZ = (Hh / 2) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
+    camera.aspect = W / Hh; camera.position.set(0, 0, camZ); camera.lookAt(0, 0, 0); camera.updateProjectionMatrix();
+    pw = layout === 'arc' ? Math.min(W / (screens.length * 0.86 + 0.8), Hh * 0.84 / h) : Math.min(W, Hh * 1.6) * 0.17;
+    draw();
+  }
+  const mix = (a, b, k) => a + (b - a) * k, ease = (k) => k * k * (3 - 2 * k), P = new THREE.Vector3();
+  function pose(t, dt) {
+    tx = mix(tx, mx, 1 - Math.exp(-dt * 3)); ty = mix(ty, my, 1 - Math.exp(-dt * 3));
+    const sway = reduce ? 0 : 1, n = screens.length, mid = (n - 1) / 2;
+    if (layout === 'arc') {
+      root.rotation.set(ty * 0.05, tx * 0.12, 0);
+      const floor = Hh / 2 - Hh * 0.02 - h * pw;
+      u.uFloor.value = floor; u.uFade.value = h * pw * 0.34;
+      mirror.position.y = 2 * floor; mirrorIn.rotation.copy(root.rotation);
+      items.forEach((it, i) => {
+        it.lift = mix(it.lift, it.want, 1 - Math.exp(-dt * 6)); const k = ease(it.lift), s = i - mid, a = Math.abs(s);
+        it.g.scale.setScalar(pw); it.g.position.y = h * pw / 2;
+        it.pivot.position.set(s * pw * 0.98 * (1 - 0.04 * a), floor + k * 26 + sway * Math.sin(t * 0.8 + i * 1.3) * 3, -Math.pow(a, 1.3) * pw * 0.5 + k * 60);
+        it.g.rotation.set(0, -Math.sign(s) * Math.min(0.62, 0.2 + 0.13 * a) * (1 - k * 0.85), 0);
+        it.m.position.copy(it.pivot.position); const mg = it.m.children[0];
+        mg.rotation.copy(it.g.rotation); mg.scale.copy(it.g.scale); mg.position.copy(it.g.position);
+      });
+    } else {
+      // Columns along the table's diagonal; each column drifts, alternate ones the other way.
+      root.rotation.set(-0.42 + ty * 0.04, tx * 0.06, -0.55);
+      const cols = 6, rows = 4, gx = pw * 1.42, gy = h * pw * 1.12, span = rows * gy;
+      items.forEach((it, i) => {
+        it.lift = mix(it.lift, it.want, 1 - Math.exp(-dt * 6)); const k = ease(it.lift);
+        const c = i % cols, r = Math.floor(i / cols), dir = c % 2 ? 1 : -1;
+        let y = (r - rows / 2 + 0.5) * gy + (c % 2 ? gy / 2 : 0) + dir * (sway * t * 14 % span);
+        y = ((y + span / 2) % span + span) % span - span / 2;
+        it.g.scale.setScalar(pw); it.g.position.set(0, 0, 0);
+        it.pivot.position.set((c - cols / 2 + 0.5) * gx, y, k * 40);
+        it.g.rotation.set(0, 0, 0);
+      });
+    }
+  }
+  let raf = 0;
+  function draw() { if (!raf) raf = requestAnimationFrame(frame); }
+  function frame() {
+    raf = 0; if (!pw || pending > 0) return;
+    const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t;
+    pose(t, dt); renderer.render(scene, camera);
+    if (over) {
+      over.pivot.updateWorldMatrix(true, true);
+      P.set(0, layout === 'arc' ? -6 : -h * pw * 0.5 - 6, 0).applyMatrix4(over.pivot.matrixWorld).project(camera);
+      tag.style.left = ((P.x + 1) / 2 * W).toFixed(1) + 'px'; tag.style.top = ((1 - P.y) / 2 * Hh).toFixed(1) + 'px';
+    }
+    if (seen && !reduce && !document.hidden) draw(); else last = 0;
+  }
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  addEventListener('pointermove', (e) => {
+    if (!seen || e.pointerType === 'touch') return;
+    const r = canvas.getBoundingClientRect();
+    mx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / innerWidth * 2));
+    my = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / innerHeight * 2));
+    let hitIt = null;
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+      const top = document.elementFromPoint(e.clientX, e.clientY);
+      if (!(top && top.closest('a,button,#orbi,.copy'))) {
+        ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+        ray.setFromCamera(ndc, camera);
+        const hh = ray.intersectObjects(items.map((it) => it.pivot), true)[0];
+        if (hh) hitIt = items.find((it) => { let o = hh.object; while (o && o !== it.pivot) o = o.parent; return o === it.pivot; });
+      }
+    }
+    if (hitIt !== over) { over = hitIt; tag.textContent = over ? screens[over.j][0] : ''; tag.classList.toggle('on', !!over); }
+    items.forEach((it) => { it.want = it === over ? 1 : 0; });
+  }, { passive: true });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) draw(); }, { rootMargin: '80px' }).observe(stage);
+  if (window.ResizeObserver) new ResizeObserver(layoutNow).observe(stage);
+  addEventListener('resize', layoutNow);
+  document.addEventListener('visibilitychange', draw);
+  stage.classList.add('ph3d-on');
+  layoutNow();
+  return { layout: layoutNow };
+}
