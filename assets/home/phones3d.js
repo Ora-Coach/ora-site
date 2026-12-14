@@ -830,21 +830,22 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
       // Hovering its phone burns the callout away in blue pixels, from the phone's side outward;
       // letting go builds it back the same way (owner, 2026-12-14).
       const tgt = it.want === 1 && it.lift > 0.05 ? 1 : 0;
-      c.b = reduce ? tgt : Math.min(1, Math.max(0, (c.b || 0) + (tgt ? 1.7 : -1.5) * dt));
+      c.b = reduce ? tgt : Math.min(1, Math.max(0, (c.b || 0) + (tgt ? 2.5 : -2.1) * dt));
       c.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translateY(-50%)`;
       burn(c, x, y - c.h / 2, dt);
     });
   }
   // The pixel burn: the callout is masked in 6 px blocks (an SVG of the blocks still standing), and a
   // canvas over it draws the hot edge and the blocks flying off.
-  const CELLPX = 6, BPAD = 40;
+  const CELLPX = 8, BPAD = 70, BLUES = ['#0f2f8f', '#1f4fd1', '#2b6cf0', '#3d86ff', '#5aa0ff', '#8ec5ff'];
   function burn(c, x, y, dt) {
     if (!c.n || c.cols !== Math.ceil(c.w / CELLPX) || c.rows !== Math.ceil(c.h / CELLPX)) {
       c.cols = Math.ceil(c.w / CELLPX); c.rows = Math.ceil(c.h / CELLPX); c.n = new Float32Array(c.cols * c.rows); c.was = new Uint8Array(c.cols * c.rows).fill(1); c.bits = [];
-      for (let r = 0; r < c.rows; r++) for (let q = 0; q < c.cols; q++) { const toward = c.side < 0 ? q / c.cols : 1 - q / c.cols; c.n[r * c.cols + q] = 0.55 * Math.random() + 0.45 * (1 - toward); }
+      for (let r = 0; r < c.rows; r++) for (let q = 0; q < c.cols; q++) { const toward = c.side < 0 ? q / c.cols : 1 - q / c.cols; c.n[r * c.cols + q] = 0.22 * Math.random() + 0.78 * (1 - toward); }
+      c.hsh = Float32Array.from(c.n, () => Math.random());
     }
     if (!c.cv) { c.cv = document.createElement('canvas'); c.cv.className = 'chipburn'; stage.appendChild(c.cv); c.g2 = c.cv.getContext('2d'); }
-    const thr = c.b * 1.12 - 0.06;
+    const thr = c.b * 1.4 - 0.2;
     if (c.b <= 0 && !c.bits.length) {
       if (c.masked) { c.el.style.maskImage = c.el.style.webkitMaskImage = ''; c.masked = false; c.was.fill(1); }
       if (c.cv.style.display !== 'none') c.cv.style.display = 'none';
@@ -862,9 +863,10 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
         }
         for (let q2 = 0; q2 < c.cols; q2++) {
           const k = r * c.cols + q2, up = c.n[k] > thr ? 1 : 0;
-          if (up !== c.was[k] && c.bits.length < 260) { // a block leaving (or arriving) throws a spark
-            const dir = c.side < 0 ? -1 : 1;
-            c.bits.push({ x: q2 * CELLPX, y: r * CELLPX, vx: (up ? -dir : dir) * (10 + Math.random() * 30), vy: -20 - Math.random() * 50, l: 0, L: 0.45 + Math.random() * 0.4, hot: Math.random() < 0.3 });
+          if (up !== c.was[k] && c.bits.length < 320 && Math.random() < 0.7) { // a block leaving (or arriving) throws a spark
+            // Blocks blow off sideways, away from the phone (owner, 2026-12-14).
+            const away = c.side < 0 ? -1 : 1;
+            c.bits.push({ x: q2 * CELLPX, y: r * CELLPX, vx: (up ? -away : away) * (70 + Math.random() * 130), vy: (Math.random() - 0.5) * 30, l: 0, L: 0.3 + Math.random() * 0.35, c: BLUES[Math.random() * BLUES.length | 0], s: Math.random() < 0.3 ? 1.5 : 1 });
           }
           c.was[k] = up;
         }
@@ -879,18 +881,22 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
     if (c.cv.width !== Math.round(W2 * dpr2)) { c.cv.width = Math.round(W2 * dpr2); c.cv.height = Math.round(H2 * dpr2); c.cv.style.width = W2 + 'px'; c.cv.style.height = H2 + 'px'; }
     c.cv.style.display = ''; c.cv.style.transform = `translate3d(${(x - BPAD).toFixed(1)}px, ${(y - BPAD).toFixed(1)}px, 0)`;
     const g2 = c.g2; g2.setTransform(dpr2, 0, 0, dpr2, 0, 0); g2.clearRect(0, 0, W2, H2);
+    // The burn front: a wide band of solid blue blocks in mixed shades, like the phones' melt
+    // (owner, 2026-12-14), thick on the standing side and scattering into debris past it.
     if (c.b > 0 && c.b < 1) for (let k = 0; k < c.n.length; k++) {
-      const v = c.n[k] - thr; if (v <= 0 || v > 0.07) continue;
-      g2.fillStyle = v < 0.03 ? 'rgba(190,235,255,0.95)' : 'rgba(70,150,255,0.85)';
+      const v = c.n[k] - thr, hs = c.hsh[k];
+      const on = v > 0 ? v < 0.2 && hs < 1 - v / 0.2 * 0.85 : v > -0.14 && hs < (1 + v / 0.14) * 0.6;
+      if (!on) continue;
+      g2.fillStyle = BLUES[(hs * 997 | 0) % BLUES.length];
       g2.fillRect(BPAD + (k % c.cols) * CELLPX, BPAD + Math.floor(k / c.cols) * CELLPX, CELLPX, CELLPX);
     }
     c.bits = c.bits.filter((b) => (b.l += dt) < b.L);
     for (const b of c.bits) {
-      b.x += b.vx * dt; b.y += b.vy * dt; b.vy -= 30 * dt;
-      const a = 1 - b.l / b.L, sz = b.hot ? CELLPX : CELLPX * 0.67;
-      g2.fillStyle = b.hot ? `rgba(200,240,255,${a.toFixed(2)})` : `rgba(60,140,255,${a.toFixed(2)})`;
-      g2.fillRect(BPAD + Math.round(b.x / 2) * 2, BPAD + Math.round(b.y / 2) * 2, sz, sz);
+      b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= Math.pow(0.3, dt);
+      g2.globalAlpha = 1 - b.l / b.L; g2.fillStyle = b.c;
+      g2.fillRect(BPAD + Math.round(b.x / 4) * 4, BPAD + Math.round(b.y / 4) * 4, CELLPX * b.s, CELLPX * b.s);
     }
+    g2.globalAlpha = 1;
   }
   const chipEls = chips.map((c) => {
     const el = document.createElement('div'); el.className = 'chip3d'; el.innerHTML = c.html; stage.appendChild(el);
