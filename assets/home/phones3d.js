@@ -630,7 +630,9 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
             gl_FragColor.rgb = mix(gl_FragColor.rgb * 0.42, vec3(0.05, 0.16, 0.45), 0.35 + 0.4 * d);
           }`);
       }; });
-    return { g, pivot, h, kind, lift: 0, want: 0 };
+    // An invisible stand-in where the phone rests, so the hover doesn't let go as the phone moves.
+    const hit = new THREE.Mesh(new THREE.PlaneGeometry(1, h), new THREE.MeshBasicMaterial({ visible: false })); root.add(hit);
+    return { g, pivot, h, kind, hit, lift: 0, want: 0 };
   });
   if (layout === 'stagger') { mirror.scale.y = -1; scene.add(mirror); for (const it of items) { it.m = it.pivot.clone(); mirrorIn.add(it.m); } }
   // A soft pool of light on the floor under each phone (stagger), or behind the fan.
@@ -667,23 +669,29 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
     root.rotation.set(ty * 0.08, tx * 0.16, 0);
     const sway = reduce ? 0 : 1;
     items.forEach((it, i) => {
-      it.lift = mix(it.lift, it.want, 1 - Math.exp(-dt * 6));
-      const side = i ? 1 : -1, h = it.h * pw, k = it.lift * it.lift * (3 - 2 * it.lift);
-      it.g.scale.setScalar(pw); it.g.position.y = h / 2; // standing on its pivot
+      it.lift = mix(it.lift, it.want, 1 - Math.exp(-dt * 5));
+      const side = i ? 1 : -1, h = it.h * pw, ease = (v) => v * v * (3 - 2 * v), k = ease(it.lift), ko = ease(items[1 - i].lift);
+      it.g.scale.setScalar(pw); it.g.position.y = h / 2; it.hit.scale.setScalar(pw); // standing on its pivot
       if (layout === 'fan') {
-        // Floating side by side, both whole: the iPhone lower and in front, the Pixel higher and
-        // behind, each turned a little toward the other, drifting gently out of step.
-        const y0 = -h / 2 + (i ? Hh * 0.035 : -Hh * 0.035);
-        it.pivot.position.set(side * pw * 0.6, y0 + k * 18 + sway * Math.sin(t * 0.75 + i * 2.4) * 5, i ? -70 : 30);
-        it.pivot.rotation.set(0, 0, sway * Math.sin(t * 0.6 + i * 2) * 0.008);
-        it.g.rotation.set(-0.03, -side * 0.13 * (1 - k * 0.5), 0);
+        // Floating side by side, turned toward each other, drifting gently out of step. The one under
+        // the pointer swings round to face you and comes forward; the other eases back a little
+        // (owner, 2026-12-14).
+        const y0 = -h / 2 + (i ? Hh * 0.03 : -Hh * 0.03);
+        it.pivot.position.set(side * pw * 0.62 * (1 - 0.1 * k), y0 + k * 8 + sway * Math.sin(t * 0.75 + i * 2.4) * 5, (i ? -40 : 20) + k * 110 - ko * 60);
+        it.pivot.rotation.set(0, 0, sway * Math.sin(t * 0.6 + i * 2) * 0.008 * (1 - k));
+        it.g.rotation.set(-0.03 * (1 - k), -side * 0.32 * (1 - k), 0);
+        it.hit.position.set(side * pw * 0.62, y0 + h / 2, i ? -40 : 20); it.hit.rotation.set(0, -side * 0.32, 0);
       } else {
-        // Standing on the glossy floor side by side, the iPhone a step nearer, both only slightly
-        // turned (owner, 2026-12-14: less tilt). The lifted one rises off the floor.
+        // Standing on the glossy floor, both turned toward the point between them, the iPhone nearer.
+        // The one under the pointer comes forward (the Pixel further, as it starts further back),
+        // slides in toward the middle and turns to face you; the other steps back toward the middle
+        // behind it, half hidden, and returns when the pointer leaves (owner, 2026-12-14).
         const floor = Hh / 2 - Hh * 0.075 - hMaxPx();
-        it.pivot.position.set(side * pw * 0.6, floor + k * 22 + sway * Math.sin(t * 0.8 + i * 2.2) * 3, i ? -90 : 40);
+        const x = side * pw * 0.64 * (1 - 0.3 * k - 0.32 * ko);
+        it.pivot.position.set(x, floor + k * 10 + sway * Math.sin(t * 0.8 + i * 2.2) * 3 * (1 - k), (i ? -110 : 50) + k * (i ? 230 : 110) - ko * 150);
         it.pivot.rotation.set(0, 0, 0);
-        it.g.rotation.set(0, -side * 0.14 * (1 - k * 0.5), 0);
+        it.g.rotation.set(0, -side * 0.34 * (1 - 0.85 * k) - side * 0.12 * ko, 0);
+        it.hit.position.set(side * pw * 0.64, floor + h / 2, i ? -110 : 50); it.hit.rotation.set(0, -side * 0.34, 0);
         u.uFloor.value = floor; u.uFade.value = h * 0.38;
         mirror.position.y = 2 * floor; mirrorIn.rotation.copy(root.rotation);
         it.m.position.copy(it.pivot.position); it.m.rotation.copy(it.pivot.rotation);
@@ -697,7 +705,8 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
       P.set(0, layout === 'fan' ? it.h * pw * 0.55 : 0, 0).applyMatrix4(it.pivot.matrixWorld).project(camera);
       const v = (i ? glow.material.uniforms.uB : glow.material.uniforms.uA).value;
       const sx = (P.x + 1) / 2 * W * pr, sy = (P.y + 1) / 2 * Hh * pr;
-      if (layout === 'fan') v.set(sx, sy, pw * 1.1 * pr, it.h * pw * 0.6 * pr); else v.set(sx, sy, pw * 0.75 * pr, pw * 0.12 * pr);
+      // No glow behind the floating pair (owner, 2026-12-14: too strong); pools of light on the floor.
+      if (layout === 'fan') v.set(sx, sy, 1e-3, 1e-3); else v.set(sx, sy, pw * 0.75 * pr, pw * 0.12 * pr);
     });
     // Callouts popping out of the screens: each pinned to a point on its phone (x, y from the
     // screen's middle, in phone widths), set off to one side, bobbing a little on its own.
@@ -737,8 +746,10 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
       if (!(top && top.closest('a,button,#orbi'))) {
         ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
         ray.setFromCamera(ndc, camera);
-        const h = ray.intersectObjects(items.map((it) => it.pivot), true)[0];
-        if (h) over = items.find((it) => { let o = h.object; while (o && o !== it.pivot) o = o.parent; return o === it.pivot; });
+        const owner = (o) => items.find((it) => { if (o === it.hit) return true; let p = o; while (p && p !== it.pivot) p = p.parent; return p === it.pivot; });
+        const hits = ray.intersectObjects([...items.map((it) => it.pivot), ...items.map((it) => it.hit)], true).map((x) => owner(x.object));
+        const held = items.find((it) => it.want === 1);
+        over = held && hits.includes(held) ? held : hits[0] || null;
       }
     }
     items.forEach((it) => { it.want = it === over ? 1 : 0; });
