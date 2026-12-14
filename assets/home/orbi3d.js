@@ -468,6 +468,33 @@ export function createOrbi(parent, opts = {}) {
     glow.material.opacity = Math.min(1, pose.glow + 0.25);
     renderer.render(scene, camera);
   }
+  // Going through a portal he's eaten away in 4 px blocks from its surface inward, lit at the edge,
+  // and put back together the same way coming out (owner, 2026-12-14). uLine: the portal's line in
+  // canvas pixels from the bottom; uDir: 1 when the portal is below him, -1 above.
+  const dis = { uDis: { value: 0 }, uLine: { value: 0 }, uDir: { value: 1 }, uSpan: { value: 1 }, uCellD: { value: 4 } };
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material; m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, dis);
+      sh.fragmentShader = 'uniform float uDis, uLine, uDir, uSpan, uCellD;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+        if (uDis > 0.0) {
+          vec2 c = floor(gl_FragCoord.xy / uCellD);
+          float n = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);
+          float left = (gl_FragCoord.y - uLine) * uDir / uSpan - mix(-0.3, 1.3, uDis) + n * 0.35;
+          if (left < 0.0) discard;
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.16, 0.5, 1.0), uDis * 0.4);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.62, 0.9, 1.0), 1.0 - smoothstep(0.0, 0.07, left));
+        }`);
+    };
+    m.needsUpdate = true;
+  });
+  let shownAt = 1;
+  /** k 0..1: how far he's been eaten; line: the portal's line in his box's own px (0 at its top). */
+  function setDissolve(k, line = 0, dir = 1) {
+    const pr = renderer.getPixelRatio(), H = renderer.domElement.height;
+    dis.uDis.value = k; dis.uDir.value = dir; dis.uLine.value = H - line * pr * H / (560 * pr);
+    dis.uSpan.value = 0.61 * H; dis.uCellD.value = Math.max(1, 4 * H / 560 / shownAt);
+  }
   frame();
   if (hopOnLoad) setTimeout(hop, 700);
 
@@ -483,11 +510,12 @@ export function createOrbi(parent, opts = {}) {
   /** The page shows the canvas scaled by [s]; render only the pixels that needs
    *  (in quarter steps, so a flight between slots doesn't resize every frame). */
   function setDisplayScale(s) {
+    shownAt = s;
     // Up to 3x, so he stays sharp when a big screen scales him past his box.
     const pr = Math.min(3, Math.max(0.5, Math.ceil(Math.min(devicePixelRatio, 3) * s * 4) / 4));
     if (pr === renderer.getPixelRatio()) return;
     renderer.setPixelRatio(pr);
     resize();
   }
-  return { hop, setFlight, setDisplayScale, setLook: (x, y) => { lookX = x; lookY = y; }, canvas: el };
+  return { hop, setFlight, setDisplayScale, setDissolve, setLook: (x, y) => { lookX = x; lookY = y; }, canvas: el };
 }

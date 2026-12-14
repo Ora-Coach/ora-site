@@ -988,7 +988,8 @@ export function createLineup(stage, { screens }) {
       const bob = reduce ? 0 : Math.sin(t * 0.8 + it.j * 1.3) * 3 * (1 - pop) * (1 - e);
       it.pivot.position.set(Math.sign(s) * sl.x, cy + bob - h * sc / 2, zf);
       const px = Math.sign(s) * sl.x, face = 1 - glide;
-      const yaw = (Math.atan((cx - px) / D) - Math.atan(-px / D)) * 0.9 * face, pitch = Math.max(-0.12, Math.min(0.12, -Math.atan((cyc - cy) / D) * 0.6)) * face;
+      // A small turn only (owner, 2026-12-14: less freedom).
+      const yaw = (Math.atan((cx - px) / D) - Math.atan(-px / D)) * 0.4 * face, pitch = Math.max(-0.06, Math.min(0.06, -Math.atan((cyc - cy) / D) * 0.3)) * face;
       it.g.rotation.set(-0.04 * pop + pitch, -Math.tanh(s * 0.55) * 0.62 * (1 - glide) + yaw, 0);
       if (sink > 0) { P.set(Math.sign(s) * sl.x, cy + bob, zf); it.mid.value.set(P.x, P.y, sc / 2, h * sc / 2); }
       it.foot.value = cy - h * pw * (1 + 0.12 * pop) / 2 - 5; // its floor line, just under it, steady while it bobs or goes in
