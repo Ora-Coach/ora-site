@@ -909,17 +909,76 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
     leave() { if (!go) return false; go = false; draw(); return items.some((it) => (it.a ?? 0) > 0.5); } };
 }
 
-/** A pixel-art "secret theme" screen: a big ? on the night sky, drawn small and scaled up blocky. */
-function secretScreen(label) {
-  const w = 66, h = 143, c = document.createElement('canvas'); c.width = w; c.height = h;
-  const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, h);
-  gr.addColorStop(0, '#0b1640'); gr.addColorStop(1, '#050915'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
-  for (let i = 0; i < 70; i++) { x.fillStyle = Math.random() < 0.7 ? '#3d5fa8' : '#ffd45c'; x.fillRect(Math.random() * w | 0, Math.random() * h | 0, 1, 1); }
-  x.fillStyle = '#5aa2ff'; x.font = 'bold 40px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', w / 2, h * 0.42);
-  x.fillStyle = '#cfe0ff'; x.font = 'bold 7px Arial, sans-serif'; x.fillText(label, w / 2, h * 0.62);
-  const big = document.createElement('canvas'); big.width = w * 10; big.height = h * 10;
-  const b = big.getContext('2d'); b.imageSmoothingEnabled = false; b.drawImage(c, 0, 0, big.width, big.height);
-  const t = new THREE.CanvasTexture(big); t.colorSpace = THREE.SRGBColorSpace; return t;
+/** The screen for the themes the site doesn't show (owner, 2026-12-14): limited-time and secret
+ *  themes. The words and the ? are sharp, at full quality; behind them, an aurora, stars and rising
+ *  embers drawn in big pixel blocks. Animated: tick(t) redraws it. [v] picks the wording. */
+const SECRET_COPY = [
+  { pill: 'Limited time', title: 'Seasonal themes', sub: 'Here for a season, then gone.' },
+  { pill: 'Secret', title: 'Hidden themes', sub: "Some you'll have to find." },
+  { pill: 'Limited & secret', title: 'More to unlock', sub: 'Watch for new drops in the app.' },
+];
+function secretScreen(v) {
+  const w = 462, h = 1004, CELL = 11, sw = Math.ceil(w / CELL), sh = Math.ceil(h / CELL);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'), px = document.createElement('canvas'); px.width = sw; px.height = sh;
+  const p = px.getContext('2d'), img = p.createImageData(sw, sh), D = img.data;
+  const copy = SECRET_COPY[v % SECRET_COPY.length], hue = [[90, 160, 255], [170, 120, 255], [255, 205, 90]][v % 3];
+  const stars = Array.from({ length: 60 }, () => [Math.random() * sw | 0, Math.random() * sh | 0, Math.random() * 6.28, Math.random() < 0.2]);
+  const embers = Array.from({ length: 34 }, () => [Math.random() * sw, Math.random() * sh, 2 + Math.random() * 5, Math.random()]);
+  const t0 = new THREE.CanvasTexture(c); t0.colorSpace = THREE.SRGBColorSpace; t0.anisotropy = 8;
+  const font = (getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif');
+  function tick(t) {
+    // The pixel layer: night sky, a slow aurora band, twinkling stars, embers rising.
+    for (let yy = 0; yy < sh; yy++) for (let xx = 0; xx < sw; xx++) {
+      const k = (yy * sw + xx) * 4, fy = yy / sh;
+      let r = 6 + 8 * (1 - fy), g = 10 + 14 * (1 - fy), b = 30 + 34 * (1 - fy);
+      const band = Math.sin(xx * 0.28 + t * 0.9 + Math.sin(yy * 0.07 + t * 0.4) * 2.2) * 0.5 + 0.5;
+      const near = Math.exp(-Math.pow((fy - 0.36 - 0.05 * Math.sin(xx * 0.15 + t * 0.6)) / 0.15, 2));
+      const a = Math.floor(band * near * 5) / 5 * 0.75; // stepped, so it reads as blocks
+      r += hue[0] * a * 0.9; g += hue[1] * a * 0.9; b += hue[2] * a;
+      D[k] = r; D[k + 1] = g; D[k + 2] = b; D[k + 3] = 255;
+    }
+    for (const [sx, sy, ph, gold] of stars) {
+      const tw = 0.35 + 0.65 * Math.max(0, Math.sin(t * 2.2 + ph)), k = (sy * sw + sx) * 4;
+      const col = gold ? [255, 212, 92] : [120, 160, 255];
+      D[k] = D[k] + (col[0] - D[k]) * tw; D[k + 1] = D[k + 1] + (col[1] - D[k + 1]) * tw; D[k + 2] = D[k + 2] + (col[2] - D[k + 2]) * tw;
+    }
+    for (const e of embers) {
+      e[1] -= e[2] * 0.016; if (e[1] < -1) { e[1] = sh + 1; e[0] = Math.random() * sw; }
+      const ex = e[0] + Math.sin(t * 1.5 + e[3] * 9) * 1.2 | 0, ey = e[1] | 0; if (ex < 0 || ex >= sw || ey < 0 || ey >= sh) continue;
+      const k = (ey * sw + ex) * 4, f = Math.min(1, e[1] / sh * 1.6);
+      D[k] = 255 * f + D[k] * (1 - f) * 0.5; D[k + 1] = (e[3] < 0.5 ? 200 : 235) * f + D[k + 1] * (1 - f); D[k + 2] = (e[3] < 0.5 ? 255 : 140) * f + D[k + 2] * (1 - f);
+    }
+    p.putImageData(img, 0, 0);
+    x.imageSmoothingEnabled = false; x.drawImage(px, 0, 0, sw * CELL, sh * CELL);
+    // The sharp part: a glowing ? in a ring of orbiting blocks, then the words.
+    const cx = w / 2, cy = h * 0.36;
+    x.imageSmoothingEnabled = true;
+    const glow = x.createRadialGradient(cx, cy, 10, cx, cy, 200);
+    glow.addColorStop(0, `rgba(${hue.join(',')},0.38)`); glow.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = glow; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 22; i++) {
+      const a = t * 0.7 + i / 22 * Math.PI * 2, rr = 175 + 8 * Math.sin(t * 2 + i);
+      const bx = cx + Math.cos(a) * rr, by = cy + Math.sin(a) * rr * 0.5, front = Math.sin(a) > 0;
+      x.fillStyle = i % 3 ? `rgba(${hue.join(',')},${front ? 0.95 : 0.35})` : `rgba(255,255,255,${front ? 0.95 : 0.3})`;
+      const sz = front ? 18 : 11; x.fillRect(Math.round(bx / 4) * 4 - sz / 2, Math.round(by / 4) * 4 - sz / 2, sz, sz);
+    }
+    x.save(); x.textAlign = 'center'; x.textBaseline = 'middle';
+    const qg = x.createLinearGradient(0, cy - 120, 0, cy + 120); qg.addColorStop(0, '#ffffff'); qg.addColorStop(0.45, `rgb(${hue.join(',')})`); qg.addColorStop(1, '#2a6bff');
+    x.shadowColor = `rgba(${hue.join(',')},0.9)`; x.shadowBlur = 40 + 10 * Math.sin(t * 2.4);
+    x.font = `900 250px ${font}`; x.fillStyle = qg; x.fillText('?', cx, cy + 8 + 4 * Math.sin(t * 1.6));
+    x.shadowBlur = 0;
+    // The pill
+    x.font = `800 23px ${font}`; const label = copy.pill.toUpperCase(), lw = x.measureText(label).width + 40, py = h * 0.6;
+    x.fillStyle = `rgba(${hue.join(',')},0.16)`; x.strokeStyle = `rgba(${hue.join(',')},0.8)`; x.lineWidth = 2;
+    x.beginPath(); x.roundRect(cx - lw / 2, py - 22, lw, 44, 22); x.fill(); x.stroke();
+    x.fillStyle = `rgb(${hue.map((q) => Math.min(255, q + 70)).join(',')})`; x.fillText(label, cx, py + 1);
+    x.font = `800 50px ${font}`; x.fillStyle = '#ffffff'; x.shadowColor = 'rgba(0,0,0,0.5)'; x.shadowBlur = 12; x.fillText(copy.title, cx, h * 0.68);
+    x.shadowBlur = 0; x.font = `500 27px ${font}`; x.fillStyle = '#b9cdf2'; x.fillText(copy.sub, cx, h * 0.735);
+    x.restore();
+    t0.needsUpdate = true;
+  }
+  tick(0);
+  return { t: t0, tick };
 }
 
 /** The Customize section (owner, 2026-12-13): the same iPhone in each app theme, floating in a shallow
@@ -929,7 +988,7 @@ function secretScreen(label) {
  *  (owner, 2026-12-14): a phone leaving the arc turns to face front and is eaten away into its middle
  *  in pixels, barely shrinking, while the portal pulls pixels in; the next one comes out of the other
  *  the same way in reverse, pushing pixels out.
- *  [screens]: [name, image], or [name, null] for a secret theme. */
+ *  [screens]: [name, image], or [name, null, variant] for the limited-time and secret themes. */
 export function createLineup(stage, { screens }) {
   const canvas = document.createElement('canvas');
   canvas.className = 'ph3d-sc'; canvas.setAttribute('aria-hidden', 'true');
@@ -948,7 +1007,7 @@ export function createLineup(stage, { screens }) {
   const u = { uFade: { value: 100 }, uCell: { value: 4 }, uTime: { value: 0 } };
   const h = KINDS.ios.H / KINDS.ios.W, M = screens.length, ROOM = 56; // ROOM: under the floor, for the name and arrows
   let SHOW = 3; // phones each side of the middle one: as many as the width fits
-  const tex = screens.map(([, src]) => src ? { src, t: null } : { t: secretScreen('SECRET') });
+  const tex = screens.map(([, src, v]) => { if (src) return { src, t: null }; const sc = secretScreen(v || 0); return { t: sc.t, tick: sc.tick }; });
   // The screens decode in the background two sections early and go to the graphics card one per
   // frame, so arriving never stalls on 27 images at once (owner, 2026-12-14: it froze at first).
   const queue = [], blank = new THREE.DataTexture(new Uint8Array([4, 4, 6, 255]), 1, 1); blank.needsUpdate = true;
@@ -997,6 +1056,38 @@ export function createLineup(stage, { screens }) {
     const m = pivot.clone(); own(m, (x) => mirrored(x, foot)); mirrorIn.add(m);
     return { g, pivot, m, j, sink, mid, foot, scr: [g, m.children[0]].map((x) => x.getObjectByName('screen')), e: 0 };
   });
+  // Around the limited-time and secret phones: pixel sparks leaving the phone's edges and drifting up
+  // and away (owner, 2026-12-14). Not reflected.
+  const sparkU = { uT: { value: 0 }, uPx: { value: 4 }, uK: { value: 1 } };
+  items.forEach((it) => {
+    if (!tex[it.j].tick) return;
+    const N = 160, pos = new Float32Array(N * 3), seed = new Float32Array(N * 4), hh = h / 2;
+    for (let i = 0; i < N; i++) {
+      const per = Math.random() * 2 * (1 + 2 * hh), edge = per < 1 ? [per - 0.5, hh] : per < 1 + 2 * hh ? [0.5, hh - (per - 1)] : per < 2 + 2 * hh ? [0.5 - (per - 1 - 2 * hh), -hh] : [-0.5, -hh + (per - 2 - 2 * hh)];
+      pos.set([edge[0], edge[1], 0.02], i * 3); seed.set([Math.random(), 0.25 + Math.random() * 0.45, Math.random(), Math.random()], i * 4);
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('seed', new THREE.BufferAttribute(seed, 4));
+    const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
+      uniforms: { ...sparkU, uSink: it.sink, uV: { value: (screens[it.j][2] || 0) % 3 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: `uniform float uT, uPx, uSink; attribute vec4 seed; varying float vA; varying float vC;
+        void main() {
+          float life = fract(seed.x + uT * seed.y * 0.5);
+          vec2 out2 = normalize(position.xy * vec2(1.0, 0.45) + 0.0001);
+          vec3 p = position + vec3(out2 * life * (0.12 + 0.2 * seed.z) + vec2(sin(uT * 2.0 + seed.w * 20.0) * 0.02, life * 0.35), 0.0);
+          vA = (1.0 - life) * smoothstep(0.0, 0.1, life) * (1.0 - clamp(uSink * 4.0, 0.0, 1.0));
+          vC = seed.w;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); gl_PointSize = uPx * (seed.z > 0.75 ? 2.0 : 1.0);
+        }`,
+      fragmentShader: `uniform float uV; varying float vA; varying float vC;
+        void main() {
+          vec3 a = uV < 0.5 ? vec3(0.35, 0.63, 1.0) : uV < 1.5 ? vec3(0.67, 0.47, 1.0) : vec3(1.0, 0.8, 0.35);
+          vec3 col = vC > 0.75 ? vec3(1.0) : vC > 0.45 ? vec3(1.0, 0.83, 0.36) : a;
+          gl_FragColor = vec4(col * vA, vA);
+        }`,
+    }));
+    pts.frustumCulled = false; pts.renderOrder = 3; it.g.add(pts);
+  });
+  let secretAt = 0;
 
   // The portals: an upright oval at each end, in 4 px blocks like the first screen's pools, with rings
   // falling into its middle; its reflection on the floor; and a burst of pixels as a phone passes.
@@ -1193,6 +1284,9 @@ export function createLineup(stage, { screens }) {
     raf = 0; if (!pw) return;
     upload();
     const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t; u.uTime.value = t % 1000;
+    sparkU.uT.value = t % 1000; sparkU.uPx.value = 4 * renderer.getPixelRatio();
+    // The limited-time and secret screens move, about 30 times a second, only while on show.
+    if (!reduce && t - secretAt > 0.033) { secretAt = t; for (const it of items) if (it.pivot.visible && tex[it.j].tick) tex[it.j].tick(t); }
     pose(t, dt); renderer.render(scene, camera);
     if (seen && !document.hidden && (!reduce || drag || anim)) draw(); else last = 0;
   }

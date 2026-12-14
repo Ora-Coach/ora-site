@@ -930,7 +930,7 @@ import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14m';
 import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14f';
 import { createMind } from '/assets/home/mind.js?v=2026-12-14d';
 import { createPsy } from '/assets/home/psy.js?v=2026-12-14g';
-import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zx';
+import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zz';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
@@ -956,7 +956,9 @@ if (!matchMedia('(max-width: 860px)').matches) {
   const THEMES = [['ora', 'Dark'], ['ocean', 'Ocean'], ['midnight', 'Midnight'], ['sunset', 'Sunset'], ['forest', 'Forest'], ['sakura', 'Sakura'], ['carbon', 'Carbon'], ['aurora', 'Aurora'], null,
     ['ember', 'Ember'], ['galaxy', 'Galaxy'], ['gold_rush', 'Gold Rush'], ['olympus', 'Olympus'], ['frost', 'Frost'], ['unbreakable', 'Unbreakable'], ['iron_forge', 'Iron Forge'], ['deep_current', 'Deep Current'], null,
     ['making_waves', 'Making Waves'], ['mountain_mover', 'Mountain Mover'], ['titan', 'Titan'], ['workhorse', 'Workhorse'], ['plate_crusher', 'Plate Crusher'], ['in_rhythm', 'In Rhythm'], ['early_bird', 'Early Bird'], ['night_owl', 'Night Owl'], ['on_course', 'On Course'], ['team_captain', 'Team Captain'], ['pro_prism', 'Prism · Pro'], null];
-  createLineup(document.querySelector('#style .stage'), { screens: THEMES.map((t) => t ? [t[1], `/assets/home/cz/${t[0]}.webp?v=2026-12-14b`] : ['Secret theme', null]) });
+  // The limited-time and secret themes each get a screen saying so (owner, 2026-12-14).
+  let sv = 0; const SECRET_NAMES = ['Limited-time themes', 'Secret themes', 'More to unlock'];
+  createLineup(document.querySelector('#style .stage'), { screens: THEMES.map((t) => t ? [t[1], `/assets/home/cz/${t[0]}.webp?v=2026-12-14b`] : [SECRET_NAMES[sv % 3], null, sv++]) });
 }
 const orbi = createOrbi(box, { hopOnLoad: !reduce, jump: 0.22, target: 1.2, onHop: () => { if (!chatHop) window.__hops = (window.__hops || 0) + 1; } }); // test hook: travel jumps only
 let chatHop = false;
