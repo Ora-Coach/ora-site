@@ -22,7 +22,8 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel }) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, R.w, R.h);
     const E = eyes(), Q = quads();
     // Only while a phone is held: the hovered one, as far as it is pulled out (owner, 2026-12-14).
-    let level = 0;
+    let level = 0, ripple = 0;
+    if (Q) for (const q of Q) if (q) ripple = Math.max(ripple, q.swap || 0);
     if (E && Q) {
       g.globalCompositeOperation = 'lighter';
       const ox = R.x - scrollX, oy = R.y - scrollY;
@@ -72,8 +73,8 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel }) {
       });
       g.globalCompositeOperation = 'source-over';
     }
-    onLevel?.(on ? level : 0);
-    if (on && !reduce && !document.hidden) raf = requestAnimationFrame(frame); else { last = 0; g.clearRect(0, 0, R.w, R.h); onLevel?.(0); }
+    onLevel?.(on ? level : 0, on ? ripple : 0);
+    if (on && !reduce && !document.hidden) raf = requestAnimationFrame(frame); else { last = 0; g.clearRect(0, 0, R.w, R.h); onLevel?.(0, 0); }
   }
   addEventListener('pointermove', () => { boost = 1; }, { passive: true });
   addEventListener('resize', measure);

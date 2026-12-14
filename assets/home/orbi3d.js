@@ -70,7 +70,7 @@ function makeScreen() {
   // line sweeps it and rings spin round each eye; in psy mode (the first screen) the eyes burn
   // brighter and send waves out (owner, 2026-12-14).
   function draw(open, fx) {
-    const k = fx ? fx.k : 0, t = fx ? fx.t : 0, think = fx && fx.mode === 'think';
+    const k = fx ? fx.k : 0, t = fx ? fx.t : 0, think = fx && fx.mode === 'think', wave = fx && !think ? Math.max(k, fx.ripple || 0) : 0;
     g.clearRect(0, 0, W, H);
     g.drawImage(base, 0, 0);
     if (k > 0.01 && think) {
@@ -92,7 +92,7 @@ function makeScreen() {
     }
     for (const side of [-1, 1]) {
       const cx = px(side * EYE_X), cy = py(EYE_Y), rx = EYE_W * unit * (think ? 1 - 0.25 * k : 1 + 0.06 * k), ry = Math.max(2, EYE_H * unit * open * (think ? 1 - 0.3 * k : 1 + 0.06 * k));
-      if (k > 0.01) {
+      if (k > 0.01 || wave > 0.01) {
         g.save(); g.lineCap = 'round';
         if (think) {
           // Two arcs spinning round the eye, opposite ways: working.
@@ -106,7 +106,7 @@ function makeScreen() {
           g.shadowColor = '#5fb0ff'; g.shadowBlur = 20;
           for (let n = 0; n < 3; n++) {
             const ph = (t * 0.6 + n / 3) % 1;
-            g.strokeStyle = '#9fd6ff'; g.globalAlpha = k * (1 - ph) * 0.7; g.lineWidth = 8 * (1 - ph) + 2;
+            g.strokeStyle = '#9fd6ff'; g.globalAlpha = wave * (1 - ph) * 0.7; g.lineWidth = 8 * (1 - ph) + 2;
             g.beginPath(); g.ellipse(cx, cy, rx * (1.2 + ph * 1.4), ry * (1.1 + ph * 0.9), 0, 0, Math.PI * 2); g.stroke();
           }
         }
@@ -494,17 +494,21 @@ export function createOrbi(parent, opts = {}) {
         if (k >= 1) { blinkStart = -1; nextBlink = now + 2.5 + Math.random() * 3; } else open = 1 - Math.sin(k * Math.PI) * 0.92;
       }
       power += (powerWant - power) * Math.min(1, dt * (powerWant > power ? 5 : 2.5));
-      if (power > 0.01 || powerShown) {
-        eyeOpen = open; powerShown = power > 0.01;
-        screen.draw(open, powerShown ? { k: power, mode: powerMode, t: now } : null);
+      ripple += (rippleWant - ripple) * Math.min(1, dt * 5);
+      if (power > 0.01 || ripple > 0.01 || powerShown) {
+        eyeOpen = open; powerShown = power > 0.01 || ripple > 0.01;
+        // A screen change on the first screen ripples his eyes and nothing else (owner, 2026-12-14).
+        const fx = power > 0.01 ? { k: power, mode: powerMode, t: now, ripple } : ripple > 0.01 ? { k: 0, mode: 'psy', t: now, ripple } : null;
+        screen.draw(open, fx);
       } else if (Math.abs(open - eyeOpen) > 0.02 || (open === 1 && eyeOpen !== 1)) { eyeOpen = open; screen.draw(open); }
       // His body lights up from inside, pulsing faster while he thinks, and a halo opens behind him.
       const pulse = powerMode === 'think' ? 0.75 + 0.25 * Math.sin(now * 9) : 0.8 + 0.2 * Math.sin(now * 2.2);
       const thinking = powerMode === 'think';
       body.material.emissiveIntensity = handle.material.emissiveIntensity = thinking ? power * pulse * 0.55 : power * 0.08;
       face.material.emissiveIntensity = 1.15 + power * 0.5;
-      aura.material.opacity = power * pulse * (thinking ? 0.75 : 0.35); aura.visible = power > 0.01;
-      if (shell) { shell.visible = !thinking && power > 0.01; auraU.uK.value = power; auraU.uT.value = now; }
+      aura.material.opacity = Math.min(1, power * pulse * (thinking ? 0.75 : 1.3)); aura.visible = power > 0.01;
+      aura.scale.setScalar(thinking ? 2.7 : 3.4 + 0.2 * Math.sin(now * 2.2));
+      if (shell) { shell.visible = !thinking && power > 0.01; auraU.uK.value = power; auraU.uT.value = now; auraPx.value = 4 * renderer.getPixelRatio(); }
       // Spin inertia, then ease back to facing the viewer.
       if (!dragging) {
         spin += spinVel * dt;
@@ -560,7 +564,7 @@ export function createOrbi(parent, opts = {}) {
     };
     m.needsUpdate = true;
   });
-  let shownAt = 1, ground = 1, groundOn = true, power = 0, powerWant = 0, powerMode = 'think', powerShown = false, shell = null;
+  let shownAt = 1, ground = 1, groundOn = true, power = 0, powerWant = 0, powerMode = 'think', powerShown = false, shell = null, auraPx = null, ripple = 0, rippleWant = 0;
   const auraU = { uK: { value: 0 }, uT: { value: 0 } };
   /** k 0..1: how far he's been eaten; line: the portal's line in his box's own px (0 at its top). */
   function setDissolve(k, line = 0, dir = 1) {
@@ -569,35 +573,42 @@ export function createOrbi(parent, opts = {}) {
     dis.uSpan.value = 0.61 * H; dis.uCellD.value = Math.max(1, 4 * H / 560 / shownAt);
   }
   frame();
-  // His telekinetic aura (owner, 2026-12-14): a shell of light just outside his body and handle,
-  // brightest at the silhouette, flickering upward like heat in 4 px blocks.
-  const auraMat = (push, gain) => new THREE.ShaderMaterial({
-    uniforms: { ...auraU, uP: { value: push }, uG: { value: gain } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `uniform float uT, uK, uP; varying vec3 vN, vV; varying float vY;
-      void main() {
-        vec3 p = position + normal * (uP * (0.6 + 0.4 * uK) + 0.025 * sin(uT * 3.0 + position.y * 7.0 + position.x * 5.0));
-        vec4 wp = modelMatrix * vec4(p, 1.0);
-        vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); vY = wp.y;
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }`,
-    fragmentShader: `uniform float uT, uK, uG; varying vec3 vN, vV; varying float vY;
-      float h(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
-      float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y); }
-      void main() {
-        vec2 c = floor(gl_FragCoord.xy / 4.0);
-        float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.6);
-        float flame = vn(vec2(c.x * 0.25, c.y * 0.12 - uT * 2.6)) * 0.7 + vn(vec2(c.x * 0.6, c.y * 0.3 - uT * 4.0)) * 0.3;
-        float a = rim * (0.3 + 1.3 * flame * flame) * uK * uG;
-        if (a < 0.04) discard;
-        vec3 col = mix(vec3(0.12, 0.42, 1.0), vec3(0.7, 0.92, 1.0), smoothstep(0.5, 1.0, flame * rim * 1.5));
-        gl_FragColor = vec4(col * a, a);
-      }`,
-  });
-  shell = new THREE.Group();
-  // A bright layer close to him and a wider, fainter one that flickers further out.
-  for (const [push, gain] of [[0.06, 1.3], [0.2, 0.75]]) for (const m of [body, handle]) { const c = new THREE.Mesh(m.geometry, auraMat(push, gain)); c.position.copy(m.position); c.rotation.copy(m.rotation); c.scale.copy(m.scale); c.renderOrder = 5; shell.add(c); }
-  shell.visible = false; inner.add(shell);
+  // His telekinetic aura (owner, 2026-12-14): a soft glow behind him, and sparks of light leaving
+  // every part of his body and handle, outward in all directions, fading as they go.
+  {
+    const N = 1100, seed = new Float32Array(N * 4), pos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      let x, y, z;
+      if (i < N * 0.8) { // the bell
+        const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u);
+        x = r * Math.cos(a); y = u * RY; z = r * Math.sin(a);
+      } else { // the handle arch
+        const v = Math.random(), a = Math.PI * v; x = -Math.cos(a) * 0.5; y = 0.75 + Math.sin(a) * 0.47; z = (Math.random() - 0.5) * 0.3;
+      }
+      pos.set([x, y, z], i * 3); seed.set([Math.random(), 0.25 + Math.random() * 0.5, Math.random(), Math.random()], i * 4);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('seed', new THREE.BufferAttribute(seed, 4));
+    const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
+      uniforms: { ...auraU, uPx: { value: 4 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: `uniform float uT, uK, uPx; attribute vec4 seed; varying float vA; varying float vHot;
+        void main() {
+          vec3 n = normalize(position * vec3(1.0, 1.0 / ${RY.toFixed(4)}, 1.0) + vec3(0.0, 0.0001, 0.0));
+          if (position.y > 0.7) n = normalize(vec3(position.x, position.y - 0.75, position.z) + vec3(0.0, 0.2, 0.0));
+          float life = fract(seed.x + uT * seed.y);
+          vec3 p = position + n * (0.03 + life * (0.3 + 0.45 * seed.z)) + vec3(0.0, life * 0.06, 0.0);
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          vec3 vn = normalize(mat3(modelViewMatrix) * n);
+          vA = min(1.0, 1.6 * uK * (1.0 - life) * smoothstep(0.0, 0.1, life)) * (1.0 - 0.85 * smoothstep(0.35, 0.85, vn.z)); // keep his face clear
+          vHot = step(0.8, seed.w);
+          gl_Position = projectionMatrix * mv; gl_PointSize = uPx * (vHot > 0.5 ? 1.0 : 1.0);
+        }`,
+      fragmentShader: `varying float vA; varying float vHot;
+        void main() { gl_FragColor = vec4(mix(vec3(0.25, 0.6, 1.0), vec3(0.8, 0.94, 1.0), vHot) * vA, vA); }`,
+    }));
+    pts.frustumCulled = false; pts.visible = false; inner.add(pts); shell = pts;
+    auraPx = pts.material.uniforms.uPx;
+  }
   if (hopOnLoad) setTimeout(hop, 700);
 
   /** Drive a flight from the page: setFlight({ crouch: k }) to squat,
@@ -630,5 +641,5 @@ export function createOrbi(parent, opts = {}) {
       return [r.left + (EP.x + 1) / 2 * r.width, r.top + (1 - EP.y) / 2 * r.height];
     });
   }
-  return { hop, eyePoints, setFlight, setDisplayScale, setDissolve, setPower: (k, mode) => { powerWant = k; if (mode) powerMode = mode; }, setShadow: (on) => { groundOn = on; }, setLook: (x, y) => { lookX = x; lookY = y; }, canvas: el };
+  return { hop, eyePoints, setFlight, setDisplayScale, setDissolve, setRipple: (k) => { rippleWant = k; }, setPower: (k, mode) => { powerWant = k; if (mode) powerMode = mode; }, setShadow: (on) => { groundOn = on; }, setLook: (x, y) => { lookX = x; lookY = y; }, canvas: el };
 }
