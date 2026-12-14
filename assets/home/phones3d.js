@@ -590,8 +590,21 @@ export function createPhones(hero, sets) {
     playing = now; if (now) arrive(0.2); else { setOver(null); leave(); }
     draw();
   }).observe(hero, { attributes: true, attributeFilter: ['class'] });
+  // Each phone's corners on screen (client px), while it is here: for Orbi's hold on them.
+  const QV = new THREE.Vector3();
+  function quads() {
+    const r = canvas.getBoundingClientRect();
+    return [L, R].map((g) => {
+      const p = st.get(g), k = KINDS[g === L ? 'ios' : 'and'];
+      if (!g.visible || p.here < 0.3) return null;
+      return { here: p.here, pts: [[-0.5, k.h / 2], [0.5, k.h / 2], [0.5, -k.h / 2], [-0.5, -k.h / 2]].map(([a, b]) => {
+        QV.set(a, b, 0).applyMatrix4(g.matrixWorld).project(camera);
+        return [r.left + (QV.x + 1) / 2 * r.width, r.top + (1 - QV.y) / 2 * r.height];
+      }) };
+    });
+  }
   layout();
-  return { layout };
+  return { layout, quads };
 }
 
 /** The phones in a section beside its text (owner, 2026-12-13: real phones, styled like a product site,
@@ -731,7 +744,8 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
         // Both swing apart while they pass in depth, so they never cut through each other (owner,
         // 2026-12-14), then settle: the front one a little in, the back one a little in behind it.
         const x = side * pw * 0.64 * (1 + 0.55 * Math.sin(Math.PI * k) + 0.6 * Math.sin(Math.PI * ko) - 0.12 * k - 0.18 * ko);
-        it.pivot.position.set(x, floor + k * 10 + sway * Math.sin(t * 0.8 + i * 2.2) * 3 * (1 - k), (i ? -110 : 50) + k * (i ? 230 : 110) - ko * 170);
+        // Breathing only ever lifts it off the floor, never into it.
+        it.pivot.position.set(x, floor + 2 + k * 10 + sway * (0.5 + 0.5 * Math.sin(t * 0.8 + i * 2.2)) * 5 * (1 - k), (i ? -110 : 50) + k * (i ? 230 : 110) - ko * 170);
         it.pivot.rotation.set(0, 0, 0);
         it.g.rotation.set(0, -side * 0.34 * (1 - 0.85 * k) - side * 0.12 * ko, 0);
         it.hit.position.set(side * pw * 0.64, floor + h / 2, i ? -110 : 50); it.hit.rotation.set(0, -side * 0.34, 0);
@@ -784,7 +798,9 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
       const it = items[c.on]; it.g.updateWorldMatrix(true, false);
       P.set(c.at[0], c.at[1], 0.02).applyMatrix4(it.g.matrixWorld).project(camera);
       // Straddling the phone's outer edge, kept inside the window.
-      let x = (P.x + 1) / 2 * CW - pad.l + c.side * pw * c.out - c.w / 2;
+      // Its inner edge [inset] px over the phone's outer edge, the rest outside.
+      const ex = (P.x + 1) / 2 * CW - pad.l;
+      let x = c.side < 0 ? ex + c.inset - c.w : ex - c.inset;
       x = Math.max(16 - stageX, Math.min(innerWidth - 16 - stageX - c.w, x));
       const y = (1 - P.y) / 2 * CH - pad.t + (reduce ? 0 : Math.sin(t * 0.9 + n * 1.7) * 4);
       c.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translateY(-50%)`;
@@ -792,7 +808,7 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
   }
   const chipEls = chips.map((c) => {
     const el = document.createElement('div'); el.className = 'chip3d'; el.innerHTML = c.html; stage.appendChild(el);
-    return { ...c, out: c.out ?? 0, w: 0, el };
+    return { ...c, inset: c.inset ?? 44, w: 0, el };
   });
   function hMaxPx() { return Math.max(...items.map((it) => it.h)) * pw; }
   let raf = 0;

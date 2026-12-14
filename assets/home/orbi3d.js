@@ -66,15 +66,56 @@ function makeScreen() {
   // Alpha: the stadium shape, softly antialiased.
   const mask = document.createElement('canvas'); mask.width = W; mask.height = H;
   const m = mask.getContext('2d'); m.fillStyle = '#000'; m.fillRect(0, 0, W, H); m.fillStyle = '#fff'; stadium(m); m.fill();
-  function draw(open) {
+  // fx: { k: 0..1, mode: 'think' | 'psy', t: seconds }. Thinking, data runs across the glass, a scan
+  // line sweeps it and rings spin round each eye; in psy mode (the first screen) the eyes burn
+  // brighter and send waves out (owner, 2026-12-14).
+  function draw(open, fx) {
+    const k = fx ? fx.k : 0, t = fx ? fx.t : 0, think = fx && fx.mode === 'think';
     g.clearRect(0, 0, W, H);
     g.drawImage(base, 0, 0);
+    if (k > 0.01 && think) {
+      g.save(); stadium(g); g.clip();
+      // Rows of data streaming sideways, in pixel dashes.
+      for (let row = 0, y = 10; y < H - 6; row++, y += 14) {
+        const sp = 140 + ((row * 37) % 5) * 70, dir = row % 2 ? 1 : -1;
+        for (let j = 0; j < 9; j++) {
+          const len = 18 + ((row * 13 + j * 29) % 7) * 14, x = ((j * 157 + row * 61 + dir * t * sp) % (W + 200) + W + 200) % (W + 200) - 100;
+          g.fillStyle = `rgba(${(row + j) % 4 ? '80,160,255' : '190,230,255'},${(0.28 * k).toFixed(3)})`;
+          for (let q = 0; q < len; q += 8) g.fillRect(Math.round((x + q) / 6) * 6, y, 5, 5);
+        }
+      }
+      // A bright scan line sweeping up and down.
+      const sy = (0.5 + 0.5 * Math.sin(t * 3.1)) * H, sg = g.createLinearGradient(0, sy - 30, 0, sy + 30);
+      sg.addColorStop(0, 'rgba(120,200,255,0)'); sg.addColorStop(0.5, `rgba(170,225,255,${(0.45 * k).toFixed(3)})`); sg.addColorStop(1, 'rgba(120,200,255,0)');
+      g.fillStyle = sg; g.fillRect(0, sy - 30, W, 60);
+      g.restore();
+    }
     for (const side of [-1, 1]) {
-      const cx = px(side * EYE_X), cy = py(EYE_Y), rx = EYE_W * unit, ry = Math.max(2, EYE_H * unit * open);
+      const cx = px(side * EYE_X), cy = py(EYE_Y), rx = EYE_W * unit * (think ? 1 - 0.25 * k : 1 + 0.06 * k), ry = Math.max(2, EYE_H * unit * open * (think ? 1 - 0.3 * k : 1 + 0.06 * k));
+      if (k > 0.01) {
+        g.save(); g.lineCap = 'round';
+        if (think) {
+          // Two arcs spinning round the eye, opposite ways: working.
+          g.shadowColor = '#4aa8ff'; g.shadowBlur = 24;
+          for (const [r, w, sp, len, col] of [[1.55, 12, 5.2, 1.7, '#bfe6ff'], [1.95, 7, -3.4, 2.6, '#5fb0ff']]) {
+            g.strokeStyle = col; g.globalAlpha = k; g.lineWidth = w;
+            for (const off of [0, Math.PI]) { g.beginPath(); g.ellipse(cx, cy, rx * r, EYE_H * unit * 0.72 * r, 0, t * sp + off, t * sp + off + len / 2); g.stroke(); }
+          }
+        } else {
+          // Waves of light leaving the eyes.
+          g.shadowColor = '#5fb0ff'; g.shadowBlur = 20;
+          for (let n = 0; n < 3; n++) {
+            const ph = (t * 0.6 + n / 3) % 1;
+            g.strokeStyle = '#9fd6ff'; g.globalAlpha = k * (1 - ph) * 0.7; g.lineWidth = 8 * (1 - ph) + 2;
+            g.beginPath(); g.ellipse(cx, cy, rx * (1.2 + ph * 1.4), ry * (1.1 + ph * 0.9), 0, 0, Math.PI * 2); g.stroke();
+          }
+        }
+        g.restore();
+      }
       g.save();
       // Light, not paint: a wide soft bloom, then the bright core.
       g.fillStyle = '#eaf6ff';
-      for (const [blur, color] of [[70, '#2f86ff'], [34, '#6fb6ff'], [12, '#cfe8ff']]) {
+      for (const [blur, color] of (k > 0.01 && !think ? [[110, '#2f86ff'], [60, '#6fb6ff'], [22, '#dff1ff']] : [[70, '#2f86ff'], [34, '#6fb6ff'], [12, '#cfe8ff']])) {
         g.shadowColor = color; g.shadowBlur = blur;
         g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill();
       }
@@ -356,6 +397,15 @@ export function createOrbi(parent, opts = {}) {
   shadow.position.y = 0.001;
   scene.add(shadow);
   scene.add(glow);
+  // A halo behind him, for when he lights up.
+  const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(120,190,255,0.9)'); gr.addColorStop(0.35, 'rgba(47,134,255,0.45)'); gr.addColorStop(1, 'rgba(47,134,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+  })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+  aura.scale.set(2.7, 2.7, 1); aura.position.set(0, 0.25, -1.2); aura.visible = false; bounce.add(aura);
+  body.material.emissive = new THREE.Color(0x1d5bff); handle.material.emissive = new THREE.Color(0x1d5bff);
 
   // ---- interaction state
   let lookX = 0, lookY = 0, curX = 0, curY = 0;
@@ -443,7 +493,16 @@ export function createOrbi(parent, opts = {}) {
         const k = (now - blinkStart) / 0.16;
         if (k >= 1) { blinkStart = -1; nextBlink = now + 2.5 + Math.random() * 3; } else open = 1 - Math.sin(k * Math.PI) * 0.92;
       }
-      if (Math.abs(open - eyeOpen) > 0.02 || (open === 1 && eyeOpen !== 1)) { eyeOpen = open; screen.draw(open); }
+      power += (powerWant - power) * Math.min(1, dt * (powerWant > power ? 5 : 2.5));
+      if (power > 0.01 || powerShown) {
+        eyeOpen = open; powerShown = power > 0.01;
+        screen.draw(open, powerShown ? { k: power, mode: powerMode, t: now } : null);
+      } else if (Math.abs(open - eyeOpen) > 0.02 || (open === 1 && eyeOpen !== 1)) { eyeOpen = open; screen.draw(open); }
+      // His body lights up from inside, pulsing faster while he thinks, and a halo opens behind him.
+      const pulse = powerMode === 'think' ? 0.75 + 0.25 * Math.sin(now * 9) : 0.8 + 0.2 * Math.sin(now * 2.2);
+      body.material.emissiveIntensity = handle.material.emissiveIntensity = power * pulse * (powerMode === 'think' ? 0.55 : 0.4);
+      face.material.emissiveIntensity = 1.15 + power * 0.5;
+      aura.material.opacity = power * pulse * 0.75; aura.visible = power > 0.01;
       // Spin inertia, then ease back to facing the viewer.
       if (!dragging) {
         spin += spinVel * dt;
@@ -499,7 +558,7 @@ export function createOrbi(parent, opts = {}) {
     };
     m.needsUpdate = true;
   });
-  let shownAt = 1, ground = 1, groundOn = true;
+  let shownAt = 1, ground = 1, groundOn = true, power = 0, powerWant = 0, powerMode = 'think', powerShown = false;
   /** k 0..1: how far he's been eaten; line: the portal's line in his box's own px (0 at its top). */
   function setDissolve(k, line = 0, dir = 1) {
     const pr = renderer.getPixelRatio(), H = renderer.domElement.height;
@@ -528,5 +587,16 @@ export function createOrbi(parent, opts = {}) {
     renderer.setPixelRatio(pr);
     resize();
   }
-  return { hop, setFlight, setDisplayScale, setDissolve, setShadow: (on) => { groundOn = on; }, setLook: (x, y) => { lookX = x; lookY = y; }, canvas: el };
+  // Where his eyes are on screen (client px), for effects that come out of them.
+  const EP = new THREE.Vector3();
+  function eyePoints() {
+    const r = el.getBoundingClientRect(); if (!r.width) return null;
+    face.updateWorldMatrix(true, false);
+    return [-1, 1].map((sd) => {
+      const X = sd * EYE_X, Y = EYE_Y, z = Math.sqrt(Math.max(0, 1 - X * X - (Y / RY) ** 2));
+      EP.set(X, Y, z).multiplyScalar(1.004).applyMatrix4(face.matrixWorld).project(camera);
+      return [r.left + (EP.x + 1) / 2 * r.width, r.top + (1 - EP.y) / 2 * r.height];
+    });
+  }
+  return { hop, eyePoints, setFlight, setDisplayScale, setDissolve, setPower: (k, mode) => { powerWant = k; if (mode) powerMode = mode; }, setShadow: (on) => { groundOn = on; }, setLook: (x, y) => { lookX = x; lookY = y; }, canvas: el };
 }
