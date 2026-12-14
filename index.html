@@ -515,7 +515,7 @@ main:focus{outline:none}
 .slot.peek{position:absolute;aspect-ratio:1;z-index:2}
 .planpeek{width:max(150px,min(14vw,22vh));left:50%;bottom:4%;transform:translateX(-50%)}
 #free .copy.ctr{position:relative}
-.freeslot{width:max(110px,min(9vw,15vh));aspect-ratio:1;margin:0 auto 6px}
+.freeslot{--fs:max(150px,min(14vw,23vh));width:var(--fs);aspect-ratio:1;margin:calc(var(--fs) * -.2) auto calc(var(--fs) * -.12)} /* his body is the middle of the box; the empty top and bottom overlap the text */
 /* Phones: Orbi peeks over the top right, so the right phone sits lower to leave him room (owner, 2026-12-12: he covered its screen). */
 @media (max-width:860px){.planpeek{left:auto;right:0;bottom:auto;top:-40px;width:var(--side);transform:none}.stage.plain{height:470px}.stage.plain .phone.p2{top:112px}.freeslot{width:min(34vw,120px)}}
 
@@ -1110,6 +1110,12 @@ let at = sectionAtMiddle(null), flight = null, shown = slotPos(at), arcU = 0;
 // runs the same in reverse: he jumps up into one over his head and shoots up out of one at his feet
 // (owner, 2026-12-14).
 const AWAY = sections.indexOf(document.getElementById('style'));
+// The same for the Questions page under the download screen, and between Free Tools and the download
+// screen he drops through a portal and out of another (owner, 2026-12-14).
+const AWAYS = new Set([AWAY, sections.indexOf(document.querySelector('footer > .rest'))]);
+const isAway = (j) => AWAYS.has(j);
+const PORTAL_PAIRS = [[sections.indexOf(document.getElementById('free')), sections.indexOf(document.querySelector('footer > .fin'))]];
+const portalPair = (a, b) => PORTAL_PAIRS.some(([p, q]) => (a === p && b === q) || (a === q && b === p));
 const portal = createPortal(box.parentNode);
 // What Orbi knows about you, circling him in his own section (owner, 2026-12-14).
 const coachSec = document.getElementById('coach');
@@ -1156,7 +1162,7 @@ const mind = createMind(box.parentNode, { slot: coachSec.querySelector('[data-sl
   { icon: 'calendar', label: 'Last week', value: '3 of 4 sessions' },
   { icon: 'workout_plan', label: 'Goal', value: 'Strength · 4 days' },
 ] });
-let pm = null, gone = at === AWAY, pLast = 0, pSpin = 0, pPhase = 0, pEdge = 0; // pm: a portal hop under way
+let pm = null, gone = isAway(at), pLast = 0, pSpin = 0, pPhase = 0, pEdge = 0; // pm: a portal hop under way
 if (gone) box.style.visibility = 'hidden';
 const arcHeight = () => narrow.matches ? Math.max(80, innerHeight * 0.12) : Math.max(110, innerHeight * 0.16);
 const heroEl = document.getElementById('hero');
@@ -1166,11 +1172,14 @@ function jumpTo(i) {
   at = i; tint(i);
   heroEl.classList.toggle('play', i === 0); heroPower(i === 0);
   const now0 = performance.now() / 1000, down = i > was;
-  if (i === AWAY) { // into a portal where he is (or he's already in one)
+  if (isAway(i)) { // into a portal where he is (or he's already in one)
     if (!gone && !(pm && pm.kind === 'dive')) { pm = { kind: 'dive', start: now0, from: { ...shown }, sy: scrollY, below: down }; flight = null; }
+    else if (pm && pm.kind === 'dive') pm.next = null;
     return;
   }
-  if (gone || (pm && (pm.kind === 'dive' || !pm.seen))) { // out of a portal on the new slot
+  if (pm && pm.kind === 'dive') { pm.next = { above: down }; return; } // finish the fall, then out on the new slot
+  if (!gone && !pm && portalPair(was, i)) { pm = { kind: 'dive', start: now0, from: { ...shown }, sy: scrollY, below: down, next: { above: down } }; flight = null; return; }
+  if (gone || (pm && !pm.seen)) { // out of a portal on the new slot
     pm = { kind: 'emerge', start: now0 + 0.45, above: down }; flight = null; return;
   }
   if (pm) { pm = null; portal.hide(); box.style.clipPath = ''; orbi.setDissolve(0); orbi.setShadow(true); } // coming out, then sent on elsewhere: fly from where he is
@@ -1202,6 +1211,7 @@ function placePortal(now) {
     flow = Math.min(1, e * 6) * (1 - smooth(0.5, 0.68, e));
     if (e < 0.06) orbi.setFlight({ crouch: e / 0.06 });
     else { const u = Math.min(1, (e - 0.06) / 0.4); orbi.setFlight({ crouch: 0 }); y = under ? sz * (-0.9 * u + 2.0 * u * u) : -sz * (1.3 * u - 0.25 * u * u); }
+    if (e > 0.7 && pm.next) { const nx = pm.next; pm = { kind: 'emerge', start: now + 0.12, above: nx.above }; gone = true; portal.hide(); orbi.setFlight(null); orbi.setDissolve(0); box.style.visibility = 'hidden'; box.style.clipPath = ''; return; }
     if (e > 0.7) { pm = null; gone = true; portal.hide(); orbi.setFlight(null); orbi.setDissolve(0); box.style.visibility = 'hidden'; box.style.clipPath = ''; return; }
   } else {
     if (e < 0) { portal.hide(); box.style.visibility = 'hidden'; return; }
@@ -1302,7 +1312,7 @@ if (FX) {
   // as it passes, and again a few seconds after it reaches the bottom (owner, 2026-12-14).
   // The highlight is one bar across the whole row (owner, 2026-12-14: not cell by cell), sliding down
   // a row at a time while the row grows a little; the table glows and Orbi holds it with his mind.
-  const ROWT = 0.95, sweep = gsap.timeline({ paused: true, repeat: -1, repeatDelay: 2.6 });
+  const ROWT = 0.95, sweep = gsap.timeline({ paused: true, repeat: -1, repeatDelay: 10 }); // time to read before it runs again (owner, 2026-12-14)
   const tw = document.getElementById('table'), tbl = tw.querySelector('table'), bar = document.createElement('div'), hrows = [...tw.querySelectorAll('tbody tr')], tkK = { v: 0 };
   bar.className = 'hlbar'; bar.setAttribute('aria-hidden', 'true'); tw.appendChild(bar);
   const tkPsy = holdPsy(sec, () => { const r = tw.getBoundingClientRect(); const q = ringQuad(r.left + r.width / 2, r.top + r.height / 2, r.width / 2, r.height / 2, tkK.v, 0, 0.18, 0.62); q.to = [[r.right - 8, r.top + 8, 0], [r.right - 8, r.bottom - 8, 1]]; return [q]; }); // threads to its right-hand corners (owner, 2026-12-14)
@@ -1715,14 +1725,15 @@ document.querySelectorAll('.cheer').forEach(btn => btn.addEventListener('click',
       if (at === sciIdx) psyUntil = now + 700;
       sciQ = PX.map((X, k) => ringQuad(wr.left + X, wr.top + top + band / 2, 24, band * 0.52, sOpen, k));
       sciPsy.set(here && now < psyUntil);
-      gazeAt('sci', here && at === sciIdx && !flight ? { x: wr.left + W / 2, y: wr.top + H / 2 } : null);
+      gazeAt('sci', here && at === sciIdx && !flight && openP < 0.999 ? { x: wr.left + W / 2, y: wr.top + H / 2 } : null);
       ports.forEach((o, k) => { o.d.style.transform = `translate(${ox + PX[k]}px,${oy + top + band / 2}px) rotate(90deg)`;
         o.p.draw({ x: 0, y: 0, w: band * 1.02, h: 46, open: Math.min(1, openP * 4), spin: 0, phase: ph[k], flow: here ? 1 : 0, t: now / 1000 }); });
       // Through the portal (owner, 2026-12-14): like the phones sinking into the first screen's portal,
       // a paper turns into a mosaic of blue blocks as it reaches the portal's surface and passes through
       // it; everything is worked out on the paper itself, so the blocks tilt with it. On the right, papers
       // come out of the surface the same way, mosaic first.
-      const CL = PX[0], CR = PX[1], BW = 110, CC = 6, PP = 700, glow = [];
+      const CL = PX[0], CR = PX[1], BW = 110, CC = 6, PP = 700, glow = [], APP = 90; // APP: how far ahead of a paper the portal starts spilling pixels onto it (owner, 2026-12-14)
+      const appL = v <= 0, appR = v > 0; // which portal the papers are heading into
       if (!offs) offs = cards.map((c) => [c.offsetLeft, c.offsetWidth, c.offsetTop, c.offsetHeight]);
       const upd = now - maskAt > 33; if (upd) { maskAt = now; flick = (flick + 1) % 1000; }
       cards.forEach((c, n) => {
@@ -1745,7 +1756,8 @@ document.querySelectorAll('.cheer').forEach(btn => btn.addEventListener('click',
           const d = org === 'right' ? w - a : org === 'left' ? a : 0, sc = PP / (PP + d * si);
           glow.push([X, ot + h / 2, h * sc]); }
         // Only a paper that is actually in a portal breaks up (owner, 2026-12-14); one that has left it is whole.
-        const inL = aL > -4 && aL < w, inR = aR > 0 && aR < w + 4, near = inL || inR, gone = aL >= w || aR <= 0 || aR - aL < 2;
+        const inL = aL > (appL ? -APP : -4) && aL < w, inR = aR > 0 && aR < w + (appR ? APP : 4), near = inL || inR, gone = aL >= w || aR <= 0 || aR - aL < 2;
+        const preL = aL < 0 ? Math.max(0, 1 + aL / APP) : 1, preR = aR > w ? Math.max(0, 1 - (aR - w) / APP) : 1; // 0..1 as a paper closes in; 1 once it touches
         if (gone) { if (!c._g) { c._g = 1; c.style.visibility = 'hidden'; } return; }
         if (c._g) { c._g = 0; c.style.visibility = ''; }
         // The hard cut at the portal's middle is a clip set every frame, so a fast swipe can never carry a
@@ -1756,6 +1768,12 @@ document.querySelectorAll('.cheer').forEach(btn => btn.addEventListener('click',
         // loose blocks flying into / out of the mouths while this paper crosses a surface
         if (here && bits.length < 600) {
           const rate = (50 + Math.min(260, Math.abs(v) * 0.6)) * dt;
+          // ahead of contact the portal throws blocks onto the paper's near edge
+          const reach = PP / (PP + w * si), edgeL = org === 'right' ? R - w * co * reach : L, edgeR = org === 'left' ? L + w * co * reach : R;
+          for (const [pre, kk, ex] of [[aL < 0 && inL ? preL : 0, 0, edgeL], [aR > w && inR ? preR : 0, 1, edgeR]]) if (pre > 0.05 && Math.random() < rate * 1.6 * pre) {
+            const y = ot + h * (0.08 + Math.random() * 0.84);
+            bits.push({ k: kk, into: false, x: ex + (kk ? -1 : 1) * Math.random() * 14 * pre, y, ty: top + band / 2 + (y - top - band / 2) * 0.6, l: 0, L: 0.22 + Math.random() * 0.18, c: BLU[Math.random() * BLU.length | 0], s: CC });
+          }
           for (const [a, kk] of [[aL, 0], [aR, 1]]) if (a > 0 && a < w && Math.random() < rate) {
             const y = ot + h * (0.08 + Math.random() * 0.84);
             bits.push({ k: kk, into: kk === 0 ? v <= 0 : v > 0, x: kk ? CR - 3 - Math.random() * 16 : CL + 3 + Math.random() * 16, y, ty: top + band / 2 + (y - top - band / 2) * 0.35, l: 0, L: 0.3 + Math.random() * 0.25, c: Math.random() < 0.4 ? '#efe9db' : BLU[Math.random() * BLU.length | 0], s: CC });
@@ -1772,13 +1790,13 @@ document.querySelectorAll('.cheer').forEach(btn => btn.addEventListener('click',
           for (let q = 0; q <= cols; q++) {
             let keep = false;
             if (q < cols) {
-              const lx = (q + 0.5) * CC, dist = Math.min(inL ? lx - aL : Infinity, inR ? aR - lx : Infinity);
+              const lx = (q + 0.5) * CC, dL = inL ? lx - aL : Infinity, dR = inR ? aR - lx : Infinity, dist = Math.min(dL, dR), pk = dL < dR ? preL : preR;
               if (lx >= aL && lx <= aR) {
                 keep = true;
                 if (dist < BW) {
                   const u = dist / BW, nn = hash(n * 131 + q, r), f = hash(q + flick * 7, r * 3 + n);
-                  if (nn < 0.22 * Math.pow(1 - u, 3)) keep = false; // a few holes right at the surface
-                  else if (nn < Math.pow(1 - u, 0.8) * 1.2 - 0.05) { // blue mosaic, solid at the surface
+                  if (nn < 0.22 * Math.pow(1 - u, 3) * pk * pk) keep = false; // a few holes right at the surface
+                  else if (nn < (Math.pow(1 - u, 0.8) * 1.2 - 0.05) * Math.pow(pk, 1.4)) { // ahead of contact: a thin spill, thickening as it nears // blue mosaic, solid at the surface
                     const b = BLU[(hash(r + flick, q * 5 + n) * BLU.length) | 0];
                     g2.globalAlpha = Math.min(1, 0.8 + (1 - u) * 0.4) * (f < 0.06 ? 0.7 : 1); g2.fillStyle = b; g2.fillRect(q, r, 1, 1);
                   }
