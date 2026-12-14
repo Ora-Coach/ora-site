@@ -1,6 +1,6 @@
-// The first screen: Orbi holds the two phones up with his mind. Streams of light run from his eyes to
-// each phone, and a flickering edge of light hugs each phone where his hold has it (owner,
-// 2026-12-14). Drawn in 4 px blocks, like the city, over the phones and under the text.
+// The first screen: Orbi holds the two phones up with his mind. Streams of light run from him to
+// each phone and the phone glows, all behind the phones and behind him (owner, 2026-12-14). Drawn
+// in 4 px blocks, like the city.
 export function createPsy(parent, { hero, quads, eyes, reduce, onLevel }) {
   const cv = document.createElement('canvas'); cv.className = 'psyfx'; cv.setAttribute('aria-hidden', 'true');
   parent.appendChild(cv);
@@ -27,8 +27,8 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel }) {
       g.globalCompositeOperation = 'lighter';
       const ox = R.x - scrollX, oy = R.y - scrollY;
       Q.forEach((q, qi) => {
-        if (!q || q.out < 0.02) return;
-        const here = Math.min(1, q.here) * Math.min(1, q.out * 1.4), k = 0.8 + 0.2 * boost;
+        if (!q || q.hold < 0.02) return;
+        const here = Math.min(1, q.here) * q.hold, k = 0.8 + 0.2 * boost;
         level = Math.max(level, here);
         const P = (v) => [v[0] - ox, v[1] - oy], path = q.path.map(P), top = P(q.top), bot = P(q.bot), [cx, cy] = P(q.mid);
         const [ex, ey] = [E[qi][0] - ox, E[qi][1] - oy];
@@ -54,27 +54,13 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel }) {
             }
           }
         }
-        // The hold: a bright flickering edge just outside the phone's own rounded outline and a softer
-        // one further out, strongest at the top, thinning toward the bottom.
+        // The hold: the phone glows (this canvas is behind it, so only the light round its edges shows).
         const span = Math.max(1, bot[1] - top[1]);
-        for (let e = 0; e < path.length; e++) {
-          const A = path[e], B = path[(e + 1) % path.length], len = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.max(1, Math.round(len / 5));
-          for (let i = 0; i < n; i++) {
-            const u = i / n, x = A[0] + (B[0] - A[0]) * u, y = A[1] + (B[1] - A[1]) * u;
-            const fade = 1 - Math.min(1, Math.max(0, (y - top[1]) / span)) * 0.9;
-            const vx = x - cx, vy = y - cy, vl = Math.hypot(vx, vy) || 1, id = e * 31 + i;
-            const fl = noise(id * 3.1 + qi * 13 + Math.floor(t * 12));
-            if (fl > 0.25) {
-              g.fillStyle = `rgba(${fl > 0.85 ? '225,245,255' : '110,190,255'},${(fade * k * here * (0.35 + 0.6 * fl)).toFixed(3)})`;
-              g.fillRect(snap(x + vx / vl * 4), snap(y + vy / vl * 4), BLK, BLK);
-            }
-            if (noise(id * 7.7 + qi * 5 + Math.floor(t * 6)) > 0.55) {
-              const off = 10 + 6 * Math.sin(t * 3 + id * 0.4);
-              g.fillStyle = `rgba(60,140,255,${(fade * k * here * 0.3).toFixed(3)})`;
-              g.fillRect(snap(x + vx / vl * off), snap(y + vy / vl * off), BLK, BLK);
-            }
-          }
-        }
+        g.save(); g.globalCompositeOperation = 'source-over';
+        g.shadowColor = `rgba(70,150,255,${(0.9 * here).toFixed(3)})`; g.shadowBlur = (26 + 8 * Math.sin(t * 3)) * dpr;
+        g.fillStyle = `rgba(60,140,255,${(0.55 * here).toFixed(3)})`;
+        g.beginPath(); path.forEach(([x, y], n) => (n ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill();
+        g.restore(); g.globalCompositeOperation = 'lighter';
         // Sparks circling the phone, drifting up.
         const wPx = Math.hypot(path[0][0] - path[9][0], path[0][1] - path[9][1]);
         for (let j = 0; j < 18; j++) {

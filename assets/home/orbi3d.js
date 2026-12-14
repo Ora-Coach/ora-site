@@ -500,9 +500,11 @@ export function createOrbi(parent, opts = {}) {
       } else if (Math.abs(open - eyeOpen) > 0.02 || (open === 1 && eyeOpen !== 1)) { eyeOpen = open; screen.draw(open); }
       // His body lights up from inside, pulsing faster while he thinks, and a halo opens behind him.
       const pulse = powerMode === 'think' ? 0.75 + 0.25 * Math.sin(now * 9) : 0.8 + 0.2 * Math.sin(now * 2.2);
-      body.material.emissiveIntensity = handle.material.emissiveIntensity = power * pulse * (powerMode === 'think' ? 0.55 : 0.4);
+      const thinking = powerMode === 'think';
+      body.material.emissiveIntensity = handle.material.emissiveIntensity = thinking ? power * pulse * 0.55 : power * 0.08;
       face.material.emissiveIntensity = 1.15 + power * 0.5;
-      aura.material.opacity = power * pulse * 0.75; aura.visible = power > 0.01;
+      aura.material.opacity = power * pulse * (thinking ? 0.75 : 0.35); aura.visible = power > 0.01;
+      if (shell) { shell.visible = !thinking && power > 0.01; auraU.uK.value = power; auraU.uT.value = now; }
       // Spin inertia, then ease back to facing the viewer.
       if (!dragging) {
         spin += spinVel * dt;
@@ -558,7 +560,8 @@ export function createOrbi(parent, opts = {}) {
     };
     m.needsUpdate = true;
   });
-  let shownAt = 1, ground = 1, groundOn = true, power = 0, powerWant = 0, powerMode = 'think', powerShown = false;
+  let shownAt = 1, ground = 1, groundOn = true, power = 0, powerWant = 0, powerMode = 'think', powerShown = false, shell = null;
+  const auraU = { uK: { value: 0 }, uT: { value: 0 } };
   /** k 0..1: how far he's been eaten; line: the portal's line in his box's own px (0 at its top). */
   function setDissolve(k, line = 0, dir = 1) {
     const pr = renderer.getPixelRatio(), H = renderer.domElement.height;
@@ -566,6 +569,35 @@ export function createOrbi(parent, opts = {}) {
     dis.uSpan.value = 0.61 * H; dis.uCellD.value = Math.max(1, 4 * H / 560 / shownAt);
   }
   frame();
+  // His telekinetic aura (owner, 2026-12-14): a shell of light just outside his body and handle,
+  // brightest at the silhouette, flickering upward like heat in 4 px blocks.
+  const auraMat = (push, gain) => new THREE.ShaderMaterial({
+    uniforms: { ...auraU, uP: { value: push }, uG: { value: gain } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `uniform float uT, uK, uP; varying vec3 vN, vV; varying float vY;
+      void main() {
+        vec3 p = position + normal * (uP * (0.6 + 0.4 * uK) + 0.025 * sin(uT * 3.0 + position.y * 7.0 + position.x * 5.0));
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); vY = wp.y;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: `uniform float uT, uK, uG; varying vec3 vN, vV; varying float vY;
+      float h(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
+      float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y); }
+      void main() {
+        vec2 c = floor(gl_FragCoord.xy / 4.0);
+        float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.6);
+        float flame = vn(vec2(c.x * 0.25, c.y * 0.12 - uT * 2.6)) * 0.7 + vn(vec2(c.x * 0.6, c.y * 0.3 - uT * 4.0)) * 0.3;
+        float a = rim * (0.3 + 1.3 * flame * flame) * uK * uG;
+        if (a < 0.04) discard;
+        vec3 col = mix(vec3(0.12, 0.42, 1.0), vec3(0.7, 0.92, 1.0), smoothstep(0.5, 1.0, flame * rim * 1.5));
+        gl_FragColor = vec4(col * a, a);
+      }`,
+  });
+  shell = new THREE.Group();
+  // A bright layer close to him and a wider, fainter one that flickers further out.
+  for (const [push, gain] of [[0.06, 1.3], [0.2, 0.75]]) for (const m of [body, handle]) { const c = new THREE.Mesh(m.geometry, auraMat(push, gain)); c.position.copy(m.position); c.rotation.copy(m.rotation); c.scale.copy(m.scale); c.renderOrder = 5; shell.add(c); }
+  shell.visible = false; inner.add(shell);
   if (hopOnLoad) setTimeout(hop, 700);
 
   /** Drive a flight from the page: setFlight({ crouch: k }) to squat,

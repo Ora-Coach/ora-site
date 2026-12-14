@@ -605,7 +605,9 @@ export function createPhones(hero, sets) {
     return [L, R].map((g) => {
       const p = st.get(g), kind = g === L ? 'ios' : 'and', k = KINDS[kind];
       if (!g.visible || p.here < 0.3) return null;
-      return { here: p.here, out: p.out, path: shapes[kind].map(([a, b]) => at(g, a, b)), top: at(g, 0, k.h / 2), bot: at(g, 0, -k.h / 2), mid: at(g, 0, k.h * 0.12) };
+      // Held while hovered, and while its screen changes (owner, 2026-12-14).
+      const sw = p.swap ? Math.sin(Math.PI * Math.min(1, (performance.now() / 1000 - p.swap.t0) / SWAP)) ** 0.5 : 0;
+      return { here: p.here, hold: Math.max(Math.min(1, p.out * 1.4), sw), path: shapes[kind].map(([a, b]) => at(g, a, b)), top: at(g, 0, k.h / 2), bot: at(g, 0, -k.h / 2), mid: at(g, 0, k.h * 0.12) };
     });
   }
   layout();
