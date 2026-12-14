@@ -929,7 +929,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14c';
 import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14f';
 import { createMind } from '/assets/home/mind.js?v=2026-12-14b';
-import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zg';
+import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zj';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
@@ -941,7 +941,7 @@ if (!matchMedia('(max-width: 860px)').matches) {
   ])) document.getElementById('hero').classList.add('flat');
   // The sections' phones: Food fanned out like cards, Plans standing on a glossy floor.
   // Callouts quote what is on those screens.
-  createShowcase(document.querySelector('#food .stage'), { layout: 'fan', screens: [['ios', PH('ios-snap')], ['and', PH('and-grade')]], chips: [
+  createShowcase(document.querySelector('#food .stage'), { layout: 'stagger', screens: [['ios', PH('ios-snap')], ['and', PH('and-grade')]], chips: [
     { on: 0, at: [-0.5, 0.62], side: -1, out: 0.3, html: '<span><small>From one photo</small><b>About 700 kcal</b></span>' },
     { on: 1, at: [0.5, 0.5], side: 1, out: 0.3, html: '<i class="g">A</i><span><small>Food grade</small><b>Great Choice</b></span>' },
   ] });

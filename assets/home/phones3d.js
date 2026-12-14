@@ -157,7 +157,7 @@ const ON_PLANE = /* glsl */`
 uniform float uCell, uTime, uCamZ, uW; uniform vec2 uSize, uView, uR, uDir; uniform vec3 uC;
 vec2 onPlane(vec2 px) { // device px -> place in the portal: x along the phone's width, y behind it, rim at 1
   vec2 e = (px / uSize - 0.5) * uView;
-  float t = uC.y / min(e.y, -1.0);
+  float t = uC.y / (uC.y < 0.0 ? min(e.y, -1.0) : max(e.y, 1.0)); // a pool below eye level, or a portal above it
   vec2 v = vec2(t * e.x - uC.x, uCamZ * (1.0 - t) - uC.z);
   return vec2(dot(v, uDir), dot(v, vec2(uDir.y, -uDir.x))) / uR;
 }
@@ -227,7 +227,8 @@ function portal(shared, look) {
       uniform float uAmt; uniform sampler2D uMap; uniform mat4 uInv; uniform vec2 uScr, uBody;
       void main() {
         // Nothing near the horizon: the plane is only drawn around the portal.
-        if (uR.x < 1.0 || (gl_FragCoord.y / uSize.y - 0.5) * uView.y > uC.y * 0.5) discard;
+        float hy = (gl_FragCoord.y / uSize.y - 0.5) * uView.y;
+        if (uR.x < 1.0 || (uC.y < 0.0 ? hy > uC.y * 0.5 : hy < uC.y * 0.5)) discard;
         vec2 c = floor(gl_FragCoord.xy / uCell), p = (c + 0.5) * uCell, q = onPlane(p);
         float r = length(q), ang = atan(q.y, q.x), d = fromRim(p, r), n = speck(c);
         vec3 col; float a;
@@ -248,7 +249,7 @@ function portal(shared, look) {
           // A faint reflection of the phone, bent by the ripples: follow the view ray off the surface
           // to the phone's front.
           vec2 e = (p / uSize - 0.5) * uView;
-          float t = uC.y / min(e.y, -1.0);
+          float t = uC.y / (uC.y < 0.0 ? min(e.y, -1.0) : max(e.y, 1.0));
           vec3 H = vec3(t * e.x, uC.y, uCamZ * (1.0 - t)), dv = normalize(vec3(e.x, e.y, -uCamZ));
           vec2 qw = q.x * uDir + q.y * vec2(uDir.y, -uDir.x), aw = qw / max(length(qw), 1e-3);
           vec3 rd = reflect(dv, normalize(vec3(aw.x * slope * 0.16, 1.0, aw.y * slope * 0.16)));
@@ -283,7 +284,7 @@ function portal(shared, look) {
       void main() {
         float life = fract(position.z + uTime * (0.10 + 0.12 * position.y));
         vec2 at = uDir * (position.x - 0.5) * uW * mix(0.96, 1.2, uOut) + vec2(-uDir.y, uDir.x) * uW * 0.09;
-        vec3 w = uC + vec3(at.x + sin(uTime * 0.8 + position.z * 30.0) * 5.0, 6.0 + life * mix(125.0, 60.0, uOut), at.y);
+        vec3 w = uC + vec3(at.x + sin(uTime * 0.8 + position.z * 30.0) * 5.0, (uC.y < 0.0 ? 1.0 : -1.0) * (6.0 + life * mix(125.0, 60.0, uOut)), at.y);
         vec4 cp = projectionMatrix * viewMatrix * vec4(w, 1.0);
         vec2 px = (floor((cp.xy / cp.w * 0.5 + 0.5) * uSize / uCell) + 0.5) * uCell;
         gl_Position = vec4((px / uSize * 2.0 - 1.0) * cp.w, cp.zw);
@@ -301,7 +302,7 @@ function portal(shared, look) {
       void main() {
         float life = fract(position.z + uTime * (0.07 + 0.08 * position.y)), an = position.x * 6.2832;
         vec2 at = uDir * cos(an) * uR.x + vec2(uDir.y, -uDir.x) * sin(an) * uR.y;
-        vec4 cp = projectionMatrix * viewMatrix * vec4(uC + vec3(at.x, 4.0 + life * 70.0, at.y), 1.0);
+        vec4 cp = projectionMatrix * viewMatrix * vec4(uC + vec3(at.x, (uC.y < 0.0 ? 1.0 : -1.0) * (4.0 + life * 70.0), at.y), 1.0);
         vec2 px = (floor((cp.xy / cp.w * 0.5 + 0.5) * uSize / uCell) + 0.5) * uCell;
         gl_Position = vec4((px / uSize * 2.0 - 1.0) * cp.w, cp.zw);
         gl_PointSize = uCell; vA = smoothstep(0.0, 0.15, life) * (1.0 - life) * 0.8;
@@ -616,23 +617,50 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
   const load = (src) => { const t = new THREE.TextureLoader().load(src, () => { pending--; draw(); }, undefined, () => { pending--; }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   // Each phone hangs from a pivot (its bottom centre). With a floor, a mirrored copy hangs below it.
   const root = new THREE.Group(), mirror = new THREE.Group(), mirrorIn = new THREE.Group(); scene.add(root); mirror.add(mirrorIn);
+  // Coming into view, each phone rises out of a pool of light on the floor, as on the first screen,
+  // and the pool closes once the whole phone is out; leaving, it opens again and swallows the phone
+  // (owner, 2026-12-14). uEdge: the pool's surface; nothing of the phone (or its reflection) shows
+  // below it. uGlow: the blue band and bright line above the surface, off once the pool is gone.
+  const shared = { uCell: u.uCell, uTime: { value: 0 }, uCamZ: { value: 1 }, uSize: { value: new THREE.Vector2(1, 1) }, uView: { value: new THREE.Vector2(1, 1) } };
+  let items0 = 0;
   const items = screens.map(([kind, src]) => {
     const g = phone(kind, load(src)), pivot = new THREE.Group(), h = KINDS[kind].h;
     g.rotation.order = 'YXZ'; g.position.y = h / 2; pivot.add(g); root.add(pivot);
+    const scr = g.getObjectByName('screen'), k0 = KINDS[kind];
+    const pool = portal(shared, { map: scr.material.map, scr: new THREE.Vector2(k0.sw, k0.sh), body: new THREE.Vector2(k0.W, k0.H) });
+    scene.add(pool.ring, pool.pts, pool.rim);
+    // The first phone comes up out of a pool on the floor, the second down out of a portal above it
+    // (owner, 2026-12-14). uUp: 1 shows what is above the surface, -1 what is below.
+    const mu = { uEdge: { value: -1e5 }, uBand: { value: 48 }, uHole: { value: 0.42 }, uEat: { value: 0 }, uGlow: { value: 0 }, uUp: { value: items0++ ? -1 : 1 }, uTime: shared.uTime };
     g.traverse((o) => { if (!o.isMesh) return; o.material.side = THREE.DoubleSide;
       o.material.onBeforeCompile = (sh) => {
-        Object.assign(sh.uniforms, u);
+        Object.assign(sh.uniforms, u, mu);
         sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWY = (modelMatrix * vec4(transformed, 1.0)).y;');
         sh.fragmentShader = 'varying float vWY; uniform float uFloor, uFade, uCell;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
           if (vWY < uFloor) { // the reflection: dimmer and bluer with depth, fading out in blocks
             float d = (uFloor - vWY) / uFade, n = fract(sin(dot(floor(gl_FragCoord.xy / uCell), vec2(12.9898, 78.233))) * 43758.5453);
             if (d > n * 0.85 + 0.1) discard;
             gl_FragColor.rgb = mix(gl_FragColor.rgb * 0.42, vec3(0.05, 0.16, 0.45), 0.35 + 0.4 * d);
+          }
+          {
+            vec2 c = floor(gl_FragCoord.xy / uCell);
+            float wy = vWY < uFloor ? 2.0 * uFloor - vWY : vWY, up = (wy - uEdge) * uUp; // the reflection melts with its phone
+            float n = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);
+            if (up < 0.0 || n < uEat) discard;
+            if (up < uBand && uGlow > 0.0) {
+              float d = up / uBand, glow = (1.0 - d) * (1.0 - d) * uGlow;
+              float loose = uHole * smoothstep(0.10, 0.42, d) * (1.0 - smoothstep(0.55, 1.0, d)) * uGlow;
+              gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.10, 0.36, 1.0), glow * 0.82);
+              vec2 cc = c + floor(uTime * 2.5 + n * 7.0) * vec2(13.1, 7.7);
+              if (fract(sin(dot(cc, vec2(12.9898, 78.233))) * 43758.5453) < loose) gl_FragColor.rgb = mix(vec3(0.06, 0.20, 0.62), vec3(0.14, 0.42, 1.0), 1.0 - d);
+            }
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.74, 0.90, 1.0), (1.0 - smoothstep(1.8, 4.2, abs(up - 1.0))) * uGlow);
           }`);
+        sh.fragmentShader = 'uniform float uEdge, uBand, uHole, uEat, uGlow, uUp, uTime;\n' + sh.fragmentShader;
       }; });
     // An invisible stand-in where the phone rests, so the hover doesn't let go as the phone moves.
     const hit = new THREE.Mesh(new THREE.PlaneGeometry(1, h), new THREE.MeshBasicMaterial({ visible: false })); root.add(hit);
-    return { g, pivot, h, kind, hit, lift: 0, want: 0 };
+    return { g, pivot, h, kind, hit, pool, mu, scr, lift: 0, want: 0 };
   });
   if (layout === 'stagger') { mirror.scale.y = -1; scene.add(mirror); for (const it of items) { it.m = it.pivot.clone(); mirrorIn.add(it.m); } }
   // A soft pool of light on the floor under each phone (stagger), or behind the fan.
@@ -656,6 +684,7 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
     renderer.setSize(W, Hh, false); u.uCell.value = 4 * renderer.getPixelRatio() / big;
     camZ = (Hh / 2) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
     camera.aspect = W / Hh; camera.position.set(0, 0, camZ); camera.updateProjectionMatrix();
+    const prr = renderer.getPixelRatio(); shared.uSize.value.set(W * prr, Hh * prr); shared.uView.value.set(W, Hh); shared.uCamZ.value = camZ;
     const hMax = Math.max(...items.map((it) => it.h));
     // Bigger, side by side, so neither covers the other (owner, 2026-12-14).
     pw = layout === 'fan' ? Math.min(W * 0.41, Hh * 0.84 / hMax) : Math.min(W * 0.41, Hh * 0.8 / hMax);
@@ -687,8 +716,10 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
         // slides in toward the middle and turns to face you; the other steps back toward the middle
         // behind it, half hidden, and returns when the pointer leaves (owner, 2026-12-14).
         const floor = Hh / 2 - Hh * 0.075 - hMaxPx();
-        const x = side * pw * 0.64 * (1 - 0.3 * k - 0.32 * ko);
-        it.pivot.position.set(x, floor + k * 10 + sway * Math.sin(t * 0.8 + i * 2.2) * 3 * (1 - k), (i ? -110 : 50) + k * (i ? 230 : 110) - ko * 150);
+        // Both swing apart while they pass in depth, so they never cut through each other (owner,
+        // 2026-12-14), then settle: the front one a little in, the back one a little in behind it.
+        const x = side * pw * 0.64 * (1 + 0.55 * Math.sin(Math.PI * k) + 0.6 * Math.sin(Math.PI * ko) - 0.12 * k - 0.18 * ko);
+        it.pivot.position.set(x, floor + k * 10 + sway * Math.sin(t * 0.8 + i * 2.2) * 3 * (1 - k), (i ? -110 : 50) + k * (i ? 230 : 110) - ko * 170);
         it.pivot.rotation.set(0, 0, 0);
         it.g.rotation.set(0, -side * 0.34 * (1 - 0.85 * k) - side * 0.12 * ko, 0);
         it.hit.position.set(side * pw * 0.64, floor + h / 2, i ? -110 : 50); it.hit.rotation.set(0, -side * 0.34, 0);
@@ -698,6 +729,30 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
         const mg = it.m.children[0]; mg.rotation.copy(it.g.rotation); mg.scale.copy(it.g.scale); mg.position.copy(it.g.position);
       }
     });
+    // The pools: arrival a runs 0 (gone) to 1 (whole phone out) to 1.3 (pool closed again).
+    const ss = (a0, b0, x) => { const v = Math.min(1, Math.max(0, (x - a0) / (b0 - a0))); return v * v * (3 - 2 * v); };
+    items.forEach((it, i) => {
+      if (!reduce) it.a = Math.max(0, Math.min(1.3, (it.a ?? 0) + (go ? 1 : -1.25) * dt * (go && t < goAt + i * 0.18 ? 0 : 0.95)));
+      else it.a = 1.3;
+      const a = it.a, gone = 1 - Math.min(1, a), floorY = u.uFloor.value, h = it.h * pw;
+      const sweep = ss(0, 0.78, gone), open = (1 - ss(0.8, 1, gone)) * (1 - ss(1.02, 1.3, a));
+      it.pivot.updateWorldMatrix(true, true);
+      const base = P.set(0, 0, 0).applyMatrix4(it.pivot.matrixWorld), bx = base.x, bz = base.z;
+      // The surface climbs the phone, pool and all, but stops below eye level, where a flat pool turns
+      // edge-on; what is left above it breaks into blocks.
+      const down = it.mu.uUp.value < 0, topY = floorY + h + 12;
+      const edge = down ? mix(topY, Math.max(floorY - 12, 0.18 * Hh), sweep) : mix(floorY, Math.min(topY, -0.18 * Hh), sweep);
+      it.mu.uEdge.value = a >= 1.3 ? (down ? 1e5 : -1e5) : edge;
+      it.mu.uEat.value = ss(0.5, 0.92, gone); it.mu.uGlow.value = open;
+      const own = it.pool.own, e = it.g.matrixWorld.elements;
+      own.uC.value.set(bx, edge, bz); own.uDir.value.set(e[0], e[2]).normalize();
+      const R = pw * 0.66 * open * (2 - open) * (1 - 0.3 * sweep); own.uR.value.set(R, R * 0.7); own.uW.value = pw; own.uOut.value = 0; own.uAmt.value = open;
+      own.uInv.value.copy(it.scr.matrixWorld).invert(); own.uMap.value = it.scr.material.map;
+      it.pool.ring.visible = open > 0.01; it.pool.pts.visible = it.pool.rim.visible = !reduce && open > 0.01;
+      it.g.visible = a > 0.02; if (it.m) it.m.visible = a > 0.02;
+    });
+    const ready = items.every((it) => it.a >= 1);
+    chipEls.forEach((c) => c.el.classList.toggle('in', go && ready));
     // The light under (or behind) each phone, in device px.
     const pr = renderer.getPixelRatio();
     items.forEach((it, i) => {
@@ -706,7 +761,7 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
       const v = (i ? glow.material.uniforms.uB : glow.material.uniforms.uA).value;
       const sx = (P.x + 1) / 2 * W * pr, sy = (P.y + 1) / 2 * Hh * pr;
       // No glow behind the floating pair (owner, 2026-12-14: too strong); pools of light on the floor.
-      if (layout === 'fan') v.set(sx, sy, 1e-3, 1e-3); else v.set(sx, sy, pw * 0.75 * pr, pw * 0.12 * pr);
+      if (layout === 'fan') v.set(sx, sy, 1e-3, 1e-3); else { const kk = Math.min(1, it.a ?? 1); v.set(sx, sy, pw * 0.75 * pr * kk + 1e-3, pw * 0.12 * pr * kk + 1e-3); }
     });
     // Callouts popping out of the screens: each pinned to a point on its phone (x, y from the
     // screen's middle, in phone widths), set off to one side, bobbing a little on its own.
@@ -730,8 +785,9 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
   function frame() {
     raf = 0; if (!pw || pending > 0) return;
     const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t;
+    shared.uTime.value = t % 1000;
     pose(t, dt); renderer.render(scene, camera);
-    if (seen && !reduce && !document.hidden) draw(); else last = 0;
+    if (seen && !reduce && !document.hidden) draw(); else { last = 0; if (!seen && !go) items.forEach((it) => { it.a = 0; }); }
   }
   // Hover: the phone under the pointer lifts; the pair leans toward the pointer.
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -752,10 +808,13 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
         over = held && hits.includes(held) ? held : hits[0] || null;
       }
     }
+    if (!items.every((it) => (it.a ?? 0) >= 1)) over = null;
     items.forEach((it) => { it.want = it === over ? 1 : 0; });
   }, { passive: true });
   new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; if (seen) draw(); }, { rootMargin: '80px' }).observe(stage);
-  new IntersectionObserver((es) => { if (es[es.length - 1].isIntersecting) chipEls.forEach((c, n) => setTimeout(() => c.el.classList.add('in'), 350 + n * 180)); }, { threshold: 0.6 }).observe(stage);
+  // In when most of the stage is on screen, out as it scrolls away.
+  let go = false, goAt = 0;
+  new IntersectionObserver((es) => { const r = es[es.length - 1].intersectionRatio; if (r >= 0.55 && !go) { go = true; goAt = performance.now() / 1000 + 0.15; draw(); } else if (r < 0.3 && go) { go = false; draw(); } }, { threshold: [0, 0.3, 0.55, 1] }).observe(stage);
   if (window.ResizeObserver) new ResizeObserver(layoutNow).observe(stage);
   addEventListener('resize', layoutNow);
   document.addEventListener('visibilitychange', draw);
