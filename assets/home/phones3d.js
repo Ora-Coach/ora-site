@@ -615,7 +615,12 @@ export function createPhones(hero, sets) {
         if (fa >= 0) vis.push(A);
         if ((fa >= 0) !== (fb >= 0)) { const k2 = fa / (fa - fb); vis.push([A[0] + (B[0] - A[0]) * k2, A[1] + (B[1] - A[1]) * k2]); }
       });
-      return { here: p.here, hold: Math.min(1, p.out * 1.4), swap: sw, path: vis.map(([a, b]) => at(g, a, b)), top: at(g, 0, k.h / 2), bot: at(g, 0, -k.h / 2), mid: at(g, 0, k.h * 0.12) };
+      // The threads go to the phone's top and bottom corners on Orbi's side (owner, 2026-12-14): the
+      // left phone's right-hand corners, the right phone's left-hand ones (the bottom one at the pool).
+      const path = vis.map(([a, b]) => at(g, a, b)), eye = g === L ? 0 : 1, sd = g === L ? 1 : -1;
+      const best = (f) => path.reduce((m, q) => (f(q) > f(m) ? q : m), path[0]);
+      const to = path.length ? [[...best(([x, y]) => sd * x - y), eye], [...best(([x, y]) => sd * x + y), eye]] : null;
+      return { here: p.here, hold: Math.min(1, p.out * 1.4), swap: sw, path, top: at(g, 0, k.h / 2), bot: at(g, 0, -k.h / 2), mid: at(g, 0, k.h * 0.12), eye, to };
     });
   }
   layout();
