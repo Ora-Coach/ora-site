@@ -638,13 +638,13 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 /* Customize: the text on top, the lineup across the full width under it. */
 #style{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);align-items:stretch;gap:0;padding-bottom:0;height:100vh}
 #style .stage.lineup{max-width:none;width:100%;height:auto;min-height:420px;align-self:stretch;justify-self:stretch;margin-top:4px;scale:none}
-#style{padding-top:88px;padding-bottom:0}
-#style .stage.lineup{cursor:grab;touch-action:pan-y;outline:none}#style .stage.lineup.dragging{cursor:grabbing}
+#style{padding-top:92px;padding-bottom:0}
+#style .stage.lineup.pick{cursor:pointer}#style .stage.lineup{cursor:grab;touch-action:pan-y;outline:none}#style .stage.lineup.dragging{cursor:grabbing}
 .lineup-arrow{position:absolute;z-index:7;width:40px;height:40px;border-radius:50%;border:1px solid #3d8bff66;background:#0b1730cc;color:#cfe0ff;font:700 26px/1 Roboto,sans-serif;cursor:pointer;transition:background .2s,border-color .2s}
 .lineup-arrow:hover,.lineup-arrow:focus-visible{background:#156CF6;border-color:#5aa2ff;color:#fff}.lineup-arrow.l{left:calc(50% - 150px)}.lineup-arrow.r{left:calc(50% + 110px)}
 
-#style .czp{justify-content:center;margin:14px auto 0;max-width:none}#style .lead{max-width:700px}
-.czpeek{width:max(120px,min(10vw,18vh));right:3%;bottom:6%}
+#style .czp{justify-content:center;margin:12px auto 0;max-width:none;gap:6px}#style .czp span{font-size:12px;padding:5px 10px}#style .lead{max-width:700px;font-size:16px;margin-top:8px}#style h2{font-size:clamp(30px,3.3vw,44px);margin-top:4px}#style .kicker{font-size:12px}
+.czpeek{width:max(110px,min(9vw,16vh));left:4%;top:3%}
 .lineup-name{position:absolute;z-index:3;transform:translate(-50%,0);padding:5px 12px;border-radius:999px;background:#0b1730d9;border:1px solid #3d8bff55;font:700 13px Roboto,sans-serif;color:#cfe0ff;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
 .lineup-name.on{opacity:1}
 @media (max-width:860px){#style .stage.lineup{display:none}}
@@ -817,7 +817,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 <section id="style" data-hue="#1f2470"><div class="copy ctr">
   <div class="kicker">Make it yours</div>
   <h2>Your app, <span class="grad">your look.</span></h2>
-  <p class="lead">Earn themes that recolor the whole app, then make your profile yours: a card frame, an avatar ring, a Profile Song, a motto and your Gym Personality.</p>
+  <p class="lead">Earn themes that recolor the whole app, then make your profile yours.</p>
   <div class="pills czp"><span>App Themes</span><span>Card Frames</span><span>Avatar Rings</span><span>Profile Song</span><span>Gym Personality</span><span>Prompts</span></div>
 </div><div class="stage lineup"><div class="slot peek czpeek" data-slot></div></div></section>
 
@@ -927,7 +927,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 
 <script type="module">
 import { createOrbi } from '/assets/home/orbi3d.js';
-import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14m';
+import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14q';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');

@@ -748,10 +748,11 @@ function secretScreen(label) {
 }
 
 /** The Customize section (owner, 2026-12-13): the same iPhone in each app theme, standing in a shallow
- *  arc on the glossy floor, the front one in the middle and each further one a step back and turned
- *  in, with pixel-faded reflections. Drag (or the arrows, or the keys) turns the arc: phones past the
- *  ends dissolve in pixels and the next ones come in. It turns a step on its own every few seconds
- *  until someone drags. [screens]: [name, image], or [name, null] for a secret theme. */
+ *  arc on the glossy floor with pixel-faded reflections. The one in the middle pops out. Drag, the
+ *  arrows, the keys or a click on a side phone turn the arc, and it swipes on by itself every few
+ *  seconds. At each end is a portal: a phone moving off the arc glides over it and sinks in, the next
+ *  one rises out of the other, each time with a quick burst of pixels.
+ *  [screens]: [name, image], or [name, null] for a secret theme. */
 export function createLineup(stage, { screens }) {
   const canvas = document.createElement('canvas');
   canvas.className = 'ph3d-sc'; canvas.setAttribute('aria-hidden', 'true');
@@ -767,171 +768,219 @@ export function createLineup(stage, { screens }) {
   const rim = new THREE.DirectionalLight(0x3d8bff, 0.8); rim.position.set(0, -0.3, -1); scene.add(rim);
   const fov = 30, camera = new THREE.PerspectiveCamera(fov, 1, 10, 40000);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const u = { uFloor: { value: -1e6 }, uFade: { value: 100 }, uCell: { value: 4 } };
-  const h = KINDS.ios.H / KINDS.ios.W, M = screens.length, ROOM = 58; // ROOM: under the floor, for the name and arrows
-  let SHOW = 3; // phones each side of the front one: as many as the width fits
-  // Textures load as their phone first comes near the front, so 27 screens don't all load at once.
-  const tex = screens.map(([name, src]) => src ? { src, t: null } : { t: secretScreen('SECRET') });
+  const u = { uFloor: { value: -1e6 }, uFade: { value: 100 }, uCell: { value: 4 }, uTime: { value: 0 } };
+  const h = KINDS.ios.H / KINDS.ios.W, M = screens.length, ROOM = 56; // ROOM: under the floor, for the name and arrows
+  let SHOW = 3; // phones each side of the middle one: as many as the width fits
+  const tex = screens.map(([, src]) => src ? { src, t: null } : { t: secretScreen('SECRET') });
   const want = (j) => { const e = tex[j]; if (!e.t) { e.t = new THREE.TextureLoader().load(e.src, draw); e.t.colorSpace = THREE.SRGBColorSpace; e.t.anisotropy = 8; } return e.t; };
+  const speckGl = 'fract(sin(dot(floor(gl_FragCoord.xy / uCell), vec2(12.9898, 78.233))) * 43758.5453)';
+  // The phone itself: nothing below the floor; sinking into a portal, its edge breaks up in blue blocks.
+  const real = (mat, sink) => { mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u, { uSink: sink });
+    sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWY = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = 'varying float vWY; uniform float uFloor, uCell, uSink, uTime;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      float up = vWY - uFloor;
+      if (up < 0.0) discard;
+      if (uSink > 0.0) {
+        float band = 1.0 - smoothstep(0.0, 34.0, up), n = ${speckGl}, nl = fract(n * 91.7 + floor(uTime * 8.0) * 0.37);
+        if (nl < band * 0.7 * uSink) discard;
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.35, 0.75, 1.0), band * uSink * 0.85);
+      }`);
+  }; };
+  // Its reflection: only below the floor, darker and bluer with depth, fading out in blocks.
+  const mirrored = (mat) => { mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWY = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = 'varying float vWY; uniform float uFloor, uFade, uCell;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      if (vWY > uFloor) discard;
+      float d = (uFloor - vWY) / uFade, n = ${speckGl};
+      if (d > n * 0.85 + 0.1) discard;
+      gl_FragColor.rgb = mix(gl_FragColor.rgb * 0.42, vec3(0.05, 0.16, 0.45), 0.35 + 0.4 * d);`);
+  }; };
+  const own = (g, fn) => g.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.side = THREE.DoubleSide; fn(o.material); } });
   const root = new THREE.Group(); scene.add(root);
   const mirror = new THREE.Group(), mirrorIn = new THREE.Group(); mirror.scale.y = -1; mirror.add(mirrorIn); scene.add(mirror);
   const items = screens.map((_, j) => {
-    const g = phone('ios', null), pivot = new THREE.Group(), gone = { value: 0 };
-    g.rotation.order = 'YXZ'; pivot.add(g); root.add(pivot);
-    g.traverse((o) => {
-      if (!o.isMesh) return; o.material = o.material.clone(); o.material.side = THREE.DoubleSide;
-      o.material.onBeforeCompile = (sh) => {
-        Object.assign(sh.uniforms, u, { uGone: gone });
-        sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWY = (modelMatrix * vec4(transformed, 1.0)).y;');
-        sh.fragmentShader = 'varying float vWY; uniform float uFloor, uFade, uCell, uGone;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
-          float n = fract(sin(dot(floor(gl_FragCoord.xy / uCell), vec2(12.9898, 78.233))) * 43758.5453);
-          if (n < uGone) discard; // leaving the arc, in blocks
-          if (vWY < uFloor) {
-            float d = (uFloor - vWY) / uFade;
-            if (d > n * 0.85 + 0.1) discard;
-            gl_FragColor.rgb = mix(gl_FragColor.rgb * 0.42, vec3(0.05, 0.16, 0.45), 0.35 + 0.4 * d);
-          }`);
-      };
-    });
-    const m = pivot.clone(); mirrorIn.add(m);
-    return { g, pivot, m, j, gone, lift: 0, want: 0, scr: [g, m.children[0]].map((x) => x.getObjectByName('screen')) };
+    const g = phone('ios', null), pivot = new THREE.Group(), sink = { value: 0 };
+    g.rotation.order = 'YXZ'; pivot.add(g); root.add(pivot); own(g, (m) => real(m, sink));
+    const m = pivot.clone(); own(m, mirrored); mirrorIn.add(m);
+    return { g, pivot, m, j, sink, scr: [g, m.children[0]].map((x) => x.getObjectByName('screen')), e: 0 };
   });
 
-  // The theme's name under the phone in front (or the one under the pointer); arrows either side.
+  // The portals: a pool on the floor at each end, pixel-blocky like the first screen's, brightening as a
+  // phone passes through; and a burst of pixels each time one does.
+  const portals = [-1, 1].map((side) => {
+    const own = { uOpen: { value: 0 }, uR: { value: 100 } };
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { ...own, uTime: u.uTime },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec2 vUv; uniform float uOpen, uTime;
+        void main() {
+          vec2 q = floor(vUv * 26.0) / 26.0 + 1.0 / 52.0; float r = length(q), ang = atan(q.y, q.x);
+          vec3 col; float a;
+          float R = 0.7 + 0.08 * uOpen;
+          if (r < R - 0.07) {
+            col = mix(vec3(0.20, 0.62, 1.0), vec3(0.04, 0.22, 0.58), smoothstep(0.0, R, r));
+            col += vec3(0.06, 0.2, 0.42) * smoothstep(0.35, 1.0, sin(ang * 3.0 + r * 10.0 - uTime * 1.4)) * 0.8;
+            float rr = fract(uTime * 0.5); col = mix(col, vec3(0.55, 0.88, 1.0), step(abs(r - rr * (R - 0.07)), 0.04) * (1.0 - rr) * 0.6);
+            col += vec3(0.3, 0.5, 0.7) * uOpen * 0.4; a = 0.95;
+          } else if (r < R) { col = mix(vec3(0.3, 0.6, 1.0), vec3(0.75, 0.92, 1.0), 0.5 + 0.5 * sin(ang * 2.0 - uTime * 1.5)); a = 1.0; }
+          else { col = vec3(0.16, 0.44, 1.0); a = (0.35 + 0.3 * uOpen) * (1.0 - smoothstep(R, 1.0, r)); }
+          gl_FragColor = vec4(col, a);
+        }`,
+    }));
+    pool.rotation.x = -Math.PI / 2 + 0.16; // tipped toward the viewer, so you see into it
+    pool.renderOrder = 2; root.add(pool);
+    const N = 30, seed = new Float32Array(N * 3); for (let i = 0; i < N * 3; i++) seed[i] = Math.random();
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(seed, 3));
+    const burst = { uAge: { value: 9 }, uC: { value: new THREE.Vector3() }, uR: own.uR, uPx: { value: 1 } };
+    const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: burst,
+      vertexShader: `uniform float uAge, uR, uPx; uniform vec3 uC; varying float vA; varying vec3 vC;
+        void main() {
+          vec3 s = position; float ang = s.x * 6.2832, k = uAge / (0.55 + s.z * 0.45);
+          vec3 p = uC + vec3(cos(ang) * s.y * uR * 0.75, 0.0, sin(ang) * s.y * uR * 0.75 * 0.6);
+          p.xz += vec2(cos(ang), sin(ang) * 0.6) * k * uR * 0.35;
+          p.y += k * (70.0 + s.z * 120.0) - k * k * 30.0;
+          vA = k < 1.0 ? (1.0 - k) : 0.0; vC = s.z < 0.2 ? vec3(1.0, 0.83, 0.36) : mix(vec3(0.24, 0.55, 1.0), vec3(0.66, 0.89, 1.0), s.x);
+          gl_PointSize = (3.0 + floor(s.y * 3.0)) * uPx; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        }`,
+      fragmentShader: 'varying float vA; varying vec3 vC; void main() { if (vA <= 0.0) discard; gl_FragColor = vec4(vC, vA); }',
+    }));
+    pts.frustumCulled = false; pts.renderOrder = 3; root.add(pts);
+    return { side, pool, own, pts, burst, last: -9 };
+  });
+
+  // The theme's name under the middle phone, with arrows either side.
   const tag = document.createElement('div'); tag.className = 'lineup-name on'; stage.appendChild(tag);
-  const nav = (d, label) => { const b = document.createElement('button'); b.className = 'lineup-arrow ' + (d < 0 ? 'l' : 'r'); b.type = 'button'; b.setAttribute('aria-label', label); b.textContent = d < 0 ? '‹' : '›'; b.onclick = () => { step(d); }; stage.appendChild(b); return b; };
+  const nav = (d, label) => { const b = document.createElement('button'); b.className = 'lineup-arrow ' + (d < 0 ? 'l' : 'r'); b.type = 'button'; b.setAttribute('aria-label', label); b.textContent = d < 0 ? '‹' : '›'; b.addEventListener('click', (e) => { e.stopPropagation(); step(d); }); stage.appendChild(b); return b; };
   const arrows = [nav(-1, 'Previous theme'), nav(1, 'Next theme')];
 
-  let W = 1, Hh = 1, camZ = 1, pw = 0, mx = 0, my = 0, tx = 0, ty = 0, seen = false, last = 0, over = null;
+  let W = 1, Hh = 1, camZ = 1, pw = 0, mx = 0, tx = 0, seen = false, last = 0, over = null, floor = 0;
   let pos = 0, target = 0, vel = 0, drag = null, idleUntil = 0, nextAuto = 0, anim = null;
+  const slot = (a) => ({ x: a * pw * 0.76, z: -Math.pow(a, 1.2) * pw * 0.4 });
+  const gate = () => slot(SHOW + 1.5); // the portals: clear of the last phone each side
   function layoutNow() {
     W = stage.clientWidth; Hh = stage.clientHeight; if (!W || !Hh) return;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(W, Hh, false);
-    u.uCell.value = 4 * renderer.getPixelRatio();
+    u.uCell.value = 4 * renderer.getPixelRatio(); for (const pt of portals) pt.burst.uPx.value = renderer.getPixelRatio();
     camZ = (Hh / 2) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
     camera.aspect = W / Hh; camera.position.set(0, 0, camZ); camera.updateProjectionMatrix();
-    // As tall as the stage allows (the front one pops out a little bigger), but at least two each side.
-    pw = Math.min((Hh - ROOM - 40) / (h * 1.2), W / 5.2);
-    // Then as many each side as fit on screen, counting how far back and so how small each one is.
-    SHOW = 2;
-    for (let a = 3; a <= Math.min(9, (M - 3) / 2); a++) {
-      const { x, z } = slot(a), k = camZ / (camZ - z);
-      if ((x + pw * 0.5) * k > W / 2 - 8) break;
-      SHOW = a;
+    floor = -Hh / 2 + ROOM;
+    // As tall as the stage allows, the middle one popped out (bigger, nearer) included.
+    pw = Math.min(W / 4.6, (Hh - ROOM - 14) / (h * 1.12));
+    for (let i = 0; i < 3; i++) pw = Math.min(W / 4.6, (Hh - ROOM - 14) / (h * 1.12 * camZ / (camZ - pw * 0.45)));
+    // As many each side as fit with the portal beyond the last one still on screen.
+    const fits = (a) => { const { x, z } = slot(a + 1.5), k = camZ / (camZ - z); return (x + pw * 0.62) * k <= W / 2 - 6; };
+    const most = Math.min(W < 1700 ? 4 : W < 2300 ? 5 : 6, Math.floor((M - 4) / 2)), full = pw;
+    SHOW = 1; while (SHOW < most && fits(SHOW + 1)) SHOW++;
+    // Up to 12% smaller is worth one more phone each side.
+    while (SHOW < most && pw > full * 0.88) { pw -= full * 0.01; if (fits(SHOW + 1)) SHOW++; }
+    if (!fits(SHOW)) pw = full;
+    for (const pt of portals) {
+      const { x, z } = gate(); pt.own.uR.value = pw * 0.72;
+      pt.pool.position.set(pt.side * x, floor + 0.5, z); pt.pool.scale.set(pw * 0.72, pw * 0.72, 1);
+      pt.burst.uC.value.set(pt.side * x, floor, z);
     }
-    // The arrows sit still either side of the front phone's name.
-    arrows[0].style.top = arrows[1].style.top = (Hh - ROOM + 6) + 'px';
+    u.uFloor.value = floor; u.uFade.value = h * pw * 0.34; mirror.position.y = 2 * floor;
+    arrows[0].style.top = arrows[1].style.top = (Hh - ROOM + 7) + 'px'; tag.style.top = (Hh - ROOM + 13.5) + 'px';
     draw();
   }
   const mix = (a, b, k) => a + (b - a) * k, ease = (k) => k * k * (3 - 2 * k), P = new THREE.Vector3();
+  const clamp01 = (k) => Math.min(1, Math.max(0, k));
   const wrap = (s) => ((s % M) + M * 1.5) % M - M / 2;
-  const slot = (a) => ({ x: a * pw * 0.96 * (1 - 0.035 * a), z: -Math.pow(a, 1.3) * pw * 0.48 });
   const inOut = (k) => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-  // A swipe to [to]: an eased glide, not a spring, so each step lands cleanly in the middle.
-  function swipe(to, dur = 0.65) { target = to; anim = { from: pos, to, t0: performance.now() / 1000, dur }; vel = 0; draw(); }
-  function step(d) { swipe(Math.round(target) + d); idleUntil = performance.now() / 1000 + 6; }
+  // A swipe to [to]: an eased glide that lands the next phone exactly in the middle.
+  function swipe(to, dur = 0.7) { target = to; anim = { from: pos, to, t0: performance.now() / 1000, dur }; vel = 0; draw(); }
+  function step(d) { swipe(Math.round(anim ? anim.to : pos) + d); idleUntil = performance.now() / 1000 + 5; }
   function pose(t, dt) {
-    tx = mix(tx, mx, 1 - Math.exp(-dt * 3)); ty = mix(ty, my, 1 - Math.exp(-dt * 3));
-    // Swipes on to the next theme every 3 s, except while it's dragged, just after someone used it,
-    // or while the pointer rests on the phone in the middle.
-    const reading = over && Math.abs(wrap(over.j - pos)) < 0.5;
-    if (!reduce && !drag && !reading && t > idleUntil && t > nextAuto) { swipe(Math.round(target) + 1); nextAuto = t + 3; }
-    if (reading) nextAuto = Math.max(nextAuto, t + 1.5);
+    tx = mix(tx, mx, 1 - Math.exp(-dt * 3));
+    if (!reduce && !drag && t > idleUntil && t > nextAuto) { swipe(Math.round(pos) + 1); nextAuto = t + 3.2; }
     if (drag) anim = null;
     else if (anim) {
       const k = Math.min(1, (t - anim.t0) / anim.dur); pos = anim.from + (anim.to - anim.from) * inOut(k);
       if (k >= 1 || reduce) { pos = anim.to; anim = null; }
-    } else { // after a drag: a spring to the nearest phone
+    } else {
       const a = (target - pos) * 60 - vel * 14; vel += a * dt; pos += vel * dt;
       if (reduce) { pos = target; vel = 0; }
     }
-    root.rotation.set(ty * 0.05, tx * 0.1, 0);
-    const floor = -Hh / 2 + ROOM;
-    u.uFloor.value = floor; u.uFade.value = h * pw * 0.34;
-    mirror.position.y = 2 * floor; mirrorIn.rotation.copy(root.rotation);
-    let front = null, best = 9;
+    // Only turning about the upright axis, so no phone ever dips below the floor.
+    root.rotation.set(0, tx * 0.08, 0); mirrorIn.rotation.copy(root.rotation);
+    let front = null, best = 9; const open = [0, 0];
     for (const it of items) {
-      const s = wrap(it.j - pos), a = Math.abs(s);
+      const s = wrap(it.j - pos), a = Math.abs(s), side = s < 0 ? 0 : 1;
       if (a < best) { best = a; front = it; }
-      const show = a < SHOW + 0.95;
-      it.pivot.visible = it.m.visible = show; if (!show) continue;
-      if (a < SHOW + 1.5) for (const sc of it.scr) { const t2 = want(it.j); if (sc.material.map !== t2) { sc.material.map = t2; sc.material.needsUpdate = true; } }
-      // Solid up to the last place each side; dissolving as it moves on past it.
-      it.gone.value = ease(Math.min(1, Math.max(0, (a - SHOW - 0.05) / 0.85)));
-      // The one in the middle pops out: bigger, forward, lifted and square on (owner, 2026-12-13).
-      const pop = 1 - ease(Math.min(1, a / 0.75));
-      it.lift = mix(it.lift, it.want * (1 - pop), 1 - Math.exp(-dt * 6)); const k = ease(it.lift);
-      const { x, z } = slot(a);
-      it.g.scale.setScalar(pw * (1 + 0.12 * pop)); it.g.position.y = h * pw * (1 + 0.12 * pop) / 2;
-      // Brought forward, it would sink below the floor line on screen: raise it to sit on it, then a bit.
-      const zf = z + pop * pw * 0.45 + k * 50, up = floor * (camZ - zf) / camZ - floor;
-      it.pivot.position.set(Math.sign(s) * x, floor + up + pop * 16 + k * 22 + (reduce ? 0 : Math.sin(t * 0.8 + it.j * 1.3) * 3 * (1 - pop)), zf);
-      it.g.rotation.set(-0.04 * pop, -Math.tanh(s * 0.55) * 0.62 * (1 - k * 0.85), 0);
+      // Past the last place: glide over the portal, then sink into it.
+      const e = clamp01(a - SHOW), show = e < 1;
+      it.pivot.visible = it.m.visible = show; if (!show) { it.e = 1; continue; }
+      for (const sc of it.scr) { const t2 = want(it.j); if (sc.material.map !== t2) { sc.material.map = t2; sc.material.needsUpdate = true; } }
+      const pop = 1 - ease(clamp01(a / 0.75)), glide = ease(clamp01(e / 0.45)), sink = ease(clamp01((e - 0.3) / 0.7));
+      it.sink.value = e > 0 ? 1 : 0; open[side] = Math.max(open[side], Math.sin(Math.PI * clamp01(e)));
+      if (e > 0.08 && e < 0.92) { const pt = portals[side]; if (t - pt.last > 0.5) { pt.last = t; } }
+      const A = slot(SHOW), B = gate(), sl = e > 0 ? { x: mix(A.x, B.x, glide), z: mix(A.z, B.z, glide) } : slot(a);
+      const sc = pw * (1 + 0.12 * pop), zf = sl.z + pop * pw * 0.45, up = floor * (camZ - zf) / camZ - floor;
+      it.g.scale.setScalar(sc); it.g.position.y = h * sc / 2;
+      const bob = reduce ? 0 : (1 + Math.sin(t * 0.8 + it.j * 1.3)) * 2.5 * (1 - pop) * (1 - e);
+      it.pivot.position.set(Math.sign(s) * sl.x, floor + up * pop + pop * 14 + bob - sink * h * sc * 1.04, zf);
+      it.g.rotation.set(-0.04 * pop, -Math.tanh(s * 0.55) * 0.62, 0);
       it.m.position.copy(it.pivot.position); const mg = it.m.children[0];
       mg.rotation.copy(it.g.rotation); mg.scale.copy(it.g.scale); mg.position.copy(it.g.position);
     }
-    const shown = over || front;
-    if (shown) {
-      const name = screens[shown.j][0]; if (tag.textContent !== name) tag.textContent = name;
-      root.updateWorldMatrix(true, false);
-      P.set(shown.pivot.position.x, floor, shown.pivot.position.z).applyMatrix4(root.matrixWorld).project(camera);
-      tag.style.left = ((P.x + 1) / 2 * W).toFixed(1) + 'px'; tag.style.top = (Hh - ROOM + 12.5) + 'px'; // level with the arrows
+    portals.forEach((pt, i) => { pt.own.uOpen.value = mix(pt.own.uOpen.value, open[i], 1 - Math.exp(-dt * 10)); pt.burst.uAge.value = t - pt.last; });
+    if (front) {
+      const name = screens[front.j][0]; if (tag.textContent !== name) tag.textContent = name;
+      tag.style.left = (W / 2).toFixed(1) + 'px';
     }
   }
   let raf = 0;
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame() {
     raf = 0; if (!pw) return;
-    const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t;
+    const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t; u.uTime.value = t % 1000;
     pose(t, dt); renderer.render(scene, camera);
-    if (seen && !document.hidden && (!reduce || drag || Math.abs(target - pos) > 0.001)) draw(); else last = 0;
+    if (seen && !document.hidden && (!reduce || drag || anim)) draw(); else last = 0;
   }
-  // Pointer: over a phone lifts it; dragging anywhere on the stage turns the arc.
+  // Drag anywhere on the stage turns the arc; a click on a side phone brings it to the middle.
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-  const onCopy = (e) => { const top = document.elementFromPoint(e.clientX, e.clientY); return !!(top && top.closest('a,button,#orbi,.copy')); };
-  function hover(e) {
-    const r = canvas.getBoundingClientRect(); let hitIt = null;
-    if (!drag && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom && !onCopy(e)) {
-      ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
-      ray.setFromCamera(ndc, camera);
-      const hh = ray.intersectObjects(items.filter((it) => it.pivot.visible && it.gone.value < 0.5).map((it) => it.pivot), true)[0];
-      if (hh) hitIt = items.find((it) => { let o = hh.object; while (o && o !== it.pivot) o = o.parent; return o === it.pivot; });
-    }
-    over = hitIt; items.forEach((it) => { it.want = it === over ? 1 : 0; });
+  const onUi = (e) => { const top = document.elementFromPoint(e.clientX, e.clientY); return !!(top && top.closest('a,button,#orbi,.copy')); };
+  function phoneAt(e) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hh = ray.intersectObjects(items.filter((it) => it.pivot.visible).map((it) => it.pivot), true)[0];
+    return hh ? items.find((it) => { let o = hh.object; while (o && o !== it.pivot) o = o.parent; return o === it.pivot; }) : null;
   }
   stage.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || onCopy(e)) return;
-    drag = { x: e.clientX, t: performance.now(), x0: e.clientX, j: over && over.j }; vel = 0; over = null;
-    items.forEach((it) => { it.want = 0; });
+    if (e.button !== 0 || onUi(e)) return;
+    const hit = phoneAt(e);
+    drag = { x: e.clientX, t: performance.now(), x0: e.clientX, j: hit && hit.j }; vel = 0;
     stage.setPointerCapture(e.pointerId); stage.classList.add('dragging'); draw();
   });
   stage.addEventListener('pointermove', (e) => {
     if (drag) {
-      const now = performance.now(), d = (e.clientX - drag.x) / (pw * 0.98);
+      const now = performance.now(), d = (e.clientX - drag.x) / (pw * 0.96);
       pos -= d; vel = -d / Math.max(0.008, (now - drag.t) / 1000) * 0.6 + vel * 0.4; drag.x = e.clientX; drag.t = now; draw(); return;
     }
-    if (e.pointerType !== 'touch') hover(e);
+    if (e.pointerType !== 'touch' && !onUi(e)) { const it = phoneAt(e); stage.classList.toggle('pick', !!it && Math.abs(wrap(it.j - pos)) > 0.5); }
   });
   const end = (e) => {
     if (!drag) return;
     const click = Math.abs(e.clientX - drag.x0) < 5, j = drag.j;
     if (performance.now() - drag.t > 100) vel = 0;
     vel = Math.max(-12, Math.min(12, vel));
-    // A click on a side phone brings it to the front; a flick coasts on a few phones.
-    if (click && j != null) swipe(pos + wrap(j - pos)); else target = Math.round(pos + vel * 0.3);
-    drag = null; stage.classList.remove('dragging'); idleUntil = performance.now() / 1000 + 6; draw();
+    if (click && j != null) swipe(Math.round(pos) + Math.round(wrap(j - pos)));
+    else { anim = null; target = Math.round(pos + vel * 0.3); }
+    drag = null; stage.classList.remove('dragging'); idleUntil = performance.now() / 1000 + 5; draw();
   };
   stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
-  stage.addEventListener('pointerleave', () => { if (!drag) { over = null; items.forEach((it) => { it.want = 0; }); } });
   addEventListener('pointermove', (e) => {
     if (!seen || e.pointerType === 'touch') return;
     const r = canvas.getBoundingClientRect();
     mx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / innerWidth * 2));
-    my = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / innerHeight * 2));
   }, { passive: true });
   stage.tabIndex = 0; stage.setAttribute('aria-label', 'App themes: use the left and right arrow keys to see more');
   stage.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); } });
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) tex.forEach((_, j) => want(j)); if (seen) { idleUntil = Math.max(idleUntil, performance.now() / 1000 + 2); draw(); } }, { rootMargin: '80px' }).observe(stage);
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) { tex.forEach((_, j) => want(j)); nextAuto = Math.max(nextAuto, performance.now() / 1000 + 2); draw(); } }, { rootMargin: '80px' }).observe(stage);
   if (window.ResizeObserver) new ResizeObserver(layoutNow).observe(stage);
   addEventListener('resize', layoutNow);
   document.addEventListener('visibilitychange', draw);
