@@ -404,7 +404,7 @@ export function createOrbi(parent, opts = {}) {
     gr.addColorStop(0, 'rgba(120,190,255,0.9)'); gr.addColorStop(0.35, 'rgba(47,134,255,0.45)'); gr.addColorStop(1, 'rgba(47,134,255,0)');
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
   })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
-  aura.scale.set(2.7, 2.7, 1); aura.position.set(0, 0.25, -1.2); aura.visible = false; bounce.add(aura);
+  aura.scale.set(2.7, 2.7, 1); aura.position.set(0, RY + 0.2, -1.2); // centred on him, not his base (owner, 2026-12-14) aura.visible = false; bounce.add(aura);
   body.material.emissive = new THREE.Color(0x1d5bff); handle.material.emissive = new THREE.Color(0x1d5bff);
 
   // ---- interaction state
@@ -525,9 +525,10 @@ export function createOrbi(parent, opts = {}) {
     curY += (lookY - curY) * Math.min(1, dt * 4);
     bounce.scale.set(pose.sx, pose.sy, pose.sx);
     bounce.position.y = pose.lift;
-    // A small tremble while he pushes the cards out with his mind (owner, 2026-12-14).
-    shake += (shakeWant - shake) * Math.min(1, dt * 6);
-    inner.position.x = shake * 0.025 * Math.sin(now * 53); inner.rotation.z = shake * 0.035 * Math.sin(now * 37 + 1.3);
+    // A brief vibration of his body as he pushes the cards out (owner, 2026-12-14: not a shake;
+    // the sparks, glow and shadow stay still). Fades out over 0.45 s.
+    const vu = (now - vibAt) / 0.45, va = vu >= 0 && vu < 1 ? 0.012 * (1 - vu) * (1 - vu) : 0;
+    inner.position.x = va * (Math.random() * 2 - 1); inner.position.z = va * (Math.random() * 2 - 1);
     turn.rotation.y = curX * 0.55 + spin + pose.spin;
     turn.rotation.x = curY * 0.22;
     const g = 1 - Math.min(pose.lift / 1.6, 0.6);
@@ -568,7 +569,7 @@ export function createOrbi(parent, opts = {}) {
     };
     m.needsUpdate = true;
   });
-  let shownAt = 1, ground = 1, groundOn = true, power = 0, powerWant = 0, powerMode = 'think', powerShown = false, shell = null, auraPx = null, ripple = 0, rippleWant = 0, shake = 0, shakeWant = 0;
+  let shownAt = 1, ground = 1, groundOn = true, power = 0, powerWant = 0, powerMode = 'think', powerShown = false, shell = null, auraPx = null, ripple = 0, rippleWant = 0, vibAt = -9;
   const auraU = { uK: { value: 0 }, uT: { value: 0 } };
   /** k 0..1: how far he's been eaten; line: the portal's line in his box's own px (0 at its top). */
   function setDissolve(k, line = 0, dir = 1) {
@@ -610,7 +611,9 @@ export function createOrbi(parent, opts = {}) {
       fragmentShader: `varying float vA; varying float vHot;
         void main() { gl_FragColor = vec4(mix(vec3(0.25, 0.6, 1.0), vec3(0.8, 0.94, 1.0), vHot) * vA, vA); }`,
     }));
-    pts.frustumCulled = false; pts.visible = false; inner.add(pts); shell = pts;
+    // On its own group, so the sparks stay put when his body vibrates.
+    const auraG = new THREE.Group(); auraG.position.y = RY; turn.add(auraG);
+    pts.frustumCulled = false; pts.visible = false; auraG.add(pts); shell = pts;
     auraPx = pts.material.uniforms.uPx;
   }
   if (hopOnLoad) setTimeout(hop, 700);
@@ -645,5 +648,5 @@ export function createOrbi(parent, opts = {}) {
       return [r.left + (EP.x + 1) / 2 * r.width, r.top + (1 - EP.y) / 2 * r.height];
     });
   }
-  return { hop, eyePoints, setFlight, setDisplayScale, setDissolve, setRipple: (k) => { rippleWant = k; }, setShake: (k) => { shakeWant = k; }, setPower: (k, mode) => { powerWant = k; if (mode) powerMode = mode; }, setShadow: (on) => { groundOn = on; }, setLook: (x, y) => { lookX = x; lookY = y; }, canvas: el };
+  return { hop, eyePoints, setFlight, setDisplayScale, setDissolve, setRipple: (k) => { rippleWant = k; }, setShake: (k) => { if (k) vibAt = clock.getElapsedTime(); }, setPower: (k, mode) => { powerWant = k; if (mode) powerMode = mode; }, setShadow: (on) => { groundOn = on; }, setLook: (x, y) => { lookX = x; lookY = y; }, canvas: el };
 }
