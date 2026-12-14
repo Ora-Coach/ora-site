@@ -834,7 +834,16 @@ export function createLineup(stage, { screens }) {
               col += vec3(0.30, 0.55, 0.75) * uOpen * (1.0 - r) * 0.9; // lights up as a phone passes
               col = mix(col, vec3(0.70, 0.90, 1.0), step(0.985, fract(n + uTime * 0.15)) * 0.7);
               a = 0.96;
-            } else { col = vec3(0.16, 0.44, 1.0); a = (0.34 + 0.3 * uOpen) * exp(-d / 4.5) * (1.0 - smoothstep(1.2, 1.38, r)); }
+            } else {
+              col = vec3(0.16, 0.44, 1.0); a = (0.34 + 0.3 * uOpen) * exp(-d / 4.5) * (1.0 - smoothstep(1.2, 1.38, r));
+              if (r > 1.4) discard;
+              // Ripples outside: thin rings the rim's shape, spreading out and fading (owner, 2026-12-14).
+              for (int i = 0; i < 3; i++) {
+                float ph = fract(uTime * (0.3 + 0.25 * uOpen) + float(i) / 3.0), at = 1.06 + ph * 0.3;
+                float ring = step(abs(r - at) * uAB.x / uPix, 0.75 + 0.5 * (1.0 - ph)) * (1.0 - ph) * (0.85 + 0.15 * uOpen);
+                col = mix(col, vec3(0.50, 0.86, 1.0), ring); a = max(a, ring);
+              }
+            }
             if (uRef > 0.5) { // on the floor: dimmer, breaking up with distance from the portal's foot
               float deep = (p.y + uAB.y) / (uAB.y * 0.5);
               if (deep > n * 0.85 + 0.1) discard;
@@ -877,7 +886,9 @@ export function createLineup(stage, { screens }) {
 
   let W = 1, Hh = 1, camZ = 1, pw = 0, mx = 0, tx = 0, seen = false, last = 0, over = null, line = 0;
   let pos = 0, target = 0, vel = 0, drag = null, idleUntil = 0, nextAuto = 0, anim = null;
-  const slot = (a) => ({ x: a * pw * 0.76, z: -Math.pow(a, 1.2) * pw * 0.4 });
+  // The middle phone gets extra room each side, so two phones swapping places pass beside each other,
+  // never through (owner, 2026-12-14).
+  const slot = (a) => ({ x: (a * 0.6 + 0.5 * Math.min(a, 1)) * pw, z: -Math.pow(a, 1.2) * pw * 0.4 });
   const level = (z) => line * (camZ - z) / camZ; // the world height that shows on that line, at depth z
   const gate = () => slot(SHOW + 1.4); // the portals: clear of the last phone each side
   function layoutNow() {
