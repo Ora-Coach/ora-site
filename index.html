@@ -928,7 +928,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 <script type="module">
 import { createOrbi } from '/assets/home/orbi3d.js';
 import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14';
-import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14z5';
+import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14z7';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
@@ -992,8 +992,10 @@ function tint(i) { const h = sections[i].dataset.hue; if (h && h !== hue) { hue 
 const CROUCH = 0.1, AIR = 0.75, AIR_PHONE = 0.6;
 let animating = false, lastWheel = 0;
 let at = sectionAtMiddle(null), flight = null, shown = slotPos(at), arcU = 0;
-// The Customize section has no slot: going into it he hops into a pixel portal where he stands;
-// leaving it he hops out of one on the new section's slot (owner, 2026-12-14).
+// The Customize section has no slot. Heading down into it he falls into a pixel portal that opens
+// under his feet; heading on down he falls out of one that opens above his next spot. Going back up
+// runs the same in reverse: he jumps up into one over his head and shoots up out of one at his feet
+// (owner, 2026-12-14).
 const AWAY = sections.indexOf(document.getElementById('style'));
 const portal = createPortal(box.parentNode);
 let pm = null, gone = at === AWAY, pLast = 0, pSpin = 0, pPhase = 0; // pm: a portal hop under way
@@ -1002,18 +1004,18 @@ const arcHeight = () => narrow.matches ? Math.max(80, innerHeight * 0.12) : Math
 const heroEl = document.getElementById('hero');
 function jumpTo(i) {
   if (i === at) return;
-  const sameSlot = slots[i] === slots[at];
+  const sameSlot = slots[i] === slots[at], was = at;
   at = i; tint(i);
   heroEl.classList.toggle('play', i === 0);
-  const now0 = performance.now() / 1000;
+  const now0 = performance.now() / 1000, down = i > was;
   if (i === AWAY) { // into a portal where he is (or he's already in one)
-    if (!gone && !(pm && pm.kind === 'dive')) { pm = { kind: 'dive', start: now0, from: { ...shown } }; flight = null; }
+    if (!gone && !(pm && pm.kind === 'dive')) { pm = { kind: 'dive', start: now0, from: { ...shown }, below: down }; flight = null; }
     return;
   }
   if (gone || (pm && (pm.kind === 'dive' || !pm.seen))) { // out of a portal on the new slot
-    pm = { kind: 'emerge', start: now0 + 0.45 }; flight = null; return;
+    pm = { kind: 'emerge', start: now0 + 0.45, above: down }; flight = null; return;
   }
-  if (pm) { pm = null; portal.hide(); box.style.opacity = ''; } // coming out, then sent on elsewhere: fly from where he is
+  if (pm) { pm = null; portal.hide(); box.style.clipPath = ''; } // coming out, then sent on elsewhere: fly from where he is
   if (sameSlot && !flight) return; // already sitting there: no hop in place
   const now = performance.now() / 1000;
   const inAir = flight && arcU > 0;
@@ -1027,39 +1029,41 @@ function jumpTo(i) {
   flight = { from, start: now, u0: inAir ? arcU : 0, crouch: inAir ? 0 : CROUCH };
 }
 const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
-/** A hop into or out of the portal. Orbi's body is at about (0.54, 0.62) of his box; the portal stands
- *  just above that, and he shrinks into its middle (or grows out of it) about that point. */
+/** A fall into or out of a portal. The portal lies flat, under his feet or over his head; the part of
+ *  him past its middle line is cut away, so he goes through it. */
 function placePortal(now) {
   const dt = Math.min(0.05, pLast ? now - pLast : 0.016); pLast = now;
-  const e = now - pm.start, dive = pm.kind === 'dive', home = dive ? pm.from : slotPos(at), S = home.s, sz = BOX * S;
-  const rest = { x: home.x + 0.54 * sz, y: home.y + 0.62 * sz }, mouth = { x: rest.x, y: home.y + 0.5 * sz };
-  const T = reduce ? 0.01 : 1; // reduced motion: he just goes, and is just there
-  let open = 0, k = 1, op = 1, lift = 0, toward = 0, flow = 0;
+  const e = reduce ? 9 : now - pm.start, dive = pm.kind === 'dive', home = dive ? pm.from : slotPos(at), S = home.s, sz = BOX * S;
+  const under = dive ? pm.below : !pm.above; // where the portal is: under his feet, or over his head
+  const mouth = { x: home.x + 0.54 * sz, y: home.y + (under ? 0.88 : 0.15) * sz };
+  let open = 0, y = 0, flow = 0;
   if (dive) {
-    // Quick, so it's done before the glide has carried him far.
-    open = e < 0.16 * T ? smooth(0, 0.16, e) : e < 0.55 * T ? 1 : 1 - smooth(0.55, 0.75, e);
-    flow = Math.min(1, e * 5) * (1 - smooth(0.55, 0.8, e));
-    if (e < 0.08) orbi.setFlight({ crouch: e / 0.08 });
-    else if (e < 0.5) { const u = (e - 0.08) / 0.42; orbi.setFlight({ u }); lift = Math.sin(Math.PI * Math.min(1, u * 1.25)) * 0.32 * sz; toward = smooth(0.3, 1, u); k = 1 - 0.88 * smooth(0.35, 1, u); op = 1 - smooth(0.72, 1, u); }
-    else { k = 0.12; op = 0; }
-    if (e > 0.8 * T) { pm = null; gone = true; portal.hide(); orbi.setFlight(null); box.style.visibility = 'hidden'; box.style.opacity = ''; return; }
+    // Quick, so he's through before the glide has carried him far.
+    open = e < 0.1 ? smooth(0, 0.1, e) : 1 - smooth(0.45, 0.62, e);
+    flow = Math.min(1, e * 6) * (1 - smooth(0.45, 0.62, e));
+    if (e < 0.06) orbi.setFlight({ crouch: e / 0.06 });
+    else { const u = Math.min(1, (e - 0.06) / 0.36); orbi.setFlight({ crouch: 0 }); y = under ? sz * (-0.9 * u + 2.0 * u * u) : -sz * (1.3 * u - 0.25 * u * u); }
+    if (e > 0.64) { pm = null; gone = true; portal.hide(); orbi.setFlight(null); box.style.visibility = 'hidden'; box.style.clipPath = ''; return; }
   } else {
     if (e < 0) { portal.hide(); box.style.visibility = 'hidden'; return; }
-    open = e < 0.25 * T ? smooth(0, 0.25, e) : e < 0.85 * T ? 1 : 1 - smooth(0.85, 1.1, e);
-    flow = -Math.min(1, e * 3) * (1 - smooth(0.7, 1.0, e));
-    if (e < 0.15 * T) { k = 0.12; op = 0; toward = 1; }
-    else if (e < 0.75 * T) { const u = (e - 0.15) / 0.6; pm.seen = true; orbi.setFlight({ u }); k = 0.12 + 0.88 * smooth(0, 0.7, u); op = smooth(0, 0.3, u); toward = 1 - smooth(0, 0.75, u); lift = Math.sin(Math.PI * u) * 0.28 * sz; }
-    else if (!pm.landed) { pm.landed = pm.seen = true; orbi.setFlight(null, true); }
-    if (e > 1.15 * T) { pm = null; gone = false; portal.hide(); box.style.opacity = ''; shown = slotPos(at); orbi.setFlight(null); return; }
+    open = e < 0.18 ? smooth(0, 0.18, e) : 1 - smooth(0.75, 0.98, e);
+    flow = -Math.min(1, e * 4) * (1 - smooth(0.6, 0.9, e));
+    const fall = under ? 0.55 : 0.38, u = Math.min(1, Math.max(0, (e - 0.12) / fall));
+    y = e < 0.12 ? (under ? 0.8 : -0.85) * sz : under ? sz * (0.75 - 3.3 * u + 2.55 * u * u) : -0.85 * sz * (1 - u * u);
+    if (e >= 0.12) pm.seen = true;
+    if (u >= 1 && !pm.landed) { pm.landed = true; orbi.setFlight(null, true); } else if (!pm.landed) orbi.setFlight({ crouch: 0 });
+    if (e > 1.0) { pm = null; gone = false; portal.hide(); box.style.clipPath = ''; shown = slotPos(at); return; }
   }
   gone = false;
   pSpin += dt * (0.6 + 7 * open); pPhase += Math.sign(flow || 1) * dt * 1.5;
-  portal.draw({ x: mouth.x, y: mouth.y, w: 0.46 * sz, h: 0.62 * sz, open, spin: pSpin, phase: pPhase, flow: Math.abs(flow), t: now % 1000 });
-  const cx = rest.x + (mouth.x - rest.x) * toward, cy = rest.y + (mouth.y - rest.y) * toward - lift;
-  box.style.visibility = op > 0.01 ? '' : 'hidden'; box.style.opacity = op.toFixed(3);
+  portal.draw({ x: mouth.x, y: mouth.y, w: 0.66 * sz, h: 0.2 * sz, open, spin: pSpin, phase: pPhase, flow: Math.abs(flow), t: now % 1000 });
+  // Only the part of him on this side of the portal's middle line shows.
+  const line = (mouth.y - (home.y + y)) / S;
+  box.style.clipPath = under ? `inset(0 0 ${Math.max(0, BOX - line).toFixed(1)}px 0)` : `inset(${Math.max(0, line).toFixed(1)}px 0 0 0)`;
+  box.style.visibility = '';
   orbi.setDisplayScale(S);
-  box.style.transform = `translate3d(${(cx - 0.54 * sz * k).toFixed(2)}px,${(cy - 0.62 * sz * k).toFixed(2)}px,0) scale(${(S * k).toFixed(4)})`;
-  shown = { x: cx - 0.54 * sz * k, y: cy - 0.62 * sz * k, s: S * k };
+  box.style.transform = `translate3d(${home.x.toFixed(2)}px,${(home.y + y).toFixed(2)}px,0) scale(${S.toFixed(4)})`;
+  shown = { x: home.x, y: home.y + y, s: S };
 }
 function place() {
   const now = performance.now() / 1000;

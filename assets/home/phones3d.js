@@ -905,7 +905,7 @@ export function createLineup(stage, { screens }) {
   const nav = (d, label) => { const b = document.createElement('button'); b.className = 'lineup-arrow ' + (d < 0 ? 'l' : 'r'); b.type = 'button'; b.setAttribute('aria-label', label); b.textContent = d < 0 ? '‹' : '›'; b.addEventListener('click', (e) => { e.stopPropagation(); step(d); }); stage.appendChild(b); return b; };
   const arrows = [nav(-1, 'Previous theme'), nav(1, 'Next theme')];
 
-  let W = 1, Hh = 1, camZ = 1, pw = 0, mx = 0, tx = 0, seen = false, last = 0, over = null, line = 0;
+  let W = 1, Hh = 1, camZ = 1, pw = 0, mx = 0, my = 0, tx = 0, ty = 0, seen = false, last = 0, over = null, line = 0;
   let pos = 0, target = 0, vel = 0, drag = null, idleUntil = 0, nextAuto = 0, anim = null;
   // The middle phone gets extra room each side, so two phones swapping places pass beside each other,
   // never through (owner, 2026-12-14).
@@ -913,7 +913,11 @@ export function createLineup(stage, { screens }) {
   const level = (z) => line * (camZ - z) / camZ; // the world height that shows on that line, at depth z
   const gate = () => slot(SHOW + 1.4); // the portals: clear of the last phone each side
   function layoutNow() {
-    W = stage.clientWidth; Hh = stage.clientHeight; if (!W || !Hh) return;
+    // The canvas spans the whole section, wider than the stage, so the portals' ripples aren't cut
+    // off at the stage's sides (owner, 2026-12-14).
+    const sec = stage.closest('section') || stage, sr = sec.getBoundingClientRect(), st = stage.getBoundingClientRect();
+    canvas.style.left = (sr.left - st.left).toFixed(1) + 'px'; canvas.style.right = 'auto'; canvas.style.width = sr.width + 'px';
+    W = sr.width; Hh = stage.clientHeight; if (!W || !Hh) return;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(W, Hh, false);
     u.uCell.value = 4 * renderer.getPixelRatio(); for (const pt of portals) pt.flow.uPx.value = renderer.getPixelRatio();
     camZ = (Hh / 2) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
@@ -923,7 +927,7 @@ export function createLineup(stage, { screens }) {
     pw = Math.min(W / 4.6, (Hh - ROOM - 14) / (h * 1.12));
     for (let i = 0; i < 3; i++) pw = Math.min(W / 4.6, (Hh - ROOM - 14) / (h * 1.12 * camZ / (camZ - pw * 0.45)));
     // As many each side as fit with the portal beyond the last one still on screen.
-    const fits = (a) => { const { x, z } = slot(a + 1.4), k = camZ / (camZ - z); return (x + pw * 0.78) * k <= W / 2 - 6; };
+    const fits = (a) => { const { x, z } = slot(a + 1.4), k = camZ / (camZ - z); return (x + pw * 0.66) * k + 54 <= W / 2; }; // the portal and its ripples (12 blocks) on screen
     const most = Math.min(W < 1700 ? 4 : W < 2300 ? 5 : 6, Math.floor((M - 4) / 2)), full = pw;
     SHOW = 1; while (SHOW < most && fits(SHOW + 1)) SHOW++;
     // Up to 16% smaller is worth one more phone each side; if that doesn't gain one, stay full size.
@@ -936,8 +940,7 @@ export function createLineup(stage, { screens }) {
     { const { x, z } = gate(), A = pw * 0.66, B = h * pw * 0.585, cy = level(z);
       oval.uAB.value.set(A, B); oval.uPix.value = 4 * (camZ - z) / camZ;
       for (const pt of portals) {
-        pt.gate.position.set(pt.side * x, cy, z); pt.foot.position.set(pt.side * x, cy - 2 * B - 6, z);
-        pt.flow.uC.value.set(pt.side * x, cy, z);
+        pt.base = { x: pt.side * x, y: cy, z, B };
       } }
     u.uFade.value = h * pw * 0.26;
     arrows[0].style.top = arrows[1].style.top = (Hh - ROOM + 7) + 'px'; tag.style.top = (Hh - ROOM + 13.5) + 'px';
@@ -951,7 +954,7 @@ export function createLineup(stage, { screens }) {
   function swipe(to, dur = 1) { target = to; anim = { from: pos, to, t0: performance.now() / 1000, dur }; vel = 0; draw(); }
   function step(d) { swipe(Math.round(anim ? anim.to : pos) + d); idleUntil = performance.now() / 1000 + 5; }
   function pose(t, dt) {
-    tx = mix(tx, mx, 1 - Math.exp(-dt * 3));
+    tx = mix(tx, mx, 1 - Math.exp(-dt * 3)); ty = mix(ty, my, 1 - Math.exp(-dt * 3));
     if (!reduce && !drag && t > idleUntil && t > nextAuto) { swipe(Math.round(pos) + 1); nextAuto = t + 6; }
     if (drag) anim = null;
     else if (anim) {
@@ -961,8 +964,8 @@ export function createLineup(stage, { screens }) {
       const a = (target - pos) * 60 - vel * 14; vel += a * dt; pos += vel * dt;
       if (reduce) { pos = target; vel = 0; }
     }
-    // Only turning about the upright axis, so no phone ever dips below the floor.
-    root.rotation.set(0, tx * 0.08, 0); mirrorIn.rotation.copy(root.rotation);
+    // The arc and its portals stay put; each phone turns a little to face the cursor (owner, 2026-12-14).
+    const D = pw * 3, cx = tx * W / 2, cyc = -ty * Hh / 2;
     let front = null, best = 9; const open = [0, 0];
     for (const it of items) {
       const s = wrap(it.j - pos), a = Math.abs(s), side = s < 0 ? 0 : 1;
@@ -980,13 +983,18 @@ export function createLineup(stage, { screens }) {
       it.g.scale.setScalar(sc); it.g.position.y = h * sc / 2;
       const bob = reduce ? 0 : Math.sin(t * 0.8 + it.j * 1.3) * 3 * (1 - pop) * (1 - e);
       it.pivot.position.set(Math.sign(s) * sl.x, cy + bob - h * sc / 2, zf);
-      it.g.rotation.set(-0.04 * pop, -Math.tanh(s * 0.55) * 0.62 * (1 - glide), 0);
-      if (sink > 0) { P.set(Math.sign(s) * sl.x, cy + bob, zf).applyAxisAngle(root.up, root.rotation.y); it.mid.value.set(P.x, P.y, sc / 2, h * sc / 2); }
+      const px = Math.sign(s) * sl.x, face = 1 - glide;
+      const yaw = (Math.atan((cx - px) / D) - Math.atan(-px / D)) * 0.9 * face, pitch = Math.max(-0.12, Math.min(0.12, -Math.atan((cyc - cy) / D) * 0.6)) * face;
+      it.g.rotation.set(-0.04 * pop + pitch, -Math.tanh(s * 0.55) * 0.62 * (1 - glide) + yaw, 0);
+      if (sink > 0) { P.set(Math.sign(s) * sl.x, cy + bob, zf); it.mid.value.set(P.x, P.y, sc / 2, h * sc / 2); }
       it.foot.value = cy - h * pw * (1 + 0.12 * pop) / 2 - 5; // its floor line, just under it, steady while it bobs or goes in
       it.m.position.copy(it.pivot.position); it.m.position.y -= 2 * it.foot.value; const mg = it.m.children[0];
       mg.rotation.copy(it.g.rotation); mg.scale.copy(it.g.scale); mg.position.copy(it.g.position);
     }
     portals.forEach((pt, i) => {
+      // Each portal breathes slowly up and down; its reflection moves the other way.
+      const b = pt.base, up = reduce ? 0 : Math.sin(t * 0.7 + pt.side * 1.7) * 7;
+      if (b) { pt.gate.position.set(b.x, b.y + up, b.z); pt.foot.position.set(b.x, b.y - 2 * b.B - 6 - up, b.z); pt.flow.uC.value.set(b.x, b.y + up, b.z); }
       const f = pt.flow; pt.open.value = mix(pt.open.value, open[i], 1 - Math.exp(-dt * 10));
       pt.spin.value = (pt.spin.value + dt * (0.6 + 7 * pt.open.value)) % 6283.2;
       f.uAmt.value = mix(f.uAmt.value, Math.min(1, open[i] * 1.6), 1 - Math.exp(-dt * (open[i] > f.uAmt.value ? 14 : 4)));
@@ -994,7 +1002,7 @@ export function createLineup(stage, { screens }) {
     });
     if (front) {
       const name = screens[front.j][0]; if (tag.textContent !== name) tag.textContent = name;
-      tag.style.left = (W / 2).toFixed(1) + 'px';
+      tag.style.left = (stage.clientWidth / 2).toFixed(1) + "px";
     }
   }
   let raf = 0;
@@ -1042,7 +1050,8 @@ export function createLineup(stage, { screens }) {
   addEventListener('pointermove', (e) => {
     if (!seen || e.pointerType === 'touch') return;
     const r = canvas.getBoundingClientRect();
-    mx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / innerWidth * 2));
+    mx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 2)));
+    my = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height / 2)));
   }, { passive: true });
   stage.tabIndex = 0; stage.setAttribute('aria-label', 'App themes: use the left and right arrow keys to see more');
   stage.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); } });
