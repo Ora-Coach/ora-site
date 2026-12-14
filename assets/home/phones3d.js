@@ -692,7 +692,9 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
       }; });
     // An invisible stand-in where the phone rests, so the hover doesn't let go as the phone moves.
     const hit = new THREE.Mesh(new THREE.PlaneGeometry(1, h), new THREE.MeshBasicMaterial({ visible: false })); root.add(hit);
-    return { g, pivot, h, kind, hit, pool, mu, scr, lift: 0, want: 0 };
+    // A slightly bigger one that keeps the hover once it has it, so the edges don't flicker.
+    const keep = new THREE.Mesh(new THREE.PlaneGeometry(1.18, h * 1.06), new THREE.MeshBasicMaterial({ visible: false })); root.add(keep);
+    return { g, pivot, h, kind, hit, keep, pool, mu, scr, lift: 0, want: 0 };
   });
   if (layout === 'stagger') { mirror.scale.y = -1; scene.add(mirror); for (const it of items) { it.m = it.pivot.clone(); mirrorIn.add(it.m); } }
   // A soft pool of light on the floor under each phone (stagger), or behind the fan.
@@ -732,7 +734,7 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
     const copy = sec.querySelector('.copy'), cr = copy && getComputedStyle(copy).display !== 'none' ? copy.getBoundingClientRect() : null;
     chipMin = ((cr && cr.right < st.left + st.width / 2 ? cr.right + 24 : 16) - st.left) / big;
     chipMax = (innerWidth - 56 - st.left) / big;
-    chipEls.forEach((c) => { c.w = c.el.offsetWidth; });
+    chipEls.forEach((c) => { c.w = c.el.offsetWidth; c.h = c.el.offsetHeight; });
     draw();
   }
   let chipMin = 0, chipMax = 1e4, pad = { l: 0, r: 0, t: 0, b: 0 }, CW = 1, CH = 1;
@@ -754,6 +756,7 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
         it.pivot.rotation.set(0, 0, sway * Math.sin(t * 0.6 + i * 2) * 0.008 * (1 - k));
         it.g.rotation.set(-0.03 * (1 - k), -side * 0.32 * (1 - k), 0);
         it.hit.position.set(side * pw * 0.62, y0 + h / 2, i ? -40 : 20); it.hit.rotation.set(0, -side * 0.32, 0);
+        it.keep.position.copy(it.hit.position); it.keep.rotation.copy(it.hit.rotation); it.keep.scale.setScalar(pw);
       } else {
         // Standing on the glossy floor, both turned toward the point between them, the iPhone nearer.
         // The one under the pointer comes forward (the Pixel further, as it starts further back),
@@ -768,6 +771,7 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
         it.pivot.rotation.set(0, 0, 0);
         it.g.rotation.set(0, -side * 0.34 * (1 - 0.85 * k) - side * 0.12 * ko, 0);
         it.hit.position.set(side * pw * 0.64, floor + h / 2, i ? -110 : 50); it.hit.rotation.set(0, -side * 0.34, 0);
+        it.keep.position.copy(it.hit.position); it.keep.rotation.copy(it.hit.rotation); it.keep.scale.setScalar(pw);
         u.uFloor.value = floor; u.uFade.value = h * 0.38;
         mirror.position.y = 2 * floor; mirrorIn.rotation.copy(root.rotation);
         it.m.position.copy(it.pivot.position); it.m.rotation.copy(it.pivot.rotation);
@@ -813,6 +817,17 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
     });
     // Callouts popping out of the screens: each pinned to a point on its phone (x, y from the
     // screen's middle, in phone widths), set off to one side, bobbing a little on its own.
+    // The phone you hover comes up over the callouts it reaches (owner, 2026-12-14).
+    const front = items.find((it) => it.lift > 0.45);
+    let fb = null;
+    if (front) {
+      front.g.updateWorldMatrix(true, false); fb = [1e9, 1e9, -1e9, -1e9];
+      for (const [a, b] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) {
+        P.set(a, b * front.h, 0).applyMatrix4(front.g.matrixWorld).project(camera);
+        const sx = (P.x + 1) / 2 * CW - pad.l, sy = (1 - P.y) / 2 * CH - pad.t;
+        fb = [Math.min(fb[0], sx), Math.min(fb[1], sy), Math.max(fb[2], sx), Math.max(fb[3], sy)];
+      }
+    }
     chipEls.forEach((c, n) => {
       const it = items[c.on]; it.g.updateWorldMatrix(true, false);
       P.set(c.at[0], c.at[1], 0.02).applyMatrix4(it.g.matrixWorld).project(camera);
@@ -824,6 +839,8 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
       x = Math.max(chipMin, Math.min(chipMax - c.w, x));
       const y = (1 - P.y) / 2 * CH - pad.t + (reduce ? 0 : Math.sin(t * 0.9 + n * 1.7) * 4);
       c.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translateY(-50%)`;
+      const under = fb && x < fb[2] && x + c.w > fb[0] && y + c.h / 2 > fb[1] && y - c.h / 2 < fb[3];
+      c.el.style.zIndex = under ? 0 : '';
     });
   }
   const chipEls = chips.map((c) => {
@@ -853,10 +870,12 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
       if (!(top && top.closest('a,button,#orbi'))) {
         ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
         ray.setFromCamera(ndc, camera);
-        const owner = (o) => items.find((it) => { if (o === it.hit) return true; let p = o; while (p && p !== it.pivot) p = p.parent; return p === it.pivot; });
-        const hits = ray.intersectObjects([...items.map((it) => it.pivot), ...items.map((it) => it.hit)], true).map((x) => owner(x.object));
+        // Only the still stand-ins where the phones rest count, never the moving phones: a phone
+        // sliding out from under the pointer used to drop the hover, slide back and catch it again,
+        // stuttering at its edges (owner, 2026-12-14).
         const held = items.find((it) => it.want === 1);
-        over = held && hits.includes(held) ? held : hits[0] || null;
+        if (held && ray.intersectObject(held.keep, false).length) over = held;
+        else { const hits = ray.intersectObjects(items.map((it) => it.hit), false); over = hits.length ? items.find((it) => it.hit === hits[0].object) : null; }
       }
     }
     if (!items.every((it) => (it.a ?? 0) >= 1)) over = null;

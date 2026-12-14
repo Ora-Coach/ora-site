@@ -526,9 +526,10 @@ export function createOrbi(parent, opts = {}) {
     bounce.scale.set(pose.sx, pose.sy, pose.sx);
     bounce.position.y = pose.lift;
     // A brief vibration of his body as he pushes the cards out (owner, 2026-12-14: not a shake;
-    // the sparks, glow and shadow stay still). Fades out over 0.45 s.
-    const vu = (now - vibAt) / 0.45, va = vu >= 0 && vu < 1 ? 0.012 * (1 - vu) * (1 - vu) : 0;
-    inner.position.x = va * (Math.random() * 2 - 1); inner.position.z = va * (Math.random() * 2 - 1);
+    // the sparks, glow and shadow stay still).
+    // Stronger (owner, 2026-12-14: too subtle): a buzz that holds for a moment, then dies away.
+    const vu = (now - vibAt) / 0.75, va = vu >= 0 && vu < 1 ? 0.05 * Math.min(1, (1 - vu) * 2.2) : 0;
+    inner.position.x = va * (Math.random() * 2 - 1); inner.position.y = RY + va * 0.6 * (Math.random() * 2 - 1); inner.position.z = va * 0.5 * (Math.random() * 2 - 1);
     turn.rotation.y = curX * 0.55 + spin + pose.spin;
     turn.rotation.x = curY * 0.22;
     const g = 1 - Math.min(pose.lift / 1.6, 0.6);
