@@ -929,26 +929,27 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14c';
 import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14f';
 import { createMind } from '/assets/home/mind.js?v=2026-12-14b';
-import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zj';
+import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zl';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
 const PH = (n) => `/assets/home/ph/${n}.webp?v=2026-12-13`;
+const showcases = new Map(); // section -> its phones, which go back into their portals before the page moves on
 if (!matchMedia('(max-width: 860px)').matches) {
   if (!createPhones(document.getElementById('hero'), [
     [['Training', PH('ios-training')], ['Workout', PH('ios-workout')], ['Orbi', PH('ios-orbi')]],
     [['Nutrition', PH('and-nutrition')], ['Social', PH('and-social')], ['Profile', PH('and-profile')], ['Progress', PH('and-progress')]],
   ])) document.getElementById('hero').classList.add('flat');
-  // The sections' phones: Food fanned out like cards, Plans standing on a glossy floor.
+  // The sections' phones, both standing on a glossy floor.
   // Callouts quote what is on those screens.
-  createShowcase(document.querySelector('#food .stage'), { layout: 'stagger', screens: [['ios', PH('ios-snap')], ['and', PH('and-grade')]], chips: [
+  showcases.set(document.getElementById('food'), createShowcase(document.querySelector('#food .stage'), { layout: 'stagger', screens: [['ios', PH('ios-snap')], ['and', PH('and-grade')]], chips: [
     { on: 0, at: [-0.5, 0.62], side: -1, out: 0.3, html: '<span><small>From one photo</small><b>About 700 kcal</b></span>' },
     { on: 1, at: [0.5, 0.5], side: 1, out: 0.3, html: '<i class="g">A</i><span><small>Food grade</small><b>Great Choice</b></span>' },
-  ] });
-  createShowcase(document.querySelector('#plan .stage'), { layout: 'stagger', screens: [['ios', PH('ios-block')], ['and', PH('and-why')]], chips: [
+  ] }));
+  showcases.set(document.getElementById('plan'), createShowcase(document.querySelector('#plan .stage'), { layout: 'stagger', screens: [['ios', PH('ios-block')], ['and', PH('and-why')]], chips: [
     { on: 0, at: [-0.5, 0.05], side: -1, out: 0.3, html: '<span><small>Squat aim</small><b>315 → 345 lb</b></span>' },
     { on: 1, at: [0.5, 0.3], side: 1, out: 0.3, html: '<span><small>Why this set</small><b>202.5 lb × 7</b></span>' },
-  ] });
+  ] }));
   // Customize: every app theme but the seasonal and rare ones, which stay secret (owner, 2026-12-13).
   const THEMES = [['ora', 'Dark'], ['ocean', 'Ocean'], ['midnight', 'Midnight'], ['sunset', 'Sunset'], ['forest', 'Forest'], ['sakura', 'Sakura'], ['carbon', 'Carbon'], ['aurora', 'Aurora'], null,
     ['ember', 'Ember'], ['galaxy', 'Galaxy'], ['gold_rush', 'Gold Rush'], ['olympus', 'Olympus'], ['frost', 'Frost'], ['unbreakable', 'Unbreakable'], ['iron_forge', 'Iron Forge'], ['deep_current', 'Deep Current'], null,
@@ -1145,8 +1146,11 @@ function go(n, dir = Math.sign(n - at)) {
   // Coming up into a tall section, land on its bottom; otherwise its top.
   let y1 = dir < 0 && tall ? topOf(n) + sections[n].offsetHeight - H : topOf(n);
   y1 = Math.max(0, Math.min(max, Math.round(y1)));
+  // Leaving Food or Plans, the phones go back into their portals first; the page follows a beat later,
+  // so you see them consumed (owner, 2026-12-14).
+  const hold = !animating && showcases.get(sections[at])?.leave() ? 320 : 0;
   jumpTo(n);
-  const y0 = scrollY, t0 = performance.now(), id = ++glide;
+  const y0 = scrollY, t0 = performance.now() + hold, id = ++glide;
   // A redirect mid-glide is quicker: the page is already moving.
   const dur = reduce ? 0 : (animating ? 650 : 850);
   if (Math.abs(y1 - y0) < 2) { animating = false; return; }
@@ -1154,7 +1158,7 @@ function go(n, dir = Math.sign(n - at)) {
   document.documentElement.style.scrollBehavior = 'auto';
   (function step() {
     if (id !== glide) return; // superseded
-    const k = dur ? Math.min(1, (performance.now() - t0) / dur) : 1;
+    const k = dur ? Math.min(1, Math.max(0, performance.now() - t0) / dur) : 1;
     scrollTo(0, y0 + (y1 - y0) * easeInOut(k));
     if (k < 1) requestAnimationFrame(step);
     else { animating = false; document.documentElement.style.scrollBehavior = ''; }

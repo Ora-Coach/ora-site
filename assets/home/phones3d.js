@@ -154,8 +154,11 @@ function studio() {
  *  uEat breaks what is left of the phone into blocks at the very end. The portal and the glow snap to
  *  the city's 4 px blocks. */
 const ON_PLANE = /* glsl */`
-uniform float uCell, uTime, uCamZ, uW; uniform vec2 uSize, uView, uR, uDir; uniform vec3 uC;
-vec2 onPlane(vec2 px) { // device px -> place in the portal: x along the phone's width, y behind it, rim at 1
+uniform float uCell, uTime, uCamZ, uW, uShift; uniform vec2 uSize, uView, uR, uDir; uniform vec3 uC;
+vec2 onPlane(vec2 px) {
+  // device px -> place in the portal: x along the phone's width, y behind it, rim at 1. Drawn as it
+  // would look at uC, then moved up or down the screen by uShift device px.
+  px.y -= uShift;
   vec2 e = (px / uSize - 0.5) * uView;
   float t = uC.y / (uC.y < 0.0 ? min(e.y, -1.0) : max(e.y, 1.0)); // a pool below eye level, or a portal above it
   vec2 v = vec2(t * e.x - uC.x, uCamZ * (1.0 - t) - uC.z);
@@ -218,7 +221,7 @@ function melting(g, u) {
  *  portal has true perspective. The camera is above the plane, so whatever part of the phone is still
  *  standing is always in front of it: the portal simply draws behind. */
 function portal(shared, look) {
-  const own = { uC: { value: new THREE.Vector3() }, uR: { value: new THREE.Vector2() }, uDir: { value: new THREE.Vector2(1, 0) }, uW: { value: 1 }, uAmt: { value: 0 }, uOut: { value: 0 }, uMap: { value: look.map }, uInv: { value: new THREE.Matrix4() }, uScr: { value: look.scr }, uBody: { value: look.body } };
+  const own = { uShift: { value: 0 }, uC: { value: new THREE.Vector3() }, uR: { value: new THREE.Vector2() }, uDir: { value: new THREE.Vector2(1, 0) }, uW: { value: 1 }, uAmt: { value: 0 }, uOut: { value: 0 }, uMap: { value: look.map }, uInv: { value: new THREE.Matrix4() }, uScr: { value: look.scr }, uBody: { value: look.body } };
   const uni = { ...shared, ...own };
   const ring = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: uni, transparent: true, depthWrite: false,
@@ -227,7 +230,7 @@ function portal(shared, look) {
       uniform float uAmt; uniform sampler2D uMap; uniform mat4 uInv; uniform vec2 uScr, uBody;
       void main() {
         // Nothing near the horizon: the plane is only drawn around the portal.
-        float hy = (gl_FragCoord.y / uSize.y - 0.5) * uView.y;
+        float hy = ((gl_FragCoord.y - uShift) / uSize.y - 0.5) * uView.y;
         if (uR.x < 1.0 || (uC.y < 0.0 ? hy > uC.y * 0.5 : hy < uC.y * 0.5)) discard;
         vec2 c = floor(gl_FragCoord.xy / uCell), p = (c + 0.5) * uCell, q = onPlane(p);
         float r = length(q), ang = atan(q.y, q.x), d = fromRim(p, r), n = speck(c);
@@ -248,7 +251,7 @@ function portal(shared, look) {
           slope = sin(3.1416 * rr) * exp(-pow((r - (0.25 + 0.72 * rr)) * 9.0, 2.0)) * calm;
           // A faint reflection of the phone, bent by the ripples: follow the view ray off the surface
           // to the phone's front.
-          vec2 e = (p / uSize - 0.5) * uView;
+          vec2 e = ((p - vec2(0.0, uShift)) / uSize - 0.5) * uView;
           float t = uC.y / (uC.y < 0.0 ? min(e.y, -1.0) : max(e.y, 1.0));
           vec3 H = vec3(t * e.x, uC.y, uCamZ * (1.0 - t)), dv = normalize(vec3(e.x, e.y, -uCamZ));
           vec2 qw = q.x * uDir + q.y * vec2(uDir.y, -uDir.x), aw = qw / max(length(qw), 1e-3);
@@ -280,13 +283,13 @@ function portal(shared, look) {
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(seed, 3));
   const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
     uniforms: uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `uniform float uCell, uTime, uW, uOut; uniform vec2 uSize, uDir; uniform vec3 uC; varying float vA;
+    vertexShader: `uniform float uCell, uTime, uW, uOut, uShift; uniform vec2 uSize, uDir; uniform vec3 uC; varying float vA;
       void main() {
         float life = fract(position.z + uTime * (0.10 + 0.12 * position.y));
         vec2 at = uDir * (position.x - 0.5) * uW * mix(0.96, 1.2, uOut) + vec2(-uDir.y, uDir.x) * uW * 0.09;
         vec3 w = uC + vec3(at.x + sin(uTime * 0.8 + position.z * 30.0) * 5.0, (uC.y < 0.0 ? 1.0 : -1.0) * (6.0 + life * mix(125.0, 60.0, uOut)), at.y);
         vec4 cp = projectionMatrix * viewMatrix * vec4(w, 1.0);
-        vec2 px = (floor((cp.xy / cp.w * 0.5 + 0.5) * uSize / uCell) + 0.5) * uCell;
+        vec2 px = (floor(((cp.xy / cp.w * 0.5 + 0.5) * uSize + vec2(0.0, uShift)) / uCell) + 0.5) * uCell;
         gl_Position = vec4((px / uSize * 2.0 - 1.0) * cp.w, cp.zw);
         gl_PointSize = uCell; vA = smoothstep(0.0, 0.12, life) * (1.0 - life);
       }`,
@@ -298,12 +301,12 @@ function portal(shared, look) {
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(rs, 3));
   const rim = new THREE.Points(rg, new THREE.ShaderMaterial({
     uniforms: uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `uniform float uCell, uTime; uniform vec2 uSize, uR, uDir; uniform vec3 uC; varying float vA;
+    vertexShader: `uniform float uCell, uTime, uShift; uniform vec2 uSize, uR, uDir; uniform vec3 uC; varying float vA;
       void main() {
         float life = fract(position.z + uTime * (0.07 + 0.08 * position.y)), an = position.x * 6.2832;
         vec2 at = uDir * cos(an) * uR.x + vec2(uDir.y, -uDir.x) * sin(an) * uR.y;
         vec4 cp = projectionMatrix * viewMatrix * vec4(uC + vec3(at.x, (uC.y < 0.0 ? 1.0 : -1.0) * (4.0 + life * 70.0), at.y), 1.0);
-        vec2 px = (floor((cp.xy / cp.w * 0.5 + 0.5) * uSize / uCell) + 0.5) * uCell;
+        vec2 px = (floor(((cp.xy / cp.w * 0.5 + 0.5) * uSize + vec2(0.0, uShift)) / uCell) + 0.5) * uCell;
         gl_Position = vec4((px / uSize * 2.0 - 1.0) * cp.w, cp.zw);
         gl_PointSize = uCell; vA = smoothstep(0.0, 0.15, life) * (1.0 - life) * 0.8;
       }`,
@@ -732,20 +735,23 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
     // The pools: arrival a runs 0 (gone) to 1 (whole phone out) to 1.3 (pool closed again).
     const ss = (a0, b0, x) => { const v = Math.min(1, Math.max(0, (x - a0) / (b0 - a0))); return v * v * (3 - 2 * v); };
     items.forEach((it, i) => {
-      if (!reduce) it.a = Math.max(0, Math.min(1.3, (it.a ?? 0) + (go ? 1 : -1.25) * dt * (go && t < goAt + i * 0.18 ? 0 : 0.95)));
+      if (!reduce) it.a = Math.max(0, Math.min(1.3, (it.a ?? 0) + (go ? 1 : -2.4) * dt * (go && t < goAt + i * 0.18 ? 0 : 0.95)));
       else it.a = 1.3;
       const a = it.a, gone = 1 - Math.min(1, a), floorY = u.uFloor.value, h = it.h * pw;
-      const sweep = ss(0, 0.78, gone), open = (1 - ss(0.8, 1, gone)) * (1 - ss(1.02, 1.3, a));
+      const sweep = ss(0.08, 0.86, gone), open = (1 - ss(0.88, 1, gone)) * (1 - ss(1.02, 1.3, a));
       it.pivot.updateWorldMatrix(true, true);
       const base = P.set(0, 0, 0).applyMatrix4(it.pivot.matrixWorld), bx = base.x, bz = base.z;
       // The surface climbs the phone, pool and all, but stops below eye level, where a flat pool turns
       // edge-on; what is left above it breaks into blocks.
       const down = it.mu.uUp.value < 0, topY = floorY + h + 12;
-      const edge = down ? mix(topY, Math.max(floorY - 12, 0.18 * Hh), sweep) : mix(floorY, Math.min(topY, -0.18 * Hh), sweep);
+      // The surface runs the whole length of the phone (owner, 2026-12-14). Past eye level a flat pool
+      // would turn edge-on, so there it keeps the look it has at eye level - 18% and just slides along.
+      const edge = down ? mix(topY, floorY - 12, sweep) : mix(floorY, topY, sweep);
+      const look = down ? Math.max(edge, 0.18 * Hh) : Math.min(edge, -0.18 * Hh);
       it.mu.uEdge.value = a >= 1.3 ? (down ? 1e5 : -1e5) : edge;
-      it.mu.uEat.value = ss(0.5, 0.92, gone); it.mu.uGlow.value = open;
+      it.mu.uEat.value = 0; it.mu.uGlow.value = open;
       const own = it.pool.own, e = it.g.matrixWorld.elements;
-      own.uC.value.set(bx, edge, bz); own.uDir.value.set(e[0], e[2]).normalize();
+      own.uC.value.set(bx, look, bz); own.uShift.value = (edge - look) * camZ / (camZ - bz) * renderer.getPixelRatio(); own.uDir.value.set(e[0], e[2]).normalize();
       const R = pw * 0.66 * open * (2 - open) * (1 - 0.3 * sweep); own.uR.value.set(R, R * 0.7); own.uW.value = pw; own.uOut.value = 0; own.uAmt.value = open;
       own.uInv.value.copy(it.scr.matrixWorld).invert(); own.uMap.value = it.scr.material.map;
       it.pool.ring.visible = open > 0.01; it.pool.pts.visible = it.pool.rim.visible = !reduce && open > 0.01;
@@ -814,13 +820,19 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
   new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; if (seen) draw(); }, { rootMargin: '80px' }).observe(stage);
   // In when most of the stage is on screen, out as it scrolls away.
   let go = false, goAt = 0;
-  new IntersectionObserver((es) => { const r = es[es.length - 1].intersectionRatio; if (r >= 0.55 && !go) { go = true; goAt = performance.now() / 1000 + 0.15; draw(); } else if (r < 0.3 && go) { go = false; draw(); } }, { threshold: [0, 0.3, 0.55, 1] }).observe(stage);
+  // Coming in, they arrive once most of the stage is in view; the moment it starts to leave, they
+  // go back into their portals (owner, 2026-12-14).
+  let prevR = 0;
+  new IntersectionObserver((es) => { const r = es[es.length - 1].intersectionRatio, up = r > prevR; prevR = r;
+    if (up && r >= 0.55 && !go) { go = true; goAt = performance.now() / 1000 + 0.1; draw(); } else if (!up && r < 0.97 && go) { go = false; draw(); } }, { threshold: [0, 0.3, 0.55, 0.8, 0.97, 1] }).observe(stage);
   if (window.ResizeObserver) new ResizeObserver(layoutNow).observe(stage);
   addEventListener('resize', layoutNow);
   document.addEventListener('visibilitychange', draw);
   stage.classList.add('ph3d-on');
   layoutNow();
-  return { layout: layoutNow };
+  return { layout: layoutNow,
+    // Back into the portals now; true if there were phones out to see go.
+    leave() { if (!go) return false; go = false; draw(); return items.some((it) => (it.a ?? 0) > 0.5); } };
 }
 
 /** A pixel-art "secret theme" screen: a big ? on the night sky, drawn small and scaled up blocky. */
