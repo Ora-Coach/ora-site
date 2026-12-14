@@ -734,14 +734,25 @@ export function createShowcase(stage, { layout, screens }) {
   return { layout: layoutNow };
 }
 
-/** The Customize section (owner, 2026-12-13): the same iPhone several times over, each in its own look.
- *  [screens]: [name, image] for each phone. Layouts:
- *  - 'arc': 5 or 7 phones standing in a shallow arc on the glossy floor, the middle one in front and
- *    each further one a step back and turned in, with pixel-faded reflections. Hover lifts one and
- *    turns it to face you, with its name below.
- *  - 'grid': a field of phones lying on a tilted table, in diagonal columns that drift slowly, the
- *    text sitting in a clear patch on top. */
-export function createLineup(stage, { layout, screens }) {
+/** A pixel-art "secret theme" screen: a big ? on the night sky, drawn small and scaled up blocky. */
+function secretScreen(label) {
+  const w = 66, h = 143, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, h);
+  gr.addColorStop(0, '#0b1640'); gr.addColorStop(1, '#050915'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 70; i++) { x.fillStyle = Math.random() < 0.7 ? '#3d5fa8' : '#ffd45c'; x.fillRect(Math.random() * w | 0, Math.random() * h | 0, 1, 1); }
+  x.fillStyle = '#5aa2ff'; x.font = 'bold 40px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', w / 2, h * 0.42);
+  x.fillStyle = '#cfe0ff'; x.font = 'bold 7px Arial, sans-serif'; x.fillText(label, w / 2, h * 0.62);
+  const big = document.createElement('canvas'); big.width = w * 10; big.height = h * 10;
+  const b = big.getContext('2d'); b.imageSmoothingEnabled = false; b.drawImage(c, 0, 0, big.width, big.height);
+  const t = new THREE.CanvasTexture(big); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/** The Customize section (owner, 2026-12-13): the same iPhone in each app theme, standing in a shallow
+ *  arc on the glossy floor, the front one in the middle and each further one a step back and turned
+ *  in, with pixel-faded reflections. Drag (or the arrows, or the keys) turns the arc: phones past the
+ *  ends dissolve in pixels and the next ones come in. It turns a step on its own every few seconds
+ *  until someone drags. [screens]: [name, image], or [name, null] for a secret theme. */
+export function createLineup(stage, { screens }) {
   const canvas = document.createElement('canvas');
   canvas.className = 'ph3d-sc'; canvas.setAttribute('aria-hidden', 'true');
   let renderer;
@@ -757,112 +768,145 @@ export function createLineup(stage, { layout, screens }) {
   const fov = 30, camera = new THREE.PerspectiveCamera(fov, 1, 10, 40000);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const u = { uFloor: { value: -1e6 }, uFade: { value: 100 }, uCell: { value: 4 } };
-  let pending = screens.length;
-  const tex = screens.map(([, src]) => { const t = new THREE.TextureLoader().load(src, () => { pending--; draw(); }, undefined, () => { pending--; }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
-  const h = KINDS.ios.H / KINDS.ios.W;
-  const reflective = (g) => g.traverse((o) => {
-    if (!o.isMesh) return; o.material = o.material.clone(); o.material.side = THREE.DoubleSide;
-    o.material.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, u);
-      sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWY = (modelMatrix * vec4(transformed, 1.0)).y;');
-      sh.fragmentShader = 'varying float vWY; uniform float uFloor, uFade, uCell;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
-        if (vWY < uFloor) {
-          float d = (uFloor - vWY) / uFade, n = fract(sin(dot(floor(gl_FragCoord.xy / uCell), vec2(12.9898, 78.233))) * 43758.5453);
-          if (d > n * 0.85 + 0.1) discard;
-          gl_FragColor.rgb = mix(gl_FragColor.rgb * 0.42, vec3(0.05, 0.16, 0.45), 0.35 + 0.4 * d);
-        }`);
-    };
-  });
+  const h = KINDS.ios.H / KINDS.ios.W, M = screens.length, SHOW = 3.1; // phones each side of the front one
+  // Textures load as their phone first comes near the front, so 27 screens don't all load at once.
+  const tex = screens.map(([name, src]) => src ? { src, t: null } : { t: secretScreen('SECRET') });
+  const want = (j) => { const e = tex[j]; if (!e.t) { e.t = new THREE.TextureLoader().load(e.src, draw); e.t.colorSpace = THREE.SRGBColorSpace; e.t.anisotropy = 8; } return e.t; };
   const root = new THREE.Group(); scene.add(root);
-  const mirror = new THREE.Group(), mirrorIn = new THREE.Group(); mirror.scale.y = -1; mirror.add(mirrorIn);
-  const N = layout === 'grid' ? 24 : screens.length;
-  const items = [];
-  for (let i = 0; i < N; i++) {
-    const j = i % screens.length, g = phone('ios', tex[j]), pivot = new THREE.Group();
+  const mirror = new THREE.Group(), mirrorIn = new THREE.Group(); mirror.scale.y = -1; mirror.add(mirrorIn); scene.add(mirror);
+  const items = screens.map((_, j) => {
+    const g = phone('ios', null), pivot = new THREE.Group(), gone = { value: 0 };
     g.rotation.order = 'YXZ'; pivot.add(g); root.add(pivot);
-    const it = { g, pivot, j, lift: 0, want: 0 };
-    if (layout === 'arc') { reflective(g); it.m = pivot.clone(); mirrorIn.add(it.m); }
-    items.push(it);
-  }
-  if (layout === 'arc') scene.add(mirror);
-  // The name of the phone under the pointer.
-  const tag = document.createElement('div'); tag.className = 'lineup-name'; stage.appendChild(tag);
+    g.traverse((o) => {
+      if (!o.isMesh) return; o.material = o.material.clone(); o.material.side = THREE.DoubleSide;
+      o.material.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, u, { uGone: gone });
+        sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWY = (modelMatrix * vec4(transformed, 1.0)).y;');
+        sh.fragmentShader = 'varying float vWY; uniform float uFloor, uFade, uCell, uGone;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+          float n = fract(sin(dot(floor(gl_FragCoord.xy / uCell), vec2(12.9898, 78.233))) * 43758.5453);
+          if (n < uGone) discard; // leaving the arc, in blocks
+          if (vWY < uFloor) {
+            float d = (uFloor - vWY) / uFade;
+            if (d > n * 0.85 + 0.1) discard;
+            gl_FragColor.rgb = mix(gl_FragColor.rgb * 0.42, vec3(0.05, 0.16, 0.45), 0.35 + 0.4 * d);
+          }`);
+      };
+    });
+    const m = pivot.clone(); mirrorIn.add(m);
+    return { g, pivot, m, j, gone, lift: 0, want: 0, scr: [g, m.children[0]].map((x) => x.getObjectByName('screen')) };
+  });
+
+  // The theme's name under the phone in front (or the one under the pointer); arrows either side.
+  const tag = document.createElement('div'); tag.className = 'lineup-name on'; stage.appendChild(tag);
+  const nav = (d, label) => { const b = document.createElement('button'); b.className = 'lineup-arrow ' + (d < 0 ? 'l' : 'r'); b.type = 'button'; b.setAttribute('aria-label', label); b.textContent = d < 0 ? '‹' : '›'; b.onclick = () => { step(d); }; stage.appendChild(b); return b; };
+  const arrows = [nav(-1, 'Previous theme'), nav(1, 'Next theme')];
+  const hint = document.createElement('div'); hint.className = 'lineup-hint'; hint.textContent = 'Drag to see more themes'; stage.appendChild(hint);
 
   let W = 1, Hh = 1, camZ = 1, pw = 0, mx = 0, my = 0, tx = 0, ty = 0, seen = false, last = 0, over = null;
+  let pos = 0, target = 0, vel = 0, drag = null, idleUntil = 0, nextAuto = 0;
   function layoutNow() {
     W = stage.clientWidth; Hh = stage.clientHeight; if (!W || !Hh) return;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(W, Hh, false);
     u.uCell.value = 4 * renderer.getPixelRatio();
     camZ = (Hh / 2) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
-    camera.aspect = W / Hh; camera.position.set(0, 0, camZ); camera.lookAt(0, 0, 0); camera.updateProjectionMatrix();
-    pw = layout === 'arc' ? Math.min(W / (screens.length * 0.86 + 0.8), Hh * 0.84 / h) : Math.min(W, Hh * 1.6) * 0.17;
+    camera.aspect = W / Hh; camera.position.set(0, 0, camZ); camera.updateProjectionMatrix();
+    pw = Math.min(W / (2 * SHOW * 0.86 + 1.4), (Hh - 110) / h);
+    // The arrows sit still either side of the front phone's name, and the hint just under it.
+    arrows[0].style.top = arrows[1].style.top = (Hh - 89) + 'px'; hint.style.top = (Hh - 38) + 'px';
     draw();
   }
   const mix = (a, b, k) => a + (b - a) * k, ease = (k) => k * k * (3 - 2 * k), P = new THREE.Vector3();
+  const wrap = (s) => ((s % M) + M * 1.5) % M - M / 2;
+  function step(d) { target = Math.round(target) + d; idleUntil = performance.now() / 1000 + 10; hint.classList.add('gone'); draw(); }
   function pose(t, dt) {
     tx = mix(tx, mx, 1 - Math.exp(-dt * 3)); ty = mix(ty, my, 1 - Math.exp(-dt * 3));
-    const sway = reduce ? 0 : 1, n = screens.length, mid = (n - 1) / 2;
-    if (layout === 'arc') {
-      root.rotation.set(ty * 0.05, tx * 0.12, 0);
-      const floor = Hh / 2 - Hh * 0.02 - h * pw;
-      u.uFloor.value = floor; u.uFade.value = h * pw * 0.34;
-      mirror.position.y = 2 * floor; mirrorIn.rotation.copy(root.rotation);
-      items.forEach((it, i) => {
-        it.lift = mix(it.lift, it.want, 1 - Math.exp(-dt * 6)); const k = ease(it.lift), s = i - mid, a = Math.abs(s);
-        it.g.scale.setScalar(pw); it.g.position.y = h * pw / 2;
-        it.pivot.position.set(s * pw * 0.98 * (1 - 0.04 * a), floor + k * 26 + sway * Math.sin(t * 0.8 + i * 1.3) * 3, -Math.pow(a, 1.3) * pw * 0.5 + k * 60);
-        it.g.rotation.set(0, -Math.sign(s) * Math.min(0.62, 0.2 + 0.13 * a) * (1 - k * 0.85), 0);
-        it.m.position.copy(it.pivot.position); const mg = it.m.children[0];
-        mg.rotation.copy(it.g.rotation); mg.scale.copy(it.g.scale); mg.position.copy(it.g.position);
-      });
-    } else {
-      // Columns along the table's diagonal; each column drifts, alternate ones the other way.
-      root.rotation.set(-0.42 + ty * 0.04, tx * 0.06, -0.55);
-      const cols = 6, rows = 4, gx = pw * 1.42, gy = h * pw * 1.12, span = rows * gy;
-      items.forEach((it, i) => {
-        it.lift = mix(it.lift, it.want, 1 - Math.exp(-dt * 6)); const k = ease(it.lift);
-        const c = i % cols, r = Math.floor(i / cols), dir = c % 2 ? 1 : -1;
-        let y = (r - rows / 2 + 0.5) * gy + (c % 2 ? gy / 2 : 0) + dir * (sway * t * 14 % span);
-        y = ((y + span / 2) % span + span) % span - span / 2;
-        it.g.scale.setScalar(pw); it.g.position.set(0, 0, 0);
-        it.pivot.position.set((c - cols / 2 + 0.5) * gx, y, k * 40);
-        it.g.rotation.set(0, 0, 0);
-      });
+    // Turn on its own every 3.5 s until someone takes over.
+    if (!reduce && !drag && !over && t > idleUntil && t > nextAuto) { target = Math.round(target) + 1; nextAuto = t + 3.5; }
+    if (!drag) { // spring to the target
+      const a = (target - pos) * 60 - vel * 14; vel += a * dt; pos += vel * dt;
+      if (reduce) { pos = target; vel = 0; }
+    }
+    root.rotation.set(ty * 0.05, tx * 0.1, 0);
+    const floor = -Hh / 2 + 92; // room underneath for the name, arrows and hint
+    u.uFloor.value = floor; u.uFade.value = h * pw * 0.34;
+    mirror.position.y = 2 * floor; mirrorIn.rotation.copy(root.rotation);
+    let front = null, best = 9;
+    for (const it of items) {
+      const s = wrap(it.j - pos), a = Math.abs(s);
+      if (a < best) { best = a; front = it; }
+      const show = a < SHOW + 0.9;
+      it.pivot.visible = it.m.visible = show; if (!show) continue;
+      if (a < SHOW + 1.5) for (const sc of it.scr) { const t2 = want(it.j); if (sc.material.map !== t2) { sc.material.map = t2; sc.material.needsUpdate = true; } }
+      it.gone.value = ease(Math.min(1, Math.max(0, (a - SHOW + 0.3) / 0.9)));
+      it.lift = mix(it.lift, it.want, 1 - Math.exp(-dt * 6)); const k = ease(it.lift);
+      it.g.scale.setScalar(pw); it.g.position.y = h * pw / 2;
+      it.pivot.position.set(s * pw * 0.98 * (1 - 0.04 * a), floor + k * 26 + (reduce ? 0 : Math.sin(t * 0.8 + it.j * 1.3) * 3), -Math.pow(a, 1.3) * pw * 0.5 + k * 60);
+      it.g.rotation.set(0, -Math.tanh(s * 0.55) * 0.62 * (1 - k * 0.85), 0);
+      it.m.position.copy(it.pivot.position); const mg = it.m.children[0];
+      mg.rotation.copy(it.g.rotation); mg.scale.copy(it.g.scale); mg.position.copy(it.g.position);
+    }
+    const shown = over || front;
+    if (shown) {
+      const name = screens[shown.j][0]; if (tag.textContent !== name) tag.textContent = name;
+      shown.pivot.updateWorldMatrix(true, true);
+      P.set(0, -6, 0).applyMatrix4(shown.pivot.matrixWorld).project(camera);
+      tag.style.left = ((P.x + 1) / 2 * W).toFixed(1) + 'px'; tag.style.top = ((1 - P.y) / 2 * Hh).toFixed(1) + 'px';
     }
   }
   let raf = 0;
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame() {
-    raf = 0; if (!pw || pending > 0) return;
+    raf = 0; if (!pw) return;
     const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t;
     pose(t, dt); renderer.render(scene, camera);
-    if (over) {
-      over.pivot.updateWorldMatrix(true, true);
-      P.set(0, layout === 'arc' ? -6 : -h * pw * 0.5 - 6, 0).applyMatrix4(over.pivot.matrixWorld).project(camera);
-      tag.style.left = ((P.x + 1) / 2 * W).toFixed(1) + 'px'; tag.style.top = ((1 - P.y) / 2 * Hh).toFixed(1) + 'px';
-    }
-    if (seen && !reduce && !document.hidden) draw(); else last = 0;
+    if (seen && !document.hidden && (!reduce || drag || Math.abs(target - pos) > 0.001)) draw(); else last = 0;
   }
+  // Pointer: over a phone lifts it; dragging anywhere on the stage turns the arc.
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const onCopy = (e) => { const top = document.elementFromPoint(e.clientX, e.clientY); return !!(top && top.closest('a,button,#orbi,.copy')); };
+  function hover(e) {
+    const r = canvas.getBoundingClientRect(); let hitIt = null;
+    if (!drag && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom && !onCopy(e)) {
+      ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const hh = ray.intersectObjects(items.filter((it) => it.pivot.visible && it.gone.value < 0.5).map((it) => it.pivot), true)[0];
+      if (hh) hitIt = items.find((it) => { let o = hh.object; while (o && o !== it.pivot) o = o.parent; return o === it.pivot; });
+    }
+    over = hitIt; items.forEach((it) => { it.want = it === over ? 1 : 0; });
+  }
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || onCopy(e)) return;
+    drag = { x: e.clientX, t: performance.now(), x0: e.clientX, j: over && over.j }; vel = 0; over = null;
+    items.forEach((it) => { it.want = 0; });
+    stage.setPointerCapture(e.pointerId); stage.classList.add('dragging'); hint.classList.add('gone'); draw();
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (drag) {
+      const now = performance.now(), d = (e.clientX - drag.x) / (pw * 0.98);
+      pos -= d; vel = -d / Math.max(0.008, (now - drag.t) / 1000) * 0.6 + vel * 0.4; drag.x = e.clientX; drag.t = now; draw(); return;
+    }
+    if (e.pointerType !== 'touch') hover(e);
+  });
+  const end = (e) => {
+    if (!drag) return;
+    const click = Math.abs(e.clientX - drag.x0) < 5, j = drag.j;
+    if (performance.now() - drag.t > 100) vel = 0;
+    vel = Math.max(-12, Math.min(12, vel));
+    // A click on a side phone brings it to the front; a flick coasts on a few phones.
+    target = click && j != null ? pos + wrap(j - pos) : Math.round(pos + vel * 0.3);
+    drag = null; stage.classList.remove('dragging'); idleUntil = performance.now() / 1000 + 10; draw();
+  };
+  stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+  stage.addEventListener('pointerleave', () => { if (!drag) { over = null; items.forEach((it) => { it.want = 0; }); } });
   addEventListener('pointermove', (e) => {
     if (!seen || e.pointerType === 'touch') return;
     const r = canvas.getBoundingClientRect();
     mx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / innerWidth * 2));
     my = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / innerHeight * 2));
-    let hitIt = null;
-    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
-      const top = document.elementFromPoint(e.clientX, e.clientY);
-      if (!(top && top.closest('a,button,#orbi,.copy'))) {
-        ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
-        ray.setFromCamera(ndc, camera);
-        const hh = ray.intersectObjects(items.map((it) => it.pivot), true)[0];
-        if (hh) hitIt = items.find((it) => { let o = hh.object; while (o && o !== it.pivot) o = o.parent; return o === it.pivot; });
-      }
-    }
-    if (hitIt !== over) { over = hitIt; tag.textContent = over ? screens[over.j][0] : ''; tag.classList.toggle('on', !!over); }
-    items.forEach((it) => { it.want = it === over ? 1 : 0; });
   }, { passive: true });
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) draw(); }, { rootMargin: '80px' }).observe(stage);
+  stage.tabIndex = 0; stage.setAttribute('aria-label', 'App themes: use the left and right arrow keys to see more');
+  stage.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); } });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) tex.forEach((_, j) => want(j)); if (seen) { idleUntil = Math.max(idleUntil, performance.now() / 1000 + 2); draw(); } }, { rootMargin: '80px' }).observe(stage);
   if (window.ResizeObserver) new ResizeObserver(layoutNow).observe(stage);
   addEventListener('resize', layoutNow);
   document.addEventListener('visibilitychange', draw);

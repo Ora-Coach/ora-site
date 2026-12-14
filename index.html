@@ -638,12 +638,14 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 /* Customize: the text on top, the lineup across the full width under it. */
 #style{grid-template-columns:1fr;align-content:start;gap:0;padding-bottom:0}
 #style .stage.lineup{max-width:none;width:100%;height:max(420px,calc(100vh - 330px));justify-self:stretch}
-#style:not(.grid){padding-top:100px}
+#style{padding-top:96px;padding-bottom:0}
+#style .stage.lineup{cursor:grab;touch-action:pan-y;outline:none}#style .stage.lineup.dragging{cursor:grabbing}
+.lineup-arrow{position:absolute;z-index:7;width:40px;height:40px;border-radius:50%;border:1px solid #3d8bff66;background:#0b1730cc;color:#cfe0ff;font:700 26px/1 Roboto,sans-serif;cursor:pointer;transition:background .2s,border-color .2s}
+.lineup-arrow:hover,.lineup-arrow:focus-visible{background:#156CF6;border-color:#5aa2ff;color:#fff}.lineup-arrow.l{left:calc(50% - 150px)}.lineup-arrow.r{left:calc(50% + 110px)}
+.lineup-hint{position:absolute;z-index:3;left:50%;transform:translateX(-50%);font:600 12px Roboto,sans-serif;color:#8fa6d8;letter-spacing:.04em;transition:opacity .6s;pointer-events:none}.lineup-hint.gone{opacity:0}
 #style .czp{justify-content:center;margin-top:16px}
-#style.grid{padding:0}#style.grid .copy{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,86vw);padding:30px 44px 34px;border-radius:30px;background:#081130e6;border:1px solid #3d8bff40;box-shadow:0 0 0 1px #00000040,0 30px 90px 40px #050b1fcc;backdrop-filter:blur(6px)}
-#style.grid .stage.lineup{position:absolute;inset:0;height:100%}
 .czpeek{width:max(120px,min(10vw,18vh));right:3%;bottom:6%}
-.lineup-name{position:absolute;z-index:3;transform:translate(-50%,0);padding:5px 12px;border-radius:999px;background:#0b1730d9;border:1px solid #3d8bff55;font:700 13px Roboto,sans-serif;color:#cfe0ff;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
+.lineup-name{position:absolute;z-index:3;transform:translate(-50%,8px);padding:5px 12px;border-radius:999px;background:#0b1730d9;border:1px solid #3d8bff55;font:700 13px Roboto,sans-serif;color:#cfe0ff;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
 .lineup-name.on{opacity:1}
 @media (max-width:860px){#style .stage.lineup{display:none}}
 /* Orbi peeks in from a corner of these stages, so he doesn't cover the phones' screens. */
@@ -925,7 +927,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 
 <script type="module">
 import { createOrbi } from '/assets/home/orbi3d.js';
-import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14e';
+import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14j';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
@@ -938,11 +940,12 @@ if (!matchMedia('(max-width: 860px)').matches) {
   // The sections' phones: Food fanned out like cards, Plans standing on a glossy floor.
   createShowcase(document.querySelector('#food .stage'), { layout: 'fan', screens: [['ios', PH('ios-snap')], ['and', PH('and-grade')]] });
   createShowcase(document.querySelector('#plan .stage'), { layout: 'stagger', screens: [['ios', PH('ios-block')], ['and', PH('and-why')]] });
-  // Customize: ?lineup=grid shows the drifting grid instead of the arc (owner picks one).
-  const CZ = (i) => `/assets/home/cz/stand${i}.webp?v=2026-12-14`, czGrid = new URLSearchParams(location.search).get('lineup') === 'grid';
-  if (czGrid) document.getElementById('style').classList.add('grid');
-  createLineup(document.querySelector('#style .stage'), { layout: czGrid ? 'grid' : 'arc',
-    screens: [['Ocean', CZ(0)], ['Sunset', CZ(1)], ['Sakura', CZ(2)], ['Ora', CZ(3)], ['Gold Rush', CZ(4)], ['Galaxy', CZ(5)], ['Forest', CZ(6)]] });
+  // Customize: every app theme but the seasonal and rare ones, which stay secret (owner, 2026-12-13).
+  const THEMES = [['ora', 'Ora'], ['ocean', 'Ocean'], ['midnight', 'Midnight'], ['sunset', 'Sunset'], ['forest', 'Forest'], ['sakura', 'Sakura'], ['carbon', 'Carbon'], ['aurora', 'Aurora'], null,
+    ['ember', 'Ember'], ['galaxy', 'Galaxy'], ['gold_rush', 'Gold Rush'], ['olympus', 'Olympus'], ['frost', 'Frost'], ['unbreakable', 'Unbreakable'], ['iron_forge', 'Iron Forge'], ['deep_current', 'Deep Current'], null,
+    ['making_waves', 'Making Waves'], ['mountain_mover', 'Mountain Mover'], ['titan', 'Titan'], ['workhorse', 'Workhorse'], ['plate_crusher', 'Plate Crusher'], ['in_rhythm', 'In Rhythm'], ['early_bird', 'Early Bird'], ['night_owl', 'Night Owl'], ['on_course', 'On Course'], ['team_captain', 'Team Captain'], ['pro_prism', 'Prism · Pro'], null];
+  let standIn = 0;
+  createLineup(document.querySelector('#style .stage'), { screens: THEMES.map((t) => t ? [t[1], `/assets/home/cz/stand${standIn++ % 7}.webp?v=2026-12-14`] : ['Secret theme', null]) });
 }
 const orbi = createOrbi(box, { hopOnLoad: !reduce, jump: 0.22, target: 1.2, onHop: () => { if (!chatHop) window.__hops = (window.__hops || 0) + 1; } }); // test hook: travel jumps only
 let chatHop = false;
@@ -1170,7 +1173,6 @@ addEventListener('scrollend', () => {
 const rise = (sel, trigger, stagger = .15) => gsap.to(sel, { opacity: 1, y: 0, stagger, duration: .7, ease: 'power3.out', scrollTrigger: { trigger, start: 'top 80%', once: true } });
 if (!reduce) {
   rise('#gym .friend', '#gym', .15);
-  gsap.from('#tilt', { y: 120, opacity: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: '#stage', start: 'top 85%', once: true } });
 }
 
 // ---- Badge shelf + the app's reward pop-up ----------------------------------
