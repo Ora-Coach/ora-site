@@ -119,6 +119,10 @@ function makeScreen() {
       if (happy > 0.02) {
         // Happy: the eye folds up into a glowing arc, like a smile.
         const hw = EYE_W * unit * 1.05, hh = EYE_H * unit * 0.55, lw = Math.max(6, EYE_W * unit * 0.42);
+        // ...and a pink blush on his cheeks (owner, 2026-12-14).
+        { const bx = cx + side * EYE_W * unit * 0.55, by = cy + EYE_H * unit * 0.6, br = EYE_W * unit * 1.25, bg2 = g.createRadialGradient(bx, by, 0, bx, by, br);
+          bg2.addColorStop(0, `rgba(255,125,185,${(0.95 * happy).toFixed(3)})`); bg2.addColorStop(0.55, `rgba(255,105,175,${(0.5 * happy).toFixed(3)})`); bg2.addColorStop(1, 'rgba(255,100,170,0)');
+          g.save(); g.fillStyle = bg2; g.beginPath(); g.ellipse(bx, by, br, br * 0.55, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
         g.save(); g.globalAlpha = happy; g.lineCap = 'round'; g.lineWidth = lw; g.strokeStyle = '#eaf6ff';
         for (const [blur, color] of [[70, '#2f86ff'], [34, '#6fb6ff'], [12, '#cfe8ff']]) { g.shadowColor = color; g.shadowBlur = blur; g.beginPath(); g.ellipse(cx, cy + hh * 0.6, hw, hh, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
         g.restore();
@@ -564,6 +568,7 @@ export function createOrbi(parent, opts = {}) {
     inner.position.x = va * (Math.random() * 2 - 1); inner.position.y = RY + va * 0.6 * (Math.random() * 2 - 1); inner.position.z = va * 0.5 * (Math.random() * 2 - 1);
     turn.rotation.y = curX * 0.55 + spin + pose.spin;
     turn.rotation.x = curY * 0.22;
+    turn.rotation.z = Math.sin(now * 3.4) * 0.15 * happyK; // happy: rocking side to side, being cute (owner, 2026-12-14)
     const g = 1 - Math.min(pose.lift / 1.6, 0.6);
     glow.scale.set(g, g, g);
     shadow.scale.set(g, g, g);

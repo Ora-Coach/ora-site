@@ -4,8 +4,8 @@
 // Also used on the other sections (owner, 2026-12-14: reuse the effects): [hollow] lights only round a
 // card's edge, not over it; [inward] runs the sparks from the card into him, as he reads it.
 // [threads] false: no streams from his eyes, only the glow round what he holds (and his own glow).
-export function createPsy(parent, { hero, quads, eyes, reduce, onLevel, hollow = false, inward = false, threads = true }) {
-  const cv = document.createElement('canvas'); cv.className = 'psyfx'; cv.setAttribute('aria-hidden', 'true');
+export function createPsy(parent, { hero, quads, eyes, reduce, onLevel, hollow = false, inward = false, threads = true, front = false }) {
+  const cv = document.createElement('canvas'); cv.className = 'psyfx' + (front ? ' front' : ''); // front: over the page's cards, so threads can cross one to reach another cv.setAttribute('aria-hidden', 'true');
   parent.appendChild(cv);
   const g = cv.getContext('2d'), BLK = 4;
   let on = false, raf = 0, last = 0, boost = 0, R = null, dpr = 1;

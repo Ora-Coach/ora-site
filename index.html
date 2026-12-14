@@ -407,7 +407,7 @@ main:focus{outline:none}
 .plans{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;margin-top:8px;align-items:stretch}
 .plan{position:relative;padding:22px;border-radius:24px;background:#ffffff0a;border:1px solid #ffffff1c}
 .plan.pro{background:linear-gradient(180deg,#1d3d7e,#12224a);border:1.5px solid #3D8BFF;box-shadow:0 20px 60px #156cf633}
-.plan .tag{position:absolute;z-index:3;top:-12px;right:18px;font:400 12px 'Luckiest Guy';letter-spacing:1px;padding:5px 10px;border-radius:999px;background:#ffd45c;color:#3a2500}
+.plans>.tag{z-index:3;font:400 12px 'Luckiest Guy';letter-spacing:1px;padding:5px 10px;border-radius:999px;background:#ffd45c;color:#3a2500;pointer-events:none}.plan .tag{position:absolute;z-index:3;top:-12px;right:18px;font:400 12px 'Luckiest Guy';letter-spacing:1px;padding:5px 10px;border-radius:999px;background:#ffd45c;color:#3a2500}
 .pn{font:700 22px Fredoka}.pn span{font:500 14px Roboto;color:var(--sub)}
 .pp{font:700 40px Fredoka;margin:6px 0 10px}.pp small{font:500 14px Roboto;color:var(--sub);margin-left:6px}
 .ppy{margin:-6px 0 12px;font-size:15px;color:var(--sub)}.ppy b{color:#fff;font-weight:700}.save{display:inline-block;margin-left:8px;padding:3px 10px;border-radius:999px;background:#2fd17a26;border:1px solid #2fd17a66;color:#7CF2B0;font-weight:700;font-size:13px;white-space:nowrap}
@@ -712,7 +712,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 .qmini{position:relative}.qmini::after{content:'';position:absolute;inset:7px;border-radius:6px;background:linear-gradient(180deg,transparent,#3d8bff88 50%,transparent) no-repeat;background-size:100% 28%;animation:scan 2.6s ease-in-out infinite;pointer-events:none;mix-blend-mode:multiply}
 @keyframes scan{0%{background-position:0 -40%}100%{background-position:0 140%}}
 @media (prefers-reduced-motion:reduce){.plan.pro .cta::after,.qmini::after{animation:none;display:none}}
-.pixburn{position:absolute;left:0;top:0;z-index:7;pointer-events:none;transform-origin:0 0;image-rendering:pixelated}.psyfx{position:absolute;left:0;top:0;z-index:4;pointer-events:none;transform-origin:0 0}@media (prefers-reduced-motion:reduce){.chip3d{transition:none}}.oportal{position:absolute;left:0;top:0;z-index:4;display:none;pointer-events:none;image-rendering:pixelated;transform-origin:0 0;will-change:transform}
+.pixburn{position:absolute;left:0;top:0;z-index:7;pointer-events:none;transform-origin:0 0;image-rendering:pixelated}.psyfx{position:absolute;left:0;top:0;z-index:4;pointer-events:none;transform-origin:0 0}.psyfx.front{z-index:7}@media (prefers-reduced-motion:reduce){.chip3d{transition:none}}.oportal{position:absolute;left:0;top:0;z-index:4;display:none;pointer-events:none;image-rendering:pixelated;transform-origin:0 0;will-change:transform}
 .lineup-name{position:absolute;z-index:3;transform:translate(-50%,0);padding:5px 12px;border-radius:999px;background:#0b1730d9;border:1px solid #3d8bff55;font:700 13px Roboto,sans-serif;color:#cfe0ff;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
 .lineup-name.on{opacity:1}
 @media (max-width:860px){#style .stage.lineup{display:none}}
@@ -1025,10 +1025,10 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 <div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="popName"><div class="card"><div class="rays"></div><img class="hero" id="popImg" alt=""><div class="k">New Badge</div><div class="n" id="popName"></div><div style="color:var(--sub);font-size:14px" id="popHow"></div><button class="cta" id="popClose" style="margin-top:16px">Nice!</button></div></div>
 
 <script type="module">
-import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14r';
+import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14t';
 import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14f';
 import { createMind } from '/assets/home/mind.js?v=2026-12-14d';
-import { createPsy } from '/assets/home/psy.js?v=2026-12-14k';
+import { createPsy } from '/assets/home/psy.js?v=2026-12-14l';
 import { pixBurn } from '/assets/home/pix.js?v=2026-12-14b';
 import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zz9';
 gsap.registerPlugin(ScrollTrigger);
@@ -1120,7 +1120,12 @@ const heroPower = (on) => { if (!on) { orbi.setPower(0); orbi.setRipple(0); } ps
 // Orbi's telekinesis on other sections (owner, 2026-12-14): beams of light from his eyes to what he
 // holds, glowing round it, and his own glow as he holds it. Whoever turned his power on turns it off.
 let psyOwner = null;
-const holdPsy = (sec, quads, threads = true) => { const id = {}; return createPsy(box.parentNode, { hero: sec, quads, eyes: orbi.eyePoints, reduce, hollow: true, threads,
+// Where he looks while something in his section is happening (owner, 2026-12-14: a portal, a pixel
+// fade, the highlighted row): each effect sets its own point (client px) or null; the first set wins.
+const gazes = new Map();
+const gazeAt = (key, pt) => { if (pt) gazes.set(key, pt); else gazes.delete(key); const g = gazes.values().next().value; orbi.setGaze(g || null); };
+const rectMid = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+const holdPsy = (sec, quads, threads = true, front = false) => { const id = {}; return createPsy(box.parentNode, { hero: sec, quads, eyes: orbi.eyePoints, reduce, hollow: true, threads, front,
   onLevel: (k) => { if (k > 0.01) { psyOwner = id; orbi.setPower(0.9 * k, 'psy'); } else if (psyOwner === id) { psyOwner = null; orbi.setPower(0); } } }); };
 // An outline round a box or an oval (client px), for holdPsy; p < 1 squares it off.
 const ringQuad = (cx, cy, hw, hh, hold, eye, p = 1, orbit = 1) => { const path = [];
@@ -1130,7 +1135,9 @@ const ringQuad = (cx, cy, hw, hh, hold, eye, p = 1, orbit = 1) => { const path =
 // close; leaving, he holds them again as they sink back in.
 for (const [sec, sc] of showcases) if (sc?.quads) {
   const idx = sections.indexOf(sec), ps = holdPsy(sec, () => sc.quads(), false); let until = 0; // no threads here (owner, 2026-12-14)
-  requestAnimationFrame(function tk(now) { if (at === idx) until = now + 900; ps.set(!reduce && now < until && sc.portals() > 0.02); requestAnimationFrame(tk); });
+  requestAnimationFrame(function tk(now) { if (at === idx) until = now + 900; const on = !reduce && now < until && sc.portals() > 0.02; ps.set(on);
+    const qs = on && at === idx ? sc.quads().filter(Boolean) : []; gazeAt('sc' + idx, qs.length ? { x: qs.reduce((a, q) => a + q.mid[0], 0) / qs.length, y: qs.reduce((a, q) => a + q.mid[1], 0) / qs.length } : null);
+    requestAnimationFrame(tk); });
 }
 heroPower(at === 0);
 // The cards come out of him once he has landed here and go back into him as he leaves.
@@ -1267,7 +1274,8 @@ if (FX) {
   let shown = false;
   requestAnimationFrame(function tick() { // first run next frame, once cells/sweep exist
     const here = at === idx;
-    if (here !== shown) { shown = here; table.to(here ? 0 : 1, here ? 260 : 0);
+    if (here && !tw.classList.contains('sweeping') && performance.now() < tblLook) gazeAt('cmp', rectMid(tw.getBoundingClientRect())); else if (!here || !tw.classList.contains('sweeping')) gazeAt('cmp', null);
+    if (here !== shown) { shown = here; table.to(here ? 0 : 1, here ? 260 : 0); tblLook = here ? performance.now() + 1400 : 0;
       clearTimeout(cellsT); sweep.pause(0); sweepOff(); gsap.set(bar, { opacity: 0 }); tkK.v = 0; tkPsy.set(false);
       if (here) cells.delay(0.32).restart(true); else cellsT = setTimeout(() => { if (!shown) cells.pause(0); }, 700); }
     requestAnimationFrame(tick);
@@ -1275,7 +1283,7 @@ if (FX) {
   // ...then every cell plays its own quick beat, row by row (owner, 2026-12-14): the feature slides in,
   // a cross stamps down, a pill unrolls, a tick pops, and Ora's tick lights its cell, so a glow runs
   // down Ora's column as the rows land.
-  let cellsT = 0;
+  let cellsT = 0, tblLook = 0;
   const cells = gsap.timeline({ paused: true });
   [...document.querySelectorAll('#table tbody tr, #table tfoot tr')].forEach((tr, r) => {
     const t0 = r * 0.07;
@@ -1323,7 +1331,7 @@ if (FX) {
   sweep.call(() => { tw.classList.add('sweeping'); tkPsy.set(true); }, null, 0).to(tkK, { v: 1, duration: 0.35 }, 0);
   hrows.forEach((tr, r) => {
     const t = 0.15 + r * ROWT; // slow enough to read each row (owner, 2026-12-14)
-    sweep.call(() => { hrows.forEach((x) => x.classList.toggle('hl', x === tr)); gsap.to(bar, { y: tbl.offsetTop + tr.offsetTop, height: tr.offsetHeight, opacity: 1, duration: r ? 0.35 : 0, ease: 'power2.inOut' }); }, null, t);
+    sweep.call(() => { hrows.forEach((x) => x.classList.toggle('hl', x === tr)); if (at === idx) gazeAt('cmp', rectMid(tr.getBoundingClientRect())); gsap.to(bar, { y: tbl.offsetTop + tr.offsetTop, height: tr.offsetHeight, opacity: 1, duration: r ? 0.35 : 0, ease: 'power2.inOut' }); }, null, t);
     // the whole row's contents grow together (scaling the row itself breaks the table's columns)
     const marks = [...tr.querySelectorAll('td .ic, td .part')], bare = [...tr.querySelectorAll('td')].filter((td) => !td.querySelector('.ic, .part'));
     sweep.to(tr.querySelector('th'), { scale: 1.06, transformOrigin: 'left center', duration: 0.3, ease: 'power2.out', yoyo: true, repeat: 1, repeatDelay: ROWT - 0.55 }, t);
@@ -1335,10 +1343,11 @@ if (FX) {
   cells.eventCallback('onComplete', () => { if (shown) sweep.restart(true); });
   // The coach chat builds in with the same burn when Orbi lands there, and burns away as he leaves.
   const chat = pixBurn(document.getElementById('chatwin'), { from: 'right', reduce });
-  let chatOn = false;
+  let chatOn = false, chatLook = 0;
   (function tick2() {
     const on = at === coachIdx && !flight && !pm;
-    if (on !== chatOn) { chatOn = on; chat.to(on ? 0 : 1, on ? 120 : 0); }
+    if (on !== chatOn) { chatOn = on; chat.to(on ? 0 : 1, on ? 120 : 0); chatLook = on ? performance.now() + 1300 : 0; }
+    gazeAt('chat', on && performance.now() < chatLook ? rectMid(document.getElementById('chatwin').getBoundingClientRect()) : null);
     requestAnimationFrame(tick2);
   })();
 }
@@ -1706,6 +1715,7 @@ document.querySelectorAll('.cheer').forEach(btn => btn.addEventListener('click',
       if (at === sciIdx) psyUntil = now + 700;
       sciQ = PX.map((X, k) => ringQuad(wr.left + X, wr.top + top + band / 2, 24, band * 0.52, sOpen, k));
       sciPsy.set(here && now < psyUntil);
+      gazeAt('sci', here && at === sciIdx && !flight ? { x: wr.left + W / 2, y: wr.top + H / 2 } : null);
       ports.forEach((o, k) => { o.d.style.transform = `translate(${ox + PX[k]}px,${oy + top + band / 2}px) rotate(90deg)`;
         o.p.draw({ x: 0, y: 0, w: band * 1.02, h: 46, open: Math.min(1, openP * 4), spin: 0, phase: ph[k], flow: here ? 1 : 0, t: now / 1000 }); });
       // Through the portal (owner, 2026-12-14): like the phones sinking into the first screen's portal,
@@ -2023,14 +2033,22 @@ if (FX) {
 // you leave, and Orbi holds them with his mind while they do, threads to their corners on his side.
 if (FX) {
   const sec = document.getElementById('pro'), idx = sections.indexOf(sec), cards = [...sec.querySelectorAll('.plans .plan')];
+  // The Founding offer label sits over the Pro card's edge, where the burn's mask would cut it: it moves
+  // out of the card into the same grid cell, and fades in once the card has built (owner, 2026-12-14).
+  const tag = cards[1].querySelector('.tag');
+  if (tag) { cards[1].parentNode.appendChild(tag); Object.assign(tag.style, { position: 'relative', gridColumn: '2', gridRow: '1', alignSelf: 'start', justifySelf: 'end', top: '-12px', right: '18px', opacity: '0' }); Object.assign(cards[1].style, { gridColumn: '2', gridRow: '1' }); Object.assign(cards[0].style, { gridColumn: '1', gridRow: '1' }); }
   const burns = cards.map((c, i) => pixBurn(c, { from: i ? 'right' : 'left', reduce })), hold = { v: 0 };
+  // Two threads to each card's corners on his side, drawn over the cards so the Free card's can cross the Pro card.
   const ps = holdPsy(sec, () => cards.map((c, i) => { const r = c.getBoundingClientRect(), q = ringQuad(r.left + r.width / 2, r.top + r.height / 2, r.width / 2, r.height / 2, hold.v, 0, 0.18, 0.55);
-    q.to = [[r.right - 10, r.top + 10, i], [r.right - 10, r.bottom - 10, i]]; return q; }));
+    const ix = i ? 10 : 34; q.to = [[r.right - ix, r.top + 14, i], [r.right - ix, r.bottom - 14, i]]; return q; }), true, true); // the Free card's ends sit inside it, clear of the Pro card's edge
+  let enterAt = 0;
+  requestAnimationFrame(function look(now) { gazeAt('pro', at === idx && hold.v > 0.05 ? rectMid(cards[now - enterAt < 900 ? 0 : 1].getBoundingClientRect()) : null); requestAnimationFrame(look); });
   let shown = false, offT = 0;
   requestAnimationFrame(function tk() {
     const here = at === idx;
     if (here !== shown) { shown = here; clearTimeout(offT);
-      burns.forEach((b, i) => b.to(here ? 0 : 1, here ? 420 + i * 200 : i * 80));
+      burns.forEach((b, i) => b.to(here ? 0 : 1, here ? 420 + i * 200 : i * 80)); enterAt = performance.now();
+      if (tag) gsap.to(tag, { opacity: here ? 1 : 0, duration: here ? 0.35 : 0.15, delay: here ? 1.15 : 0 });
       ps.set(true); gsap.killTweensOf(hold); gsap.to(hold, { v: 1, duration: 0.3, delay: here ? 0.2 : 0 });
       gsap.to(hold, { v: 0, duration: 0.5, delay: here ? 1.7 : 0.7 }); offT = setTimeout(() => { if (hold.v < 0.02) ps.set(false); }, here ? 2400 : 1400); }
     requestAnimationFrame(tk);
@@ -2185,7 +2203,7 @@ if (FX) {
       hold.v += ((on ? 1 : 0) - hold.v) * Math.min(1, dt * (on ? 6 : 3)); if (hold.v < 0.01 && !on) hold.v = 0;
       ps.set(hold.v > 0.01);
       const r = box2();
-      if (on && r) { orbi.setGaze({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); gazing = true; } else if (gazing) { orbi.setGaze(null); gazing = false; }
+      if (on && r) { gazeAt('free', rectMid(r)); gazing = true; } else if (gazing) { gazeAt('free', null); gazing = false; }
       if (hold.v > 0.01 && r) {
         const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (oc.width !== W * dpr || oc.height !== H * dpr) { oc.width = W * dpr; oc.height = H * dpr; }
         og.setTransform(dpr, 0, 0, dpr, 0, 0); og.clearRect(0, 0, W, H); clear = false;
