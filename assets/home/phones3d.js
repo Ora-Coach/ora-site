@@ -1293,10 +1293,13 @@ export function createLineup(stage, { screens }) {
     const sec = stage.closest('section') || stage, sr = sec.getBoundingClientRect(), st = stage.getBoundingClientRect();
     canvas.style.left = (sr.left - st.left).toFixed(1) + 'px'; canvas.style.right = 'auto'; canvas.style.width = sr.width + 'px';
     W = sr.width; Hh = stage.clientHeight; if (!W || !Hh) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(W, Hh, false);
+    // ...and reaches a little above the stage too, so the phones' glow isn't cut off at the top
+    // (owner, 2026-12-14). The camera's view is shifted by the same amount: the phones don't move.
+    const UP = 48; canvas.style.top = -UP + 'px'; canvas.style.height = (Hh + UP) + 'px'; canvas.style.bottom = 'auto';
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(W, Hh + UP, false);
     u.uCell.value = 4 * renderer.getPixelRatio(); for (const pt of portals) pt.flow.uPx.value = renderer.getPixelRatio();
     camZ = (Hh / 2) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
-    camera.aspect = W / Hh; camera.position.set(0, 0, camZ); camera.updateProjectionMatrix();
+    camera.aspect = W / Hh; camera.position.set(0, 0, camZ); camera.setViewOffset(W, Hh, 0, -UP, W, Hh + UP); camera.updateProjectionMatrix();
     line = (ROOM - 8) / 2; // line: the height on screen every phone and portal is centered on
     // As tall as the stage allows, the middle one popped out (bigger, nearer) included.
     pw = Math.min(W / 4.6, (Hh - ROOM - 14) / (h * 1.12));
