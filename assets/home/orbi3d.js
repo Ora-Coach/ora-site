@@ -483,12 +483,18 @@ export function createOrbi(parent, opts = {}) {
       Object.assign(sh.uniforms, dis);
       sh.fragmentShader = 'uniform float uDis, uLine, uDir, uSpan, uCellD;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
         if (uDis > 0.0) {
+          // As the phones break up: a wide band of blocks ahead of the portal, some gone, the rest
+          // turned blue or pale cyan at random, lit where they meet the gap.
           vec2 c = floor(gl_FragCoord.xy / uCellD);
           float n = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);
-          float left = (gl_FragCoord.y - uLine) * uDir / uSpan - mix(-0.3, 1.3, uDis) + n * 0.35;
+          float n2 = fract(sin(dot(c, vec2(39.3468, 11.135))) * 24634.6345);
+          float left = (gl_FragCoord.y - uLine) * uDir / uSpan - mix(-0.6, 1.25, uDis) + n * 0.65;
           if (left < 0.0) discard;
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.16, 0.5, 1.0), uDis * 0.4);
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.62, 0.9, 1.0), 1.0 - smoothstep(0.0, 0.07, left));
+          float band = 1.0 - smoothstep(0.0, 0.42, left);
+          vec3 blk = n2 < 0.55 ? vec3(0.12, 0.32, 0.95) : n2 < 0.85 ? vec3(0.22, 0.52, 1.0) : vec3(0.62, 0.88, 1.0);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, blk, band * (0.45 + 0.5 * n2));
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.16, 0.5, 1.0), uDis * 0.3);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.7, 0.93, 1.0), 1.0 - smoothstep(0.0, 0.05, left));
         }`);
     };
     m.needsUpdate = true;

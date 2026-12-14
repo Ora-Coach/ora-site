@@ -926,7 +926,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 <div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="popName"><div class="card"><div class="rays"></div><img class="hero" id="popImg" alt=""><div class="k">New Badge</div><div class="n" id="popName"></div><div style="color:var(--sub);font-size:14px" id="popHow"></div><button class="cta" id="popClose" style="margin-top:16px">Nice!</button></div></div>
 
 <script type="module">
-import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14b';
+import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14c';
 import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14e';
 import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zc';
 gsap.registerPlugin(ScrollTrigger);
@@ -1040,21 +1040,20 @@ function placePortal(now) {
   const mouth = { x: home.x + 0.5 * sz, y: home.y + (under ? 0.83 : 0.2) * sz }; // his body: x 0.24-0.76, y 0.22-0.83 of his box
   let open = 0, y = 0, flow = 0;
   if (dive) {
-    // Slow enough to watch him come apart (owner, 2026-12-14).
-    open = e < 0.2 ? smooth(0, 0.2, e) : 1 - smooth(0.85, 1.08, e);
-    flow = Math.min(1, e * 4) * (1 - smooth(0.8, 1.05, e));
-    if (e < 0.12) orbi.setFlight({ crouch: e / 0.12 });
-    else { const u = Math.min(1, (e - 0.12) / 1.0); orbi.setFlight({ crouch: 0 }); y = under ? sz * (-0.6 * u + 1.7 * u * u) : -sz * (1.15 * u - 0.1 * u * u); }
-    if (e > 1.1) { pm = null; gone = true; portal.hide(); orbi.setFlight(null); orbi.setDissolve(0); box.style.visibility = 'hidden'; box.style.clipPath = ''; return; }
+    open = e < 0.1 ? smooth(0, 0.1, e) : 1 - smooth(0.5, 0.68, e);
+    flow = Math.min(1, e * 6) * (1 - smooth(0.5, 0.68, e));
+    if (e < 0.06) orbi.setFlight({ crouch: e / 0.06 });
+    else { const u = Math.min(1, (e - 0.06) / 0.4); orbi.setFlight({ crouch: 0 }); y = under ? sz * (-0.9 * u + 2.0 * u * u) : -sz * (1.3 * u - 0.25 * u * u); }
+    if (e > 0.7) { pm = null; gone = true; portal.hide(); orbi.setFlight(null); orbi.setDissolve(0); box.style.visibility = 'hidden'; box.style.clipPath = ''; return; }
   } else {
     if (e < 0) { portal.hide(); box.style.visibility = 'hidden'; return; }
-    open = e < 0.2 ? smooth(0, 0.2, e) : 1 - smooth(1.2, 1.45, e);
-    flow = -Math.min(1, e * 4) * (1 - smooth(1.0, 1.35, e));
-    const fall = under ? 1.0 : 0.85, u = Math.min(1, Math.max(0, (e - 0.12) / fall));
+    open = e < 0.18 ? smooth(0, 0.18, e) : 1 - smooth(0.75, 0.98, e);
+    flow = -Math.min(1, e * 4) * (1 - smooth(0.6, 0.9, e));
+    const fall = under ? 0.55 : 0.42, u = Math.min(1, Math.max(0, (e - 0.12) / fall));
     y = e < 0.12 ? (under ? 0.8 : -0.85) * sz : under ? sz * (0.75 - 3.3 * u + 2.55 * u * u) : -0.85 * sz * (1 - u * u);
     if (e >= 0.12) pm.seen = true;
     if (u >= 1 && !pm.landed) { pm.landed = true; orbi.setFlight(null, true); orbi.setShadow(true); } else if (!pm.landed) orbi.setFlight({ crouch: 0 });
-    if (e > 1.48) { pm = null; gone = false; orbi.setShadow(true); portal.hide(); box.style.clipPath = ''; orbi.setDissolve(0); shown = slotPos(at); return; }
+    if (e > 1.0) { pm = null; gone = false; orbi.setShadow(true); portal.hide(); box.style.clipPath = ''; orbi.setDissolve(0); shown = slotPos(at); return; }
   }
   gone = false;
   pSpin += dt * (0.6 + 7 * open); pPhase += Math.sign(flow || 1) * dt * 1.5;
@@ -1067,7 +1066,7 @@ function placePortal(now) {
   const line = (mouth.y - (home.y + y)) / S;
   // How much of him is through, which sets how far the pixels have eaten into the rest.
   const pen = Math.max(0, under ? (0.83 * sz + home.y + y - mouth.y) : (mouth.y - home.y - y - 0.22 * sz)) / (0.61 * sz);
-  orbi.setDissolve(pen > 0 ? Math.min(1, 0.12 + 1.3 * pen) : 0, line, under ? 1 : -1);
+  orbi.setDissolve(pen > -0.05 ? Math.min(1, 0.25 + 1.35 * Math.max(0, pen)) : 0, line, under ? 1 : -1);
   box.style.clipPath = under ? `inset(0 0 ${Math.max(0, BOX - line).toFixed(1)}px 0)` : `inset(${Math.max(0, line).toFixed(1)}px 0 0 0)`;
   box.style.visibility = '';
   orbi.setDisplayScale(S);
