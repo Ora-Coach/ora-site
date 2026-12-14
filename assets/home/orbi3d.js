@@ -508,7 +508,8 @@ export function createOrbi(parent, opts = {}) {
       face.material.emissiveIntensity = 1.15 + power * 0.5;
       aura.material.opacity = Math.min(1, power * pulse * (thinking ? 0.75 : 1.3)); aura.visible = power > 0.01;
       aura.scale.setScalar(thinking ? 2.7 : 3.4 + 0.2 * Math.sin(now * 2.2));
-      if (shell) { shell.visible = !thinking && power > 0.01; auraU.uK.value = power; auraU.uT.value = now; auraPx.value = 4 * renderer.getPixelRatio(); }
+      // The same aura when he thinks (owner, 2026-12-14).
+      if (shell) { shell.visible = power > 0.01; auraU.uK.value = power; auraU.uT.value = now; auraPx.value = 4 * renderer.getPixelRatio(); }
       // Spin inertia, then ease back to facing the viewer.
       if (!dragging) {
         spin += spinVel * dt;

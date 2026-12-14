@@ -2,7 +2,7 @@
 // last week) circle him on a tilted ring. Asked something, the cards he draws on light up and stream
 // pixels into him, and his answer streams out of him into the chat (owner, 2026-12-14: make this
 // section as striking as the ones around it).
-export function createMind(parent, { slot, section, cards, reduce }) {
+export function createMind(parent, { slot, section, cards, reduce, home, orbiAt }) {
   const back = document.createElement('canvas'), front = document.createElement('canvas');
   back.className = 'mindfx'; front.className = 'mindfx front';
   back.setAttribute('aria-hidden', 'true'); front.setAttribute('aria-hidden', 'true');
@@ -15,7 +15,9 @@ export function createMind(parent, { slot, section, cards, reduce }) {
     return { el, w: 160, h: 48, x: 0, y: 0, d: 0, a0: (i / cards.length) * Math.PI * 2, lit: false };
   });
   const BLK = 4, small = matchMedia('(max-width: 860px)');
-  let S = null, dpr = 1, near = false, raf = 0, last = 0, litUntil = 0, nextTrickle = 0, spin = 0;
+  // spread: 0 with every card inside him, 1 out on the ring. They come out once he has landed here
+  // and go back into him as he leaves (owner, 2026-12-14).
+  let S = null, dpr = 1, near = false, raf = 0, last = 0, litUntil = 0, nextTrickle = 0, spin = 0, spread = reduce ? 1 : 0;
   const bits = [];
 
   function measure() {
@@ -38,12 +40,16 @@ export function createMind(parent, { slot, section, cards, reduce }) {
     els.forEach((e, i) => {
       const a = e.a0 + spin, d = Math.sin(a);
       e.d = d;
-      e.x = S.cx + Math.cos(a) * RX;
-      e.y = S.cy + d * RY + (reduce ? 0 : Math.sin(t * 0.8 + i * 1.9) * 4);
-      const k = 0.8 + 0.2 * (d + 1) / 2 + (e.lit ? 0.08 : 0);
+      // Each card a beat after the one before, flying out from (or back into) his middle.
+      const raw = Math.min(1, Math.max(0, spread * 1.5 - i * 0.1)), q = raw * raw * (3 - 2 * raw), o = orbiAt ? orbiAt() : { x: S.cx, y: S.cy };
+      e.q = q;
+      e.x = o.x + (S.cx + Math.cos(a) * RX - o.x) * q;
+      e.y = o.y + (S.cy + d * RY + (reduce ? 0 : Math.sin(t * 0.8 + i * 1.9) * 4) - o.y) * q - Math.sin(q * Math.PI) * 40;
+      const k = (0.8 + 0.2 * (d + 1) / 2 + (e.lit ? 0.08 : 0)) * (0.25 + 0.75 * q);
       e.el.style.transform = `translate3d(${(e.x - e.w / 2).toFixed(1)}px, ${(e.y - e.h / 2).toFixed(1)}px, 0) scale(${k.toFixed(3)})`;
-      e.el.style.zIndex = d > 0 ? 6 : 4;
-      e.el.style.opacity = e.lit ? 1 : (0.45 + 0.55 * (d + 1) / 2).toFixed(2);
+      e.el.style.zIndex = d > 0 && q > 0.6 ? 6 : 4; // they leave him from behind
+      e.el.style.opacity = (q * (e.lit ? 1 : 0.45 + 0.55 * (d + 1) / 2)).toFixed(2);
+      e.el.style.visibility = q > 0.01 ? '' : 'hidden';
     });
   }
 
@@ -66,7 +72,7 @@ export function createMind(parent, { slot, section, cards, reduce }) {
       const a = (i / N) * Math.PI * 2, d = Math.sin(a);
       if (((i + Math.floor(t * 6)) % 4) !== 0) continue;
       const g = d > 0 ? fx : bx;
-      g.fillStyle = `rgba(${glow ? '150,210,255' : '90,160,255'},${(0.12 + 0.22 * (d + 1) / 2 + glow * 0.25).toFixed(3)})`;
+      g.fillStyle = `rgba(${glow ? '150,210,255' : '90,160,255'},${((0.12 + 0.22 * (d + 1) / 2 + glow * 0.25) * spread).toFixed(3)})`;
       g.fillRect(snap(S.cx + Math.cos(a) * RX - ox), snap(S.cy + d * RY - oy), BLK, BLK);
     }
     // A pad of light under his feet, pulsing while he thinks.
@@ -100,8 +106,11 @@ export function createMind(parent, { slot, section, cards, reduce }) {
     const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t;
     // Lit cards slow the ring, so the ones in use are easy to read.
     spin += dt * (litUntil > t ? 0.04 : 0.13);
+    const want = !home || home() ? 1 : 0, was = spread;
+    if (!reduce) spread = Math.max(0, Math.min(1, spread + (want ? 1 / 1.1 : -1 / 0.55) * dt));
+    if (!reduce && want && was < 0.05 && spread >= 0.05) { const o = orbiAt(); for (const e of els) emit(o.x, o.y, o.x + (Math.random() - 0.5) * S.w, o.y + (Math.random() - 0.5) * S.w * 0.5, 3, true, 0.6, 0.4); }
     place(t);
-    if (!reduce && t > nextTrickle && litUntil < t) { // now and then a card feeds him a little
+    if (!reduce && t > nextTrickle && litUntil < t && spread >= 1) { // now and then a card feeds him a little
       nextTrickle = t + 2.5 + Math.random() * 2;
       const e = els[Math.floor(Math.random() * els.length)];
       emit(e.x, e.y, S.cx, S.cy - S.w * 0.05, 6, e.d > 0, 0.9, 0.6);

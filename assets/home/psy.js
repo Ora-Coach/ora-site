@@ -28,7 +28,10 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel }) {
       g.globalCompositeOperation = 'lighter';
       const ox = R.x - scrollX, oy = R.y - scrollY;
       Q.forEach((q, qi) => {
-        if (!q || q.hold < 0.02) return;
+        if (!q) return;
+        // A screen change makes the phone glow too, without the strands (owner, 2026-12-14).
+        const glowAmt = Math.min(1, q.here) * Math.max(q.hold, q.swap || 0);
+        if (glowAmt < 0.02) return;
         const here = Math.min(1, q.here) * q.hold, k = 0.8 + 0.2 * boost;
         level = Math.max(level, here);
         const P = (v) => [v[0] - ox, v[1] - oy], path = q.path.map(P), top = P(q.top), bot = P(q.bot), [cx, cy] = P(q.mid);
@@ -58,8 +61,8 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel }) {
         // The hold: the phone glows (this canvas is behind it, so only the light round its edges shows).
         const span = Math.max(1, bot[1] - top[1]);
         g.save(); g.globalCompositeOperation = 'source-over';
-        g.shadowColor = `rgba(70,150,255,${(0.9 * here).toFixed(3)})`; g.shadowBlur = (26 + 8 * Math.sin(t * 3)) * dpr;
-        g.fillStyle = `rgba(60,140,255,${(0.55 * here).toFixed(3)})`;
+        g.shadowColor = `rgba(70,150,255,${(0.9 * glowAmt).toFixed(3)})`; g.shadowBlur = (26 + 8 * Math.sin(t * 3)) * dpr;
+        g.fillStyle = `rgba(60,140,255,${(0.55 * glowAmt).toFixed(3)})`;
         g.beginPath(); path.forEach(([x, y], n) => (n ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill();
         g.restore(); g.globalCompositeOperation = 'lighter';
         // Sparks circling the phone, drifting up.

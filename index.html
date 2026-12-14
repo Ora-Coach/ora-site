@@ -926,10 +926,10 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 <div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="popName"><div class="card"><div class="rays"></div><img class="hero" id="popImg" alt=""><div class="k">New Badge</div><div class="n" id="popName"></div><div style="color:var(--sub);font-size:14px" id="popHow"></div><button class="cta" id="popClose" style="margin-top:16px">Nice!</button></div></div>
 
 <script type="module">
-import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14h';
+import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14j';
 import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14f';
-import { createMind } from '/assets/home/mind.js?v=2026-12-14b';
-import { createPsy } from '/assets/home/psy.js?v=2026-12-14f';
+import { createMind } from '/assets/home/mind.js?v=2026-12-14c';
+import { createPsy } from '/assets/home/psy.js?v=2026-12-14g';
 import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zs';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1016,7 +1016,10 @@ const coachSec = document.getElementById('coach');
 const psy = heroPhones && createPsy(box.parentNode, { hero: document.getElementById('hero'), quads: heroPhones.quads, eyes: orbi.eyePoints, reduce, onLevel: (k, r) => { orbi.setPower(0.9 * k, 'psy'); orbi.setRipple(r); } });
 const heroPower = (on) => { if (!on) { orbi.setPower(0); orbi.setRipple(0); } psy?.set(on); };
 heroPower(at === 0);
-const mind = createMind(box.parentNode, { slot: coachSec.querySelector('[data-slot]'), section: coachSec, reduce, cards: [
+// The cards come out of him once he has landed here and go back into him as he leaves.
+const coachIdx = sections.indexOf(coachSec);
+const orbiAt = () => { const r = box.getBoundingClientRect(); return { x: r.left + scrollX + r.width * 0.5, y: r.top + scrollY + r.height * 0.55 }; };
+const mind = createMind(box.parentNode, { slot: coachSec.querySelector('[data-slot]'), section: coachSec, reduce, orbiAt, home: () => at === coachIdx && !flight && !pm, cards: [
   { icon: 'training', label: 'Bench', value: '225 × 5 · 5 weeks' },
   { icon: 'progress', label: 'Calories', value: '2,350 of 2,800' },
   { icon: 'intensity', label: 'Squat', value: 'RPE 9, last 2' },
