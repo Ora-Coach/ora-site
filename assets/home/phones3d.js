@@ -828,12 +828,16 @@ export function createLineup(stage, { screens }) {
     const make = (ref) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...oval, uOpen: open, uSpin: spin, uRef: { value: ref } },
-        vertexShader: 'varying vec2 vP; uniform vec2 uAB; void main() { vP = position.xy * uAB * 1.4; gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 0.0, 1.0); }',
+        vertexShader: 'varying vec2 vP; uniform vec2 uAB; uniform float uPix; void main() { vP = position.xy * (uAB + 13.0 * uPix); gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 0.0, 1.0); }',
         fragmentShader: `varying vec2 vP; uniform vec2 uAB; uniform float uPix, uTime, uOpen, uSpin, uRef;
           float oval(vec2 p) { vec2 q = abs(p) / uAB; return pow(pow(q.x, 2.4) + pow(q.y, 2.4), 1.0 / 2.4); }
           void main() {
             vec2 c = floor(vP / uPix), p = (c + 0.5) * uPix;
-            float r = oval(p), d = (r - 1.0) * uAB.x / uPix, ang = atan(p.y / uAB.y, p.x / uAB.x); // d: blocks past the rim
+            // d: how many blocks past the rim, measured straight out from it, so the rim and the rings
+            // are equally thick all round (before, the oval's stretch made them fat at top and bottom).
+            float r = oval(p), e = uPix * 0.5, ang = atan(p.y / uAB.y, p.x / uAB.x);
+            float g = length(vec2(oval(p + vec2(e, 0.0)) - oval(p - vec2(e, 0.0)), oval(p + vec2(0.0, e)) - oval(p - vec2(0.0, e)))) / (2.0 * e);
+            float d = (r - 1.0) / max(g, 1e-6) / uPix;
             float n = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);
             vec3 col; float a;
             if (abs(d) <= 0.8) { col = mix(vec3(0.30, 0.62, 1.0), vec3(0.78, 0.93, 1.0), 0.5 + 0.5 * sin(ang * 2.0 - uTime * 1.5)); a = 1.0; }
@@ -851,13 +855,14 @@ export function createLineup(stage, { screens }) {
               col = mix(col, vec3(0.70, 0.90, 1.0), step(0.985, fract(n + uTime * 0.15)) * 0.7);
               a = 0.96;
             } else {
-              col = vec3(0.16, 0.44, 1.0); a = (0.34 + 0.3 * uOpen) * exp(-d / 4.5) * (1.0 - smoothstep(1.2, 1.38, r));
-              if (r > 1.4) discard;
-              // Ripples outside: thin rings the rim's shape, spreading out and fading (owner, 2026-12-14).
+              if (d > 12.0) discard;
+              col = vec3(0.16, 0.44, 1.0); a = (0.30 + 0.3 * uOpen) * exp(-d / 2.0); // a short glow
+              // Ripples outside (owner, 2026-12-14): one-block rings the rim's shape, leaving it one after
+              // another, slowing as they spread and fading out.
               for (int i = 0; i < 3; i++) {
-                float ph = fract(uTime * (0.3 + 0.25 * uOpen) + float(i) / 3.0), at = 1.06 + ph * 0.3;
-                float ring = step(abs(r - at) * uAB.x / uPix, 0.75 + 0.5 * (1.0 - ph)) * (1.0 - ph) * (0.85 + 0.15 * uOpen);
-                col = mix(col, vec3(0.50, 0.86, 1.0), ring); a = max(a, ring);
+                float ph = fract(uTime * (0.42 + 0.3 * uOpen) + float(i) / 3.0), at = 1.6 + 9.0 * (1.0 - (1.0 - ph) * (1.0 - ph));
+                float ring = step(abs(d - at), 0.5) * pow(1.0 - ph, 1.3) * (0.75 + 0.25 * uOpen);
+                col = mix(col, vec3(0.52, 0.86, 1.0), ring / max(a + ring, 1e-3)); a = max(a, ring * 0.9);
               }
             }
             if (uRef > 0.5) { // on the floor: dimmer, breaking up with distance from the portal's foot
