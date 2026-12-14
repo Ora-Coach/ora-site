@@ -832,11 +832,10 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
       const tgt = it.want === 1 && it.lift > 0.05 ? 1 : 0;
       c.b = reduce ? tgt : Math.min(1, Math.max(0, (c.b || 0) + (tgt ? 2.5 : -2.1) * dt));
       // When the other phone is hovered and this one steps back, its callout steps back with it:
-      // smaller, dimmer, a touch soft, and behind the phone in front (owner, 2026-12-14).
+      // smaller, dimmer, a touch soft, but still in front of the phones (owner, 2026-12-14).
       const ob = items[1 - c.on] ? items[1 - c.on].lift : 0, back = ob * ob * (3 - 2 * ob);
       c.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translateY(-50%) scale(${(1 - 0.2 * back).toFixed(3)})`;
       c.el.style.filter = back > 0.01 ? `brightness(${(1 - 0.45 * back).toFixed(3)}) blur(${(back * 1.1).toFixed(2)}px)` : '';
-      c.el.style.zIndex = back > 0.3 ? 0 : '';
       burn(c, x, y - c.h / 2, dt);
     });
   }
