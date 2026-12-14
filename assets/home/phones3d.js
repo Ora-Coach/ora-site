@@ -590,17 +590,22 @@ export function createPhones(hero, sets) {
     playing = now; if (now) arrive(0.2); else { setOver(null); leave(); }
     draw();
   }).observe(hero, { attributes: true, attributeFilter: ['class'] });
-  // Each phone's corners on screen (client px), while it is here: for Orbi's hold on them.
+  // Each phone's outline on screen (client px), following its rounded corners, with how far it is
+  // pulled out (hovered): for Orbi's hold on it.
   const QV = new THREE.Vector3();
+  const outline = (k) => {
+    const hw = 0.5, hh = k.h / 2, r = k.r / k.W, pts = [], arc = (cx, cy, a0) => { for (let i = 0; i <= 8; i++) { const a = a0 + i / 8 * Math.PI / 2; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } };
+    arc(hw - r, hh - r, 0); arc(-hw + r, hh - r, Math.PI / 2); arc(-hw + r, -hh + r, Math.PI); arc(hw - r, -hh + r, Math.PI * 1.5);
+    return pts;
+  };
+  const shapes = { ios: outline(KINDS.ios), and: outline(KINDS.and) };
   function quads() {
     const r = canvas.getBoundingClientRect();
+    const at = (g, a, b) => { QV.set(a, b, 0).applyMatrix4(g.matrixWorld).project(camera); return [r.left + (QV.x + 1) / 2 * r.width, r.top + (1 - QV.y) / 2 * r.height]; };
     return [L, R].map((g) => {
-      const p = st.get(g), k = KINDS[g === L ? 'ios' : 'and'];
+      const p = st.get(g), kind = g === L ? 'ios' : 'and', k = KINDS[kind];
       if (!g.visible || p.here < 0.3) return null;
-      return { here: p.here, pts: [[-0.5, k.h / 2], [0.5, k.h / 2], [0.5, -k.h / 2], [-0.5, -k.h / 2]].map(([a, b]) => {
-        QV.set(a, b, 0).applyMatrix4(g.matrixWorld).project(camera);
-        return [r.left + (QV.x + 1) / 2 * r.width, r.top + (1 - QV.y) / 2 * r.height];
-      }) };
+      return { here: p.here, out: p.out, path: shapes[kind].map(([a, b]) => at(g, a, b)), top: at(g, 0, k.h / 2), bot: at(g, 0, -k.h / 2), mid: at(g, 0, k.h * 0.12) };
     });
   }
   layout();

@@ -929,8 +929,8 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14d';
 import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14f';
 import { createMind } from '/assets/home/mind.js?v=2026-12-14b';
-import { createPsy } from '/assets/home/psy.js?v=2026-12-14c';
-import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zp';
+import { createPsy } from '/assets/home/psy.js?v=2026-12-14d';
+import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zq';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
@@ -1012,8 +1012,9 @@ const portal = createPortal(box.parentNode);
 // What Orbi knows about you, circling him in his own section (owner, 2026-12-14).
 const coachSec = document.getElementById('coach');
 // On the first screen he holds the phones up with his mind (owner, 2026-12-14).
-const psy = heroPhones && createPsy(box.parentNode, { hero: document.getElementById('hero'), quads: heroPhones.quads, eyes: orbi.eyePoints, reduce });
-const heroPower = (on) => { orbi.setPower(on ? 0.8 : 0, 'psy'); psy?.set(on); };
+// Only while a phone is hovered: he lights up as far as it is pulled out.
+const psy = heroPhones && createPsy(box.parentNode, { hero: document.getElementById('hero'), quads: heroPhones.quads, eyes: orbi.eyePoints, reduce, onLevel: (k) => orbi.setPower(0.9 * k, 'psy') });
+const heroPower = (on) => { if (!on) orbi.setPower(0); psy?.set(on); };
 heroPower(at === 0);
 const mind = createMind(box.parentNode, { slot: coachSec.querySelector('[data-slot]'), section: coachSec, reduce, cards: [
   { icon: 'training', label: 'Bench', value: '225 × 5 · 5 weeks' },
