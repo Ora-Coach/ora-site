@@ -38,8 +38,11 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel, hollow =
         const here = Math.min(1, q.here) * q.hold, k = 0.8 + 0.2 * boost;
         level = Math.max(level, here);
         const P = (v) => [v[0] - ox, v[1] - oy], path = q.path.map(P), top = P(q.top), bot = P(q.bot), [cx, cy] = P(q.mid);
-        const eye = E[q.eye ?? qi], [ex, ey] = [eye[0] - ox, eye[1] - oy];
-        const dx = cx - ex, dy = cy - ey, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+        // q.to: [[x, y, eye], ...] ends the threads there (client px) instead of at the middle.
+        const tgts = q.to ? q.to.map(([x, y, e]) => [x - ox, y - oy, e]) : [[cx, cy, q.eye ?? qi]];
+        for (const [tx, ty, ei] of tgts) {
+        const eye = E[ei] || E[0], [ex, ey] = [eye[0] - ox, eye[1] - oy];
+        const dx = tx - ex, dy = ty - ey, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
         for (let s2 = 0; s2 < (threads ? 4 : 0); s2++) {
           const amp = 22 + s2 * 10, sp = 1.2 + s2 * 0.35, ph = s2 * 1.7 + qi * 2.3;
           const at = (u) => { const w = Math.sin(u * Math.PI) * Math.sin(u * 6 - t * sp * 2 + ph) * amp * 0.5 + Math.sin(u * Math.PI) * (s2 - 1.5) * 16; return [ex + dx * u + nx * w, ey + dy * u + ny * w]; };
@@ -60,6 +63,7 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel, hollow =
               g.fillRect(snap(x), snap(y), BLK, BLK);
             }
           }
+        }
         }
         // The hold: the phone glows (this canvas is behind it, so only the light round its edges shows).
         const span = Math.max(1, bot[1] - top[1]);

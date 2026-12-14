@@ -407,7 +407,7 @@ main:focus{outline:none}
 .plans{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;margin-top:8px;align-items:stretch}
 .plan{position:relative;padding:22px;border-radius:24px;background:#ffffff0a;border:1px solid #ffffff1c}
 .plan.pro{background:linear-gradient(180deg,#1d3d7e,#12224a);border:1.5px solid #3D8BFF;box-shadow:0 20px 60px #156cf633}
-.plan .tag{position:absolute;top:-12px;right:18px;font:400 12px 'Luckiest Guy';letter-spacing:1px;padding:5px 10px;border-radius:999px;background:#ffd45c;color:#3a2500}
+.plan .tag{position:absolute;z-index:3;top:-12px;right:18px;font:400 12px 'Luckiest Guy';letter-spacing:1px;padding:5px 10px;border-radius:999px;background:#ffd45c;color:#3a2500}
 .pn{font:700 22px Fredoka}.pn span{font:500 14px Roboto;color:var(--sub)}
 .pp{font:700 40px Fredoka;margin:6px 0 10px}.pp small{font:500 14px Roboto;color:var(--sub);margin-left:6px}
 .ppy{margin:-6px 0 12px;font-size:15px;color:var(--sub)}.ppy b{color:#fff;font-weight:700}.save{display:inline-block;margin-left:8px;padding:3px 10px;border-radius:999px;background:#2fd17a26;border:1px solid #2fd17a66;color:#7CF2B0;font-weight:700;font-size:13px;white-space:nowrap}
@@ -755,6 +755,14 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 @keyframes prorun{to{--pa:360deg}}
 .spk{position:absolute;left:0;top:0;width:6px;height:6px;pointer-events:none;z-index:5}
 @media (prefers-reduced-motion:reduce){.plan.pro::after{animation:none;opacity:0}.hlbar::after{animation:none}}
+
+/* Why Ora: a ring of pixel blocks round the table, marching and brighter while the highlight runs */
+.tablewrap::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:4px;pointer-events:none;z-index:3;background:conic-gradient(#8ec5ff 25%,transparent 0 50%,#3d8bff 0 75%,transparent 0) 0 0/8px 8px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.45;animation:pixmarch 1.6s steps(4) infinite;transition:opacity .45s}
+.tablewrap.sweeping::after{opacity:1;animation-duration:.6s}
+@keyframes pixmarch{to{background-position:8px 0}}
+/* Rewards: the flash at level 50 */
+.lvflash{position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;mix-blend-mode:screen}
+@media (prefers-reduced-motion:reduce){.tablewrap::after{animation:none}}
 </style><link rel="stylesheet" href="/assets/get/get.css?v=2026-12-11b"><script src="/assets/get/get.js?v=2026-12-11"></script>
 <link rel="preload" as="image" href="/assets/home/ph/ios-training.webp?v=2026-12-13" media="(min-width:861px)" crossorigin><link rel="preload" as="image" href="/assets/home/ph/and-nutrition.webp?v=2026-12-13" media="(min-width:861px)" crossorigin>
 </head><body>
@@ -1017,7 +1025,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14p';
 import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14f';
 import { createMind } from '/assets/home/mind.js?v=2026-12-14d';
-import { createPsy } from '/assets/home/psy.js?v=2026-12-14j';
+import { createPsy } from '/assets/home/psy.js?v=2026-12-14k';
 import { pixBurn } from '/assets/home/pix.js?v=2026-12-14a';
 import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zz8';
 gsap.registerPlugin(ScrollTrigger);
@@ -1286,7 +1294,7 @@ if (FX) {
   const sweep = gsap.timeline({ paused: true, repeat: -1, repeatDelay: 2.6 });
   const tw = document.getElementById('table'), tbl = tw.querySelector('table'), bar = document.createElement('div'), hrows = [...tw.querySelectorAll('tbody tr')], tkK = { v: 0 };
   bar.className = 'hlbar'; bar.setAttribute('aria-hidden', 'true'); tw.appendChild(bar);
-  const tkPsy = holdPsy(sec, () => { const r = tw.getBoundingClientRect(); return [ringQuad(r.left + r.width / 2, r.top + r.height / 2, r.width / 2, r.height / 2, tkK.v, 0, 0.18, 0.62)]; });
+  const tkPsy = holdPsy(sec, () => { const r = tw.getBoundingClientRect(); const q = ringQuad(r.left + r.width / 2, r.top + r.height / 2, r.width / 2, r.height / 2, tkK.v, 0, 0.18, 0.62); q.to = [[r.right - 8, r.top + 8, 0], [r.right - 8, r.bottom - 8, 1]]; return [q]; }); // threads to its right-hand corners (owner, 2026-12-14)
   const sweepOff = () => { hrows.forEach((x) => x.classList.remove('hl')); gsap.to(bar, { opacity: 0, duration: 0.3 }); tw.classList.remove('sweeping'); };
   sweep.call(() => { tw.classList.add('sweeping'); tkPsy.set(true); }, null, 0).to(tkK, { v: 1, duration: 0.35 }, 0);
   hrows.forEach((tr, r) => {
@@ -1779,7 +1787,7 @@ if (FX) {
   const sec = document.getElementById('rewards'), idx = sections.indexOf(sec), fill = document.getElementById('ladderFill');
   const body = document.body, mk = (cls, html, parent = body) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; e.setAttribute('aria-hidden', 'true'); parent.appendChild(e); return e; };
   const hud = mk('xphud', '<div class="lv">LV <b>42</b></div><div class="bar"><i></i></div><div class="xpn"><b>0</b> XP</div>');
-  const theme = mk('themebg', '', sec); sec.prepend(theme);
+  const theme = mk('themebg', '', sec); sec.prepend(theme); const flash = mk('lvflash', '');
   const lvEl = hud.querySelector('.lv b'), barEl = hud.querySelector('.bar i'), xpEl = hud.querySelector('.xpn b');
   // Where each unlock sits on the fill, in %, so the level and the ladder agree.
   const pts = () => [[0, 42], ...steps.map((st, i) => [stepAt(st, i), [43, 45, 48, 50][i]]), [100, 50]];
@@ -1824,6 +1832,9 @@ if (FX) {
         fg.globalAlpha = 1 - u; fg.drawImage(q.b ? blueGlow : glow, q.x - s, q.y - s, s * 2, s * 2); return u < 1; }
       if (q.t === 'mote') { q.y += q.vy * dt; const s = q.s * (0.6 + 0.4 * Math.sin(q.l * 9 + q.ph)); fg.globalAlpha = Math.sin(u * Math.PI) * 0.9;
         fg.drawImage(glow, q.x + Math.sin(q.l * 3 + q.ph) * 6 - s, q.y - s, s * 2, s * 2); return u < 1; }
+      if (q.t === 'ray') { const e = 1 - Math.pow(1 - u, 2), r0 = q.len * 0.25 * e, r1 = q.len * (0.35 + 0.65 * e), ca = Math.cos(q.a), sa = Math.sin(q.a);
+        const gr = fg.createLinearGradient(q.x + ca * r0, q.y + sa * r0, q.x + ca * r1, q.y + sa * r1); gr.addColorStop(0, 'rgba(255,250,220,0.95)'); gr.addColorStop(1, 'rgba(255,170,30,0)');
+        fg.globalAlpha = 1 - u; fg.strokeStyle = gr; fg.lineWidth = q.w * (1 - u * 0.5); fg.beginPath(); fg.moveTo(q.x + ca * r0, q.y + sa * r0); fg.lineTo(q.x + ca * r1, q.y + sa * r1); fg.stroke(); return u < 1; }
       if (q.t === 'ring') { const e = 1 - Math.pow(1 - u, 3), r = q.r0 + (q.r1 - q.r0) * e; fg.globalAlpha = (1 - u) * 0.9; fg.strokeStyle = '#ffd45c'; fg.lineWidth = q.w * (1 - u * 0.6);
         fg.beginPath(); fg.ellipse(cx2(q).x, cx2(q).y, r, r * 0.92, 0, 0, 6.283); fg.stroke(); return u < 1; }
       return false; });
@@ -1847,10 +1858,18 @@ if (FX) {
   const GEAR = { 43: () => { toast('Effect unlocked'); burst(26, true, 150); ring(true); },
     45: () => { toast('Ring unlocked'); burst(30, false, 170); ring(true); },
     48: () => { toast('Frame unlocked'); hud.classList.add('framed'); burst(18, false, 120); ring(false); },
-    50: () => { toast('LEVEL 50 · RANK OLYMPUS', true); burst(70, true, 240); ring(true); setTimeout(() => live && ring(true), 180); sec.classList.add('olympus');
-      chatHop = true; orbi.hop({ crouch: 0.1, air: 0.55 }); chatHop = false; } };
+    // Level 50 (owner, 2026-12-14: more dramatic): a white-gold flash, rays and three shock rings
+    // blasting out, a storm of sparks, the section jolting, then he leaps.
+    50: () => { toast('LEVEL 50 · RANK OLYMPUS', true); orbi.setShake(2.6, 0.5);
+      const c = orbiC(); flash.style.background = `radial-gradient(circle at ${c.x}px ${c.y}px,#fffbe8 0,#ffd45c 12%,#ff9d0a55 34%,transparent 62%)`;
+      gsap.fromTo(flash, { opacity: 0 }, { opacity: 1, duration: 0.08, ease: 'none', onComplete: () => gsap.to(flash, { opacity: 0, duration: 0.9, ease: 'power2.out' }) });
+      for (let k = 0; k < 28; k++) P.push({ t: 'ray', x: c.x, y: c.y, a: k / 28 * 6.283 + Math.random() * 0.15, len: c.r.width * (0.9 + Math.random() * 1.1), l: 0, L: 0.55 + Math.random() * 0.35, w: 3 + Math.random() * 5 });
+      burst(160, true, 340); [0, 140, 300].forEach((d, k) => setTimeout(() => { if (!live) return; const c2 = orbiC(); P.push({ t: 'ring', x: c2.x, y: c2.y, l: 0, L: 0.9 + k * 0.25, r0: c2.r.width * 0.15, r1: c2.r.width * (0.9 + k * 0.7), w: 9 - k * 2 }); if (k) burst(50, k === 2, 260); }, d));
+      gsap.fromTo(sec.querySelector('.copy') || sec, { x: 0, y: 0 }, { keyframes: [{ x: -9, y: 4, duration: 0.05 }, { x: 8, y: -5, duration: 0.05 }, { x: -6, y: 3, duration: 0.05 }, { x: 4, y: -2, duration: 0.05 }, { x: 0, y: 0, duration: 0.08 }] });
+      sec.classList.add('olympus');
+      setTimeout(() => { if (!live) return; chatHop = true; orbi.hop({ crouch: 0.16, air: 0.75 }); chatHop = false; }, 220); } };
   const start = () => {
-    reset(); hud.classList.add('on'); let nextOrb = 0; fxOn();
+    reset(); hud.classList.add('on'); let nextOrb = 0, nextBuzz = 0; fxOn();
     tl = gsap.to(ladderState, { v: 100, duration: 5.2, delay: .5, ease: 'power1.inOut',
       onStart() { gaining = true; goldOn = true; orbi.setPower(1, 'gold'); },
       onComplete() { setTimeout(() => { if (!live) return; gaining = false; goldOn = false; orbi.setPower(0, 'gold'); }, 1600); },
@@ -1860,6 +1879,8 @@ if (FX) {
       barEl.style.width = (lv >= 50 ? 100 : (lvf - lv) * 100) + '%';
       xp = Math.round(ladderState.v * 48.6); xpEl.textContent = xp.toLocaleString();
       const now = performance.now(); if (now > nextOrb && ladderState.v < 97) { orb(); nextOrb = now + 70; }
+      // Closing in on 50 he shakes harder and harder (owner, 2026-12-14).
+      if (lvf > 46 && lvf < 50 && now > nextBuzz) { const u = (lvf - 46) / 4; orbi.setShake(0.25 + u * u * 2.2, 0.22); nextBuzz = now + 90; }
       while (lastLv < lv) { lastLv++; lvEl.textContent = lastLv; gsap.fromTo(hud, { scale: 1.25 }, { scale: 1, duration: .45, ease: 'back.out(3)' }); GEAR[lastLv]?.(); }
     } });
   };
@@ -1901,7 +1922,7 @@ if (FX) {
     const up = sorted.find((r) => moved.get(r) > 0.5); if (up) { up.classList.remove('passed'); void up.offsetWidth; up.classList.add('passed'); }
   };
   const gain = (p) => {
-    const add = 11 + (Math.random() * 8 | 0), xp = xpOf(p.row) + add; p.row.dataset.live = xp;
+    const add = 6 + (Math.random() * 7 | 0), xp = xpOf(p.row) + add; p.row.dataset.live = xp;
     // +XP rises off their name on the board and in the gym list (owner, 2026-12-14).
     for (const el of [p.row.querySelector('b'), p.f.querySelector('.meta b')]) { if (!el) continue;
       const r = el.getBoundingClientRect(); if (!r.width) continue;
@@ -1910,6 +1931,7 @@ if (FX) {
       f.animate([{ transform: `translate(${x}px,${y + 6}px) scale(.7)`, opacity: 0 }, { transform: `translate(${x}px,${y - 4}px) scale(1.08)`, opacity: 1, offset: 0.25 }, { transform: `translate(${x}px,${y - 26}px) scale(1)`, opacity: 0 }], { duration: 1100, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => f.remove(); }
     p.row.querySelector('em').textContent = xp.toLocaleString(); scaleAll();
     p.row.classList.remove('tick'); void p.row.offsetWidth; p.row.classList.add('tick');
+    sortRows(); // places change the moment someone passes (owner, 2026-12-14)
   };
   const setOn = (p, on) => { if (p.on === on) return; p.on = on; p.live.classList.toggle('off', !on); if (on) p.next = 0; };
   // Every few seconds the two lowest on the board start training and the rest stop.
@@ -1926,14 +1948,14 @@ if (FX) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     // Places change only every 4-5 s (owner, 2026-12-14: too fast): the board re-sorts, then the two now
     // lowest start training.
-    if (live && now > nextRot) { if (nextRot) sortRows(); rotate(); nextRot = now + 4200 + Math.random() * 800; }
+    if (live && now > nextRot) { rotate(); nextRot = now + 4200 + Math.random() * 800; }
     let any = false;
     for (const p of people) {
       const P = path(p), at2 = (u) => [bez(P[0], P[2], P[4], P[6], u), bez(P[1], P[3], P[5], P[7], u)];
       if (live && p.on) {
         g.setLineDash([2, 9]); g.lineDashOffset = -now / 30; g.lineWidth = 2; g.strokeStyle = 'rgba(124,242,176,0.4)';
         g.beginPath(); g.moveTo(P[0], P[1]); g.bezierCurveTo(P[2], P[3], P[4], P[5], P[6], P[7]); g.stroke(); g.setLineDash([]);
-        if (now > p.next) { p.pulses.push({ u: 0, s: 10 + Math.random() * 5 }); p.next = now + 520 + Math.random() * 300; }
+        if (now > p.next) { p.pulses.push({ u: 0, s: 10 + Math.random() * 5 }); p.next = now + 1500 + Math.random() * 900; }
       }
       g.globalCompositeOperation = 'lighter';
       p.pulses = p.pulses.filter((q) => { q.u += dt / 0.7; if (q.u >= 1) { if (live) gain(p); return false; } any = true;
