@@ -633,7 +633,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 #hero .phlabel b{margin-right:3px;font-weight:700}
 #hero .phlabel i{width:7px;height:7px;border-radius:2px;background:#ffffff40;cursor:pointer}#hero .phlabel i.on{background:#5aa2ff;box-shadow:0 0 6px #5aa2ff}
 /* Section phones in 3D: the flat ones stay for phones and browsers without WebGL. */
-.stage canvas.ph3d-sc{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.stage canvas.ph3d-sc{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .stage.ph3d-on .tilt{display:none}
 /* Customize: the text on top, the lineup across the full width under it. */
 #style{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);align-items:stretch;gap:0;padding-bottom:0;height:100vh}
@@ -929,7 +929,7 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14c';
 import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14f';
 import { createMind } from '/assets/home/mind.js?v=2026-12-14b';
-import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zl';
+import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zm';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');

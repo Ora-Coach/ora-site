@@ -154,12 +154,12 @@ function studio() {
  *  uEat breaks what is left of the phone into blocks at the very end. The portal and the glow snap to
  *  the city's 4 px blocks. */
 const ON_PLANE = /* glsl */`
-uniform float uCell, uTime, uCamZ, uW, uShift; uniform vec2 uSize, uView, uR, uDir; uniform vec3 uC;
+uniform float uCell, uTime, uCamZ, uW, uShift; uniform vec2 uSize, uView, uAxis, uR, uDir; uniform vec3 uC;
 vec2 onPlane(vec2 px) {
   // device px -> place in the portal: x along the phone's width, y behind it, rim at 1. Drawn as it
   // would look at uC, then moved up or down the screen by uShift device px.
   px.y -= uShift;
-  vec2 e = (px / uSize - 0.5) * uView;
+  vec2 e = px / uSize * uView - uAxis; // uAxis: where the camera looks, in CSS px from the bottom left
   float t = uC.y / (uC.y < 0.0 ? min(e.y, -1.0) : max(e.y, 1.0)); // a pool below eye level, or a portal above it
   vec2 v = vec2(t * e.x - uC.x, uCamZ * (1.0 - t) - uC.z);
   return vec2(dot(v, uDir), dot(v, vec2(uDir.y, -uDir.x))) / uR;
@@ -225,12 +225,12 @@ function portal(shared, look) {
   const uni = { ...shared, ...own };
   const ring = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: uni, transparent: true, depthWrite: false,
-    vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.99999, 1.0); }',
+    vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.9989, 1.0); }', // behind the phones, over their reflections
     fragmentShader: ON_PLANE + /* glsl */`
       uniform float uAmt; uniform sampler2D uMap; uniform mat4 uInv; uniform vec2 uScr, uBody;
       void main() {
         // Nothing near the horizon: the plane is only drawn around the portal.
-        float hy = ((gl_FragCoord.y - uShift) / uSize.y - 0.5) * uView.y;
+        float hy = (gl_FragCoord.y - uShift) / uSize.y * uView.y - uAxis.y;
         if (uR.x < 1.0 || (uC.y < 0.0 ? hy > uC.y * 0.5 : hy < uC.y * 0.5)) discard;
         vec2 c = floor(gl_FragCoord.xy / uCell), p = (c + 0.5) * uCell, q = onPlane(p);
         float r = length(q), ang = atan(q.y, q.x), d = fromRim(p, r), n = speck(c);
@@ -251,7 +251,7 @@ function portal(shared, look) {
           slope = sin(3.1416 * rr) * exp(-pow((r - (0.25 + 0.72 * rr)) * 9.0, 2.0)) * calm;
           // A faint reflection of the phone, bent by the ripples: follow the view ray off the surface
           // to the phone's front.
-          vec2 e = ((p - vec2(0.0, uShift)) / uSize - 0.5) * uView;
+          vec2 e = (p - vec2(0.0, uShift)) / uSize * uView - uAxis;
           float t = uC.y / (uC.y < 0.0 ? min(e.y, -1.0) : max(e.y, 1.0));
           vec3 H = vec3(t * e.x, uC.y, uCamZ * (1.0 - t)), dv = normalize(vec3(e.x, e.y, -uCamZ));
           vec2 qw = q.x * uDir + q.y * vec2(uDir.y, -uDir.x), aw = qw / max(length(qw), 1e-3);
@@ -346,7 +346,7 @@ export function createPhones(hero, sets) {
   // Lean back in the phone's own frame first, then turn toward the middle: no sideways slant.
   L.rotation.order = R.rotation.order = 'YXZ';
   scene.add(L, R);
-  const shared = { uCell: { value: 4 }, uTime: { value: 0 }, uCamZ: { value: 1 }, uSize: { value: new THREE.Vector2(1, 1) }, uView: { value: new THREE.Vector2(1, 1) } };
+  const shared = { uCell: { value: 4 }, uTime: { value: 0 }, uCamZ: { value: 1 }, uSize: { value: new THREE.Vector2(1, 1) }, uView: { value: new THREE.Vector2(1, 1) }, uAxis: { value: new THREE.Vector2(0.5, 0.5) } };
   const fx = new Map([L, R].map((g) => {
     const k = KINDS[g === L ? 'ios' : 'and'], scr = g.getObjectByName('screen');
     const e = portal(shared, { map: scr.material.map, scr: new THREE.Vector2(k.sw, k.sh), body: new THREE.Vector2(k.W, k.H) });
@@ -362,7 +362,7 @@ export function createPhones(hero, sets) {
   function layout() {
     W = hero.clientWidth; Hh = hero.clientHeight;
     renderer.setSize(W, Hh, false);
-    const pr = renderer.getPixelRatio(); shared.uSize.value.set(W * pr, Hh * pr); shared.uView.value.set(W, Hh); shared.uCell.value = 4 * pr;
+    const pr = renderer.getPixelRatio(); shared.uSize.value.set(W * pr, Hh * pr); shared.uView.value.set(W, Hh); shared.uAxis.value.set(W / 2, Hh / 2); shared.uCell.value = 4 * pr;
     camZ = (Hh / 2) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
     shared.uCamZ.value = camZ;
     camera.aspect = W / Hh; camera.position.set(0, 0, camZ);
@@ -624,7 +624,7 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
   // and the pool closes once the whole phone is out; leaving, it opens again and swallows the phone
   // (owner, 2026-12-14). uEdge: the pool's surface; nothing of the phone (or its reflection) shows
   // below it. uGlow: the blue band and bright line above the surface, off once the pool is gone.
-  const shared = { uCell: u.uCell, uTime: { value: 0 }, uCamZ: { value: 1 }, uSize: { value: new THREE.Vector2(1, 1) }, uView: { value: new THREE.Vector2(1, 1) } };
+  const shared = { uCell: u.uCell, uTime: { value: 0 }, uCamZ: { value: 1 }, uSize: { value: new THREE.Vector2(1, 1) }, uView: { value: new THREE.Vector2(1, 1) }, uAxis: { value: new THREE.Vector2() } };
   let items0 = 0;
   const items = screens.map(([kind, src]) => {
     const g = phone(kind, load(src)), pivot = new THREE.Group(), h = KINDS[kind].h;
@@ -658,7 +658,8 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
               if (fract(sin(dot(cc, vec2(12.9898, 78.233))) * 43758.5453) < loose) gl_FragColor.rgb = mix(vec3(0.06, 0.20, 0.62), vec3(0.14, 0.42, 1.0), 1.0 - d);
             }
             gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.74, 0.90, 1.0), (1.0 - smoothstep(1.8, 4.2, abs(up - 1.0))) * uGlow);
-          }`);
+          }
+          gl_FragDepth = vWY < uFloor ? 0.999 + 0.001 * gl_FragCoord.z : gl_FragCoord.z; // reflections behind the portals`);
         sh.fragmentShader = 'uniform float uEdge, uBand, uHole, uEat, uGlow, uUp, uTime;\n' + sh.fragmentShader;
       }; });
     // An invisible stand-in where the phone rests, so the hover doesn't let go as the phone moves.
@@ -684,17 +685,25 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
     W = stage.clientWidth; Hh = stage.clientHeight; if (!W || !Hh) return;
     const big = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--big')) || 1;
     renderer.setPixelRatio(Math.min(devicePixelRatio * big, 2.5));
-    renderer.setSize(W, Hh, false); u.uCell.value = 4 * renderer.getPixelRatio() / big;
+    // The canvas covers the whole section, not just the stage, so a phone swinging out or coming
+    // forward is never cut off at an invisible edge (owner, 2026-12-14). The scene still centres on
+    // the stage: the camera looks at its middle, and the canvas reaches past it on every side.
+    const sec = stage.closest('section') || stage, sr = sec.getBoundingClientRect(), st = stage.getBoundingClientRect();
+    pad = { l: Math.max(0, (st.left - sr.left) / big), r: Math.max(0, (sr.right - st.right) / big), t: Math.max(0, (st.top - sr.top) / big), b: Math.max(0, (sr.bottom - st.bottom) / big) };
+    CW = W + pad.l + pad.r; CH = Hh + pad.t + pad.b;
+    Object.assign(canvas.style, { inset: 'auto', left: -pad.l + 'px', top: -pad.t + 'px', width: CW + 'px', height: CH + 'px' });
+    renderer.setSize(CW, CH, false); u.uCell.value = 4 * renderer.getPixelRatio() / big;
     camZ = (Hh / 2) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
-    camera.aspect = W / Hh; camera.position.set(0, 0, camZ); camera.updateProjectionMatrix();
-    const prr = renderer.getPixelRatio(); shared.uSize.value.set(W * prr, Hh * prr); shared.uView.value.set(W, Hh); shared.uCamZ.value = camZ;
+    camera.aspect = W / Hh; camera.position.set(0, 0, camZ);
+    camera.setViewOffset(W, Hh, -pad.l, -pad.t, CW, CH); camera.updateProjectionMatrix();
+    const prr = renderer.getPixelRatio(); shared.uSize.value.set(CW * prr, CH * prr); shared.uView.value.set(CW, CH); shared.uAxis.value.set(pad.l + W / 2, pad.b + Hh / 2); shared.uCamZ.value = camZ;
     const hMax = Math.max(...items.map((it) => it.h));
     // Bigger, side by side, so neither covers the other (owner, 2026-12-14).
     pw = layout === 'fan' ? Math.min(W * 0.41, Hh * 0.84 / hMax) : Math.min(W * 0.41, Hh * 0.8 / hMax);
     stageX = stage.getBoundingClientRect().left + scrollX; chipEls.forEach((c) => { c.w = c.el.offsetWidth; });
     draw();
   }
-  let stageX = 0;
+  let stageX = 0, pad = { l: 0, r: 0, t: 0, b: 0 }, CW = 1, CH = 1;
   const mix = (a, b, k) => a + (b - a) * k, P = new THREE.Vector3();
   function pose(t, dt) {
     tx = mix(tx, mx, 1 - Math.exp(-dt * 3)); ty = mix(ty, my, 1 - Math.exp(-dt * 3));
@@ -765,7 +774,7 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
       it.pivot.updateWorldMatrix(true, false);
       P.set(0, layout === 'fan' ? it.h * pw * 0.55 : 0, 0).applyMatrix4(it.pivot.matrixWorld).project(camera);
       const v = (i ? glow.material.uniforms.uB : glow.material.uniforms.uA).value;
-      const sx = (P.x + 1) / 2 * W * pr, sy = (P.y + 1) / 2 * Hh * pr;
+      const sx = (P.x + 1) / 2 * CW * pr, sy = (P.y + 1) / 2 * CH * pr;
       // No glow behind the floating pair (owner, 2026-12-14: too strong); pools of light on the floor.
       if (layout === 'fan') v.set(sx, sy, 1e-3, 1e-3); else { const kk = Math.min(1, it.a ?? 1); v.set(sx, sy, pw * 0.75 * pr * kk + 1e-3, pw * 0.12 * pr * kk + 1e-3); }
     });
@@ -775,9 +784,9 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
       const it = items[c.on]; it.g.updateWorldMatrix(true, false);
       P.set(c.at[0], c.at[1], 0.02).applyMatrix4(it.g.matrixWorld).project(camera);
       // Straddling the phone's outer edge, kept inside the window.
-      let x = (P.x + 1) / 2 * W + c.side * pw * c.out - c.w / 2;
+      let x = (P.x + 1) / 2 * CW - pad.l + c.side * pw * c.out - c.w / 2;
       x = Math.max(16 - stageX, Math.min(innerWidth - 16 - stageX - c.w, x));
-      const y = (1 - P.y) / 2 * Hh + (reduce ? 0 : Math.sin(t * 0.9 + n * 1.7) * 4);
+      const y = (1 - P.y) / 2 * CH - pad.t + (reduce ? 0 : Math.sin(t * 0.9 + n * 1.7) * 4);
       c.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translateY(-50%)`;
     });
   }
