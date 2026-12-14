@@ -835,9 +835,9 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
       burn(c, x, y - c.h / 2, dt);
     });
   }
-  // The pixel burn: the callout is masked in 6 px blocks (an SVG of the blocks still standing), and a
+  // The pixel burn: the callout is masked in 5 px blocks (an SVG of the blocks still standing), and a
   // canvas over it draws the hot edge and the blocks flying off.
-  const CELLPX = 8, BPAD = 70, BLUES = ['#0f2f8f', '#1f4fd1', '#2b6cf0', '#3d86ff', '#5aa0ff', '#8ec5ff'];
+  const CELLPX = 5, BPAD = 70, BLUES = ['#0f2f8f', '#1f4fd1', '#2b6cf0', '#3d86ff', '#5aa0ff', '#8ec5ff'];
   function burn(c, x, y, dt) {
     if (!c.n || c.cols !== Math.ceil(c.w / CELLPX) || c.rows !== Math.ceil(c.h / CELLPX)) {
       c.cols = Math.ceil(c.w / CELLPX); c.rows = Math.ceil(c.h / CELLPX); c.n = new Float32Array(c.cols * c.rows); c.was = new Uint8Array(c.cols * c.rows).fill(1); c.bits = [];
@@ -863,7 +863,7 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
         }
         for (let q2 = 0; q2 < c.cols; q2++) {
           const k = r * c.cols + q2, up = c.n[k] > thr ? 1 : 0;
-          if (up !== c.was[k] && c.bits.length < 320 && Math.random() < 0.7) { // a block leaving (or arriving) throws a spark
+          if (up !== c.was[k] && c.bits.length < 420 && Math.random() < 0.45) { // a block leaving (or arriving) throws a spark
             // Blocks blow off sideways, away from the phone (owner, 2026-12-14).
             const away = c.side < 0 ? -1 : 1;
             c.bits.push({ x: q2 * CELLPX, y: r * CELLPX, vx: (up ? -away : away) * (70 + Math.random() * 130), vy: (Math.random() - 0.5) * 30, l: 0, L: 0.3 + Math.random() * 0.35, c: BLUES[Math.random() * BLUES.length | 0], s: Math.random() < 0.3 ? 1.5 : 1 });
@@ -894,7 +894,7 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
     for (const b of c.bits) {
       b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= Math.pow(0.3, dt);
       g2.globalAlpha = 1 - b.l / b.L; g2.fillStyle = b.c;
-      g2.fillRect(BPAD + Math.round(b.x / 4) * 4, BPAD + Math.round(b.y / 4) * 4, CELLPX * b.s, CELLPX * b.s);
+      g2.fillRect(BPAD + Math.round(b.x), BPAD + Math.round(b.y), CELLPX * b.s, CELLPX * b.s);
     }
     g2.globalAlpha = 1;
   }
@@ -955,8 +955,8 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
 }
 
 /** The screen for the themes the site doesn't show (owner, 2026-12-14): limited-time and secret
- *  themes. The words and the ? are sharp, at full quality; behind them, an aurora, stars and rising
- *  embers drawn in big pixel blocks. Animated: tick(t) redraws it. [v] picks the wording. */
+ *  themes. The words and the ? are sharp, at full quality; behind them, stars streaming out like a
+ *  jump to warp and rings pulsing from the ?, drawn in big pixel blocks. Animated: tick(t) redraws it. [v] picks the wording. */
 const SECRET_COPY = [
   { pill: 'Limited time', title: 'Seasonal themes', sub: 'Here for a season, then gone.' },
   { pill: 'Secret', title: 'Hidden themes', sub: "Some you'll have to find." },
@@ -967,32 +967,38 @@ function secretScreen(v) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d'), px = document.createElement('canvas'); px.width = sw; px.height = sh;
   const p = px.getContext('2d'), img = p.createImageData(sw, sh), D = img.data;
-  const copy = SECRET_COPY[v % SECRET_COPY.length], hue = [[90, 160, 255], [170, 120, 255], [255, 205, 90]][v % 3];
+  const copy = SECRET_COPY[v % SECRET_COPY.length], hue = [[90, 160, 255], [80, 220, 255], [255, 205, 90]][v % 3];
   const stars = Array.from({ length: 60 }, () => [Math.random() * sw | 0, Math.random() * sh | 0, Math.random() * 6.28, Math.random() < 0.2]);
-  const embers = Array.from({ length: 34 }, () => [Math.random() * sw, Math.random() * sh, 2 + Math.random() * 5, Math.random()]);
+  const warp = Array.from({ length: 70 }, () => ({ d: 2 + Math.random() * 50, a: Math.random() * Math.PI * 2, v: 3 + Math.random() * 5, gold: Math.random() < 0.15, white: Math.random() < 0.3 }));
   const t0 = new THREE.CanvasTexture(c); t0.colorSpace = THREE.SRGBColorSpace; t0.anisotropy = 8;
   const font = (getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif');
   function tick(t) {
-    // The pixel layer: night sky, a slow aurora band, twinkling stars, embers rising.
+    // The pixel layer (owner, 2026-12-14: no aurora): night sky, stars streaming out from behind the ?
+    // like a jump to warp, and rings pulsing out from it, all in big blocks.
+    const dt = Math.min(0.1, Math.max(0, t - (tick.last ?? t))); tick.last = t;
+    const ccx = sw / 2, ccy = sh * 0.36;
     for (let yy = 0; yy < sh; yy++) for (let xx = 0; xx < sw; xx++) {
       const k = (yy * sw + xx) * 4, fy = yy / sh;
-      let r = 6 + 8 * (1 - fy), g = 10 + 14 * (1 - fy), b = 30 + 34 * (1 - fy);
-      const band = Math.sin(xx * 0.28 + t * 0.9 + Math.sin(yy * 0.07 + t * 0.4) * 2.2) * 0.5 + 0.5;
-      const near = Math.exp(-Math.pow((fy - 0.36 - 0.05 * Math.sin(xx * 0.15 + t * 0.6)) / 0.15, 2));
-      const a = Math.floor(band * near * 5) / 5 * 0.75; // stepped, so it reads as blocks
-      r += hue[0] * a * 0.9; g += hue[1] * a * 0.9; b += hue[2] * a;
+      let r = 5 + 7 * (1 - fy), g = 8 + 12 * (1 - fy), b = 24 + 30 * (1 - fy);
+      // Rings: one every 1.8 s, stepped bright on a single block width, fading as they grow.
+      const d = Math.hypot(xx - ccx, (yy - ccy) * 0.8);
+      for (let q = 0; q < 3; q++) {
+        const rr = ((t / 1.8 + q / 3) % 1) * 34 + 6, on = Math.abs(d - rr) < 0.55 ? 1 - rr / 40 : 0;
+        if (on > 0) { r += hue[0] * on * 0.55; g += hue[1] * on * 0.55; b += hue[2] * on * 0.6; }
+      }
       D[k] = r; D[k + 1] = g; D[k + 2] = b; D[k + 3] = 255;
     }
-    for (const [sx, sy, ph, gold] of stars) {
-      const tw = 0.35 + 0.65 * Math.max(0, Math.sin(t * 2.2 + ph)), k = (sy * sw + sx) * 4;
-      const col = gold ? [255, 212, 92] : [120, 160, 255];
-      D[k] = D[k] + (col[0] - D[k]) * tw; D[k + 1] = D[k + 1] + (col[1] - D[k + 1]) * tw; D[k + 2] = D[k + 2] + (col[2] - D[k + 2]) * tw;
+    const put = (xx, yy, col, a) => { xx |= 0; yy |= 0; if (xx < 0 || xx >= sw || yy < 0 || yy >= sh) return; const k = (yy * sw + xx) * 4; D[k] += (col[0] - D[k]) * a; D[k + 1] += (col[1] - D[k + 1]) * a; D[k + 2] += (col[2] - D[k + 2]) * a; };
+    for (const st of warp) {
+      st.d += dt * st.v * (1.5 + st.d * 0.22);
+      if (st.d > 60) { st.d = 2 + Math.random() * 4; st.a = Math.random() * Math.PI * 2; st.v = 3 + Math.random() * 5; }
+      const ca = Math.cos(st.a), sa = Math.sin(st.a), len = Math.min(5, st.d * 0.12), br = Math.min(1, st.d / 14);
+      const col = st.gold ? [255, 212, 92] : st.white ? [235, 244, 255] : hue;
+      for (let q = 0; q <= len; q++) put(ccx + ca * (st.d - q), ccy + sa * (st.d - q) * 1.15, col, br * (1 - q / (len + 1)));
     }
-    for (const e of embers) {
-      e[1] -= e[2] * 0.016; if (e[1] < -1) { e[1] = sh + 1; e[0] = Math.random() * sw; }
-      const ex = e[0] + Math.sin(t * 1.5 + e[3] * 9) * 1.2 | 0, ey = e[1] | 0; if (ex < 0 || ex >= sw || ey < 0 || ey >= sh) continue;
-      const k = (ey * sw + ex) * 4, f = Math.min(1, e[1] / sh * 1.6);
-      D[k] = 255 * f + D[k] * (1 - f) * 0.5; D[k + 1] = (e[3] < 0.5 ? 200 : 235) * f + D[k + 1] * (1 - f); D[k + 2] = (e[3] < 0.5 ? 255 : 140) * f + D[k + 2] * (1 - f);
+    for (const [sx, sy, ph, gold] of stars) {
+      const tw = 0.25 + 0.5 * Math.max(0, Math.sin(t * 2.2 + ph));
+      put(sx, sy, gold ? [255, 212, 92] : [120, 160, 255], tw);
     }
     p.putImageData(img, 0, 0);
     x.imageSmoothingEnabled = false; x.drawImage(px, 0, 0, sw * CELL, sh * CELL);
@@ -1125,7 +1131,7 @@ export function createLineup(stage, { screens }) {
         }`,
       fragmentShader: `uniform float uV; varying float vA; varying float vC;
         void main() {
-          vec3 a = uV < 0.5 ? vec3(0.35, 0.63, 1.0) : uV < 1.5 ? vec3(0.67, 0.47, 1.0) : vec3(1.0, 0.8, 0.35);
+          vec3 a = uV < 0.5 ? vec3(0.35, 0.63, 1.0) : uV < 1.5 ? vec3(0.31, 0.86, 1.0) : vec3(1.0, 0.8, 0.35);
           vec3 col = vC > 0.75 ? vec3(1.0) : vC > 0.45 ? vec3(1.0, 0.83, 0.36) : a;
           gl_FragColor = vec4(col * vA, vA);
         }`,
