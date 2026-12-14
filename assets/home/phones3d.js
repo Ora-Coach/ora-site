@@ -435,6 +435,7 @@ export function createPhones(hero, sets) {
     const topAlong = Math.max(restAlong, (Math.min(mid.y + up.y * (hw / 2 + 8), -0.2 * Hh) - mid.y) / up.y);
     const along = mix(restAlong, topAlong, sweep), plane = mid.y + up.y * along;
     c.copy(mid).addScaledVector(up, along);
+    p.cut = plane; // the pool's surface height: the phone below it is hidden
     const Ra = mix(R0, R1, k) * open * (2 - open) * (1 - 0.3 * sweep); f.own.uR.value.set(Ra, Ra * DEEP); f.own.uW.value = pw * mix(1, big, k); f.own.uOut.value = k;
     f.own.uAmt.value = open; f.own.uInv.value.copy(f.scr.matrixWorld).invert();
     f.u.uEdge.value = plane; f.u.uBand.value = mix(mix(66, 30, k), 48, sweep); f.u.uHole.value = mix(0.42, 0.34, k);
@@ -607,7 +608,14 @@ export function createPhones(hero, sets) {
       if (!g.visible || p.here < 0.3) return null;
       // Held while hovered; a screen change only ripples his eyes (owner, 2026-12-14).
       const sw = p.swap ? Math.sin(Math.PI * Math.min(1, (performance.now() / 1000 - p.swap.t0) / SWAP)) ** 0.5 : 0;
-      return { here: p.here, hold: Math.min(1, p.out * 1.4), swap: sw, path: shapes[kind].map(([a, b]) => at(g, a, b)), top: at(g, 0, k.h / 2), bot: at(g, 0, -k.h / 2), mid: at(g, 0, k.h * 0.12) };
+      // Only the part above the pool's surface, so the glow never lights the hidden part below it.
+      const m = g.matrixWorld.elements, f = ([a, b]) => m[1] * a + m[5] * b + m[13] - (p.cut ?? -1e9), pts = shapes[kind], vis = [];
+      pts.forEach((A, n) => {
+        const B = pts[(n + 1) % pts.length], fa = f(A), fb = f(B);
+        if (fa >= 0) vis.push(A);
+        if ((fa >= 0) !== (fb >= 0)) { const k2 = fa / (fa - fb); vis.push([A[0] + (B[0] - A[0]) * k2, A[1] + (B[1] - A[1]) * k2]); }
+      });
+      return { here: p.here, hold: Math.min(1, p.out * 1.4), swap: sw, path: vis.map(([a, b]) => at(g, a, b)), top: at(g, 0, k.h / 2), bot: at(g, 0, -k.h / 2), mid: at(g, 0, k.h * 0.12) };
     });
   }
   layout();
