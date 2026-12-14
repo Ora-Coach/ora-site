@@ -1020,7 +1020,7 @@ import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14f';
 import { createMind } from '/assets/home/mind.js?v=2026-12-14d';
 import { createPsy } from '/assets/home/psy.js?v=2026-12-14l';
 import { pixBurn } from '/assets/home/pix.js?v=2026-12-14b';
-import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zz9';
+import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zz10';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
@@ -1052,6 +1052,7 @@ if (!matchMedia('(max-width: 860px)').matches) {
 }
 const orbi = createOrbi(box, { hopOnLoad: !reduce, jump: 0.22, target: 1.2, onHop: () => { if (!chatHop) window.__hops = (window.__hops || 0) + 1; } }); // test hook: travel jumps only
 let chatHop = false;
+window.__nav = () => ({ at, gone, pm: pm && pm.kind, flight: !!flight, animating, sc: [...showcases.values()].map((x) => x?.state?.()) }); // test hook
 const BOX = 560;
 
 // ---- Sections and their Orbi slots ------------------------------------------
@@ -1131,7 +1132,7 @@ const ringQuad = (cx, cy, hw, hh, hold, eye, p = 1, orbit = 1) => { const path =
 // close; leaving, he holds them again as they sink back in.
 for (const [sec, sc] of showcases) if (sc?.quads) {
   const idx = sections.indexOf(sec), ps = holdPsy(sec, () => sc.quads(), false); let until = 0; // no threads here (owner, 2026-12-14)
-  requestAnimationFrame(function tk(now) { if (at === idx) until = now + 900; const on = !reduce && now < until && sc.portals() > 0.02; ps.set(on);
+  requestAnimationFrame(function tk(now) { if (at === idx) until = now + 900; if (at === idx && !animating && !narrow.matches) sc.enter(); const on = !reduce && now < until && sc.portals() > 0.02; ps.set(on);
     const qs = on && at === idx ? sc.quads().filter(Boolean) : []; gazeAt('sc' + idx, qs.length ? { x: qs.reduce((a, q) => a + q.mid[0], 0) / qs.length, y: qs.reduce((a, q) => a + q.mid[1], 0) / qs.length } : null);
     requestAnimationFrame(tk); });
 }
@@ -1163,8 +1164,10 @@ function jumpTo(i) {
   heroEl.classList.toggle('play', i === 0); heroPower(i === 0);
   const now0 = performance.now() / 1000, down = i > was;
   if (isAway(i)) { // into a portal where he is (or he's already in one)
-    if (!gone && !(pm && pm.kind === 'dive')) { pm = { kind: 'dive', start: now0, from: { ...shown }, sy: scrollY, below: down }; flight = null; }
-    else if (pm && pm.kind === 'dive') pm.next = null;
+    if (pm && pm.kind === 'dive') { pm.next = null; return; }
+    // On his way out of a portal but not out yet (sent back before he showed): he just stays in.
+    if (pm && pm.kind === 'emerge' && !pm.seen) { pm = null; gone = true; portal.hide(); orbi.setFlight(null); orbi.setDissolve(0); box.style.visibility = 'hidden'; box.style.clipPath = ''; return; }
+    if (!gone) { pm = { kind: 'dive', start: now0, from: { ...shown }, sy: scrollY, below: down }; flight = null; }
     return;
   }
   if (pm && pm.kind === 'dive') { pm.next = { above: down }; return; } // finish the fall, then out on the new slot
@@ -1416,10 +1419,12 @@ addEventListener('wheel', (e) => {
     // Remember the gesture, so reaching the chat's end mid-swipe doesn't
     // fling the page; a fresh scroll after a pause moves on.
     gesture = { dir, last: size, start: performance.now(), low: Infinity, inner: true };
-    lastWheel = performance.now();
+    lastWheel = e.timeStamp || performance.now();
     return;
   }
-  const now = performance.now(), gap = now - lastWheel;
+  // The event's own time: when the page is busy (a section starting its effects as you land) events
+  // queue up, and timing them on arrival made a long gap look like a new scroll (owner, 2026-12-14: double scroll).
+  const now = e.timeStamp || performance.now(), gap = now - lastWheel;
   lastWheel = now;
   const notch = gesture && size >= 50 && size === gesture.last && gap >= 40;
   const reversed = gesture && dir !== gesture.dir;
@@ -1427,9 +1432,18 @@ addEventListener('wheel', (e) => {
   // gesture is older than 0.55 s its coast only fades, so a surge well above
   // its recent low is a new finger (the lift surge comes within ~0.2 s).
   const age = gesture ? now - gesture.start : 0;
-  if (gesture && age > 300) gesture.low = Math.min(gesture.low, size);
-  const newSwipe = gesture && age > 550 && size > Math.max(gesture.low * 2.5, 20);
-  const fresh = !gesture || reversed || (!animating && (gap > 200 || (!gesture.inner && (notch || newSwipe))));
+  // A double scroll (owner, 2026-12-14) came two ways, both fixed here:
+  // - A slow swipe ends with the finger easing off, and then the coast surges: that surge read as a
+  //   new swipe. A new swipe starts after the fingers were still, which leaves a short silence (no
+  //   events at all), so a surge only counts after one.
+  // - A busy page merges or delays events: a merged one is big, and a late one leaves a gap. Sizes
+  //   are taken per frame, and a gap after which the scroll just carries on at speed isn't a pause.
+  const rate = size * 16 / Math.max(16, gap);
+  const cont = gesture && !reversed && gesture.last > 6 && size >= gesture.last * 0.4;
+  if (gesture && gap >= 50) gesture.pauseAt = now;
+  if (gesture && age > 300) gesture.low = Math.min(gesture.low, rate);
+  const newSwipe = gesture && age > 550 && now - (gesture.pauseAt ?? -1e9) < 400 && rate > Math.max(gesture.low * 2.5, 20);
+  const fresh = !gesture || reversed || (!animating && ((gap > 200 && !cont) || (!gesture.inner && (notch || newSwipe))));
   // Read inside a tall section with the browser's own scroll. Only a fresh
   // scroll starts that, or the swipe already reading it: the coasting tail of
   // the swipe that glided here is dropped, and a swipe that reaches the
@@ -1690,7 +1704,7 @@ document.querySelectorAll('.cheer').forEach(btn => btn.addEventListener('click',
     win.style.maskImage = win.style.webkitMaskImage = 'none'; // each paper masks itself now
     ports = [0, 1].map(() => { const d = document.createElement('div'); d.className = 'sideportal'; win.parentNode.appendChild(d); return { d, p: createPortal(d) }; });
   }
-  let flick = 0, acc = 0, openP = 0, maskAt = 0, sciQ = null, psyUntil = 0; const sciPsy = cv ? holdPsy(document.getElementById('science'), () => sciQ, false) : null; const cards = [...row.querySelectorAll('.ref')]; let offs = null;
+  let flick = 0, acc = 0, openP = 0, maskAt = 0, sciLookTo = 0, sciQ = null, psyUntil = 0; const sciPsy = cv ? holdPsy(document.getElementById('science'), () => sciQ, false) : null; const cards = [...row.querySelectorAll('.ref')]; let offs = null;
   addEventListener('resize', () => { offs = null; });
   (function tick(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -1715,7 +1729,8 @@ document.querySelectorAll('.cheer').forEach(btn => btn.addEventListener('click',
       if (at === sciIdx) psyUntil = now + 700;
       sciQ = PX.map((X, k) => ringQuad(wr.left + X, wr.top + top + band / 2, 24, band * 0.52, sOpen, k));
       sciPsy.set(here && now < psyUntil);
-      gazeAt('sci', here && at === sciIdx && !flight && openP < 0.999 ? { x: wr.left + W / 2, y: wr.top + H / 2 } : null);
+      if (openP < 0.999) sciLookTo = now + 1600; // and a beat after they're at the sides (owner, 2026-12-14)
+      gazeAt('sci', here && at === sciIdx && !flight && now < sciLookTo ? { x: wr.left + W / 2, y: wr.top + H / 2 } : null);
       ports.forEach((o, k) => { o.d.style.transform = `translate(${ox + PX[k]}px,${oy + top + band / 2}px) rotate(90deg)`;
         o.p.draw({ x: 0, y: 0, w: band * 1.02, h: 46, open: Math.min(1, openP * 4), spin: 0, phase: ph[k], flow: here ? 1 : 0, t: now / 1000 }); });
       // Through the portal (owner, 2026-12-14): like the phones sinking into the first screen's portal,

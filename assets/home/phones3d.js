@@ -979,7 +979,11 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
       });
     },
     // Back into the portals now; true if there were phones out to see go.
-    leave() { if (!go) return false; go = false; draw(); return items.some((it) => (it.a ?? 0) > 0.5); } };
+    leave() { if (!go) return false; go = false; draw(); return items.some((it) => (it.a ?? 0) > 0.5); },
+    // Out again when the page says this is the section on screen: leaving and coming straight back
+    // before the page has moved gives the observer nothing to report, and the phones stayed in (owner, 2026-12-14).
+    enter() { if (go) return; go = true; goAt = performance.now() / 1000 + 0.1; draw(); },
+    state: () => ({ go, a: items.map((it) => it.a ?? 0) }) };
 }
 
 /** The screen for the themes the site doesn't show (owner, 2026-12-14): limited-time and secret
