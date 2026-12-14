@@ -838,9 +838,19 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
       // Never over the text on the left, never hard against the window's right edge (owner, 2026-12-14).
       x = Math.max(chipMin, Math.min(chipMax - c.w, x));
       const y = (1 - P.y) / 2 * CH - pad.t + (reduce ? 0 : Math.sin(t * 0.9 + n * 1.7) * 4);
-      c.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translateY(-50%)`;
+      // When the hovered phone reaches it, the callout steps aside, away from the phone, then sinks
+      // back behind it, smaller and dimmer; it comes forward again when the pointer leaves
+      // (owner, 2026-12-14).
       const under = fb && x < fb[2] && x + c.w > fb[0] && y + c.h / 2 > fb[1] && y - c.h / 2 < fb[3];
-      c.el.style.zIndex = under ? 0 : '';
+      if (under) c.dir = x + c.w / 2 < (fb[0] + fb[2]) / 2 ? -1 : 1;
+      c.b = reduce ? (under ? 1 : 0) : mix(c.b || 0, under ? 1 : 0, 1 - Math.exp(-dt * 5));
+      const ssb = (a0, b0) => { const v = Math.min(1, Math.max(0, (c.b - a0) / (b0 - a0))); return v * v * (3 - 2 * v); };
+      const side = ssb(0, 0.55) * (1 - 0.35 * ssb(0.55, 1)), back = ssb(0.3, 1);
+      // Never into the text, never off the window.
+      const sx = Math.max(chipMin - 12 - x, Math.min(chipMax + 36 - c.w - x, (c.dir || 0) * (side * 70 + back * 24)));
+      c.el.style.transform = `translate3d(${(x + sx).toFixed(1)}px, ${y.toFixed(1)}px, 0) translateY(-50%) scale(${(1 - 0.2 * back).toFixed(3)})`;
+      c.el.style.zIndex = c.b > 0.35 ? 0 : '';
+      c.el.style.filter = c.b > 0.01 ? `brightness(${(1 - 0.4 * back).toFixed(3)}) blur(${(back * 1.2).toFixed(2)}px)` : '';
     });
   }
   const chipEls = chips.map((c) => {
