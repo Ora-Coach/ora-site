@@ -69,7 +69,7 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel, hollow =
         if (hollow) { g.shadowBlur = 0; g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(); }
         g.restore(); g.globalCompositeOperation = 'lighter';
         // Sparks circling the phone, drifting up.
-        const wPx = Math.hypot(path[0][0] - path[9][0], path[0][1] - path[9][1]);
+        const wPx = Math.hypot(path[0][0] - path[9][0], path[0][1] - path[9][1]) * (q.orbit ?? 1);
         for (let j = 0; j < 18; j++) {
           const an = j / 18 * Math.PI * 2 + t * (0.6 + 0.3 * noise(j)) * (j % 2 ? 1 : -1), life = (t * 0.25 + noise(j * 3)) % 1;
           const x = cx + Math.cos(an) * wPx * 0.7, y = cy + Math.sin(an) * span * 0.45 - life * 40;

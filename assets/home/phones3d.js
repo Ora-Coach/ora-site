@@ -795,7 +795,7 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
       const edge = down ? mix(topY, floorY - 12, sweep) : mix(floorY, topY, sweep);
       const look = down ? Math.max(edge, 0.18 * Hh) : Math.min(edge, -0.18 * Hh);
       it.mu.uEdge.value = a >= 1.3 ? (down ? 1e5 : -1e5) : edge;
-      it.mu.uEat.value = 0; it.mu.uGlow.value = open;
+      it.mu.uEat.value = 0; it.mu.uGlow.value = open; it.open = open;
       const own = it.pool.own, e = it.g.matrixWorld.elements;
       own.uC.value.set(bx, look, bz); own.uShift.value = (edge - look) * camZ / (camZ - bz) * renderer.getPixelRatio(); own.uDir.value.set(e[0], e[2]).normalize();
       const R = pw * 0.66 * open * (2 - open) * (1 - 0.3 * sweep); own.uR.value.set(R, R * 0.7); own.uW.value = pw; own.uOut.value = 0; own.uAmt.value = open;
@@ -953,7 +953,26 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
   document.addEventListener('visibilitychange', draw);
   stage.classList.add('ph3d-on');
   layoutNow();
+  const SV = new THREE.Vector3();
   return { layout: layoutNow,
+    // How open the portals are, and an outline of each phone's visible part (client px), so Orbi can
+    // hold them with his mind while they come out or go in (owner, 2026-12-14).
+    portals: () => Math.max(0, ...items.map((it) => (seen ? it.open || 0 : 0))),
+    quads() {
+      const r = canvas.getBoundingClientRect();
+      const P = (x, y) => { SV.set(x, y, 0); return SV; };
+      const toScr = (v) => { v.project(camera); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };
+      return items.map((it, i) => {
+        const op = it.open || 0; if (op < 0.02 || !it.g.visible) return null;
+        const hh = it.h / 2, edge = it.mu.uEdge.value, up = it.mu.uUp.value, path = [];
+        for (let j = 0; j < 18; j++) { const a = Math.PI - j * Math.PI * 2 / 18, c = Math.cos(a), s = Math.sin(a);
+          const v = P(0.5 * Math.sign(c) * Math.abs(c) ** 0.25, hh * Math.sign(s) * Math.abs(s) ** 0.25).applyMatrix4(it.g.matrixWorld);
+          if ((v.y - edge) * up < 0) v.y = edge; // only the part out of the portal
+          path.push(toScr(v)); }
+        const ys = path.map((p) => p[1]), mid = [path.reduce((a, p) => a + p[0], 0) / 18, ys.reduce((a, b) => a + b, 0) / 18];
+        return { here: 1, hold: Math.min(1, op * 1.3), path, top: [mid[0], Math.min(...ys)], bot: [mid[0], Math.max(...ys)], mid, eye: i };
+      });
+    },
     // Back into the portals now; true if there were phones out to see go.
     leave() { if (!go) return false; go = false; draw(); return items.some((it) => (it.a ?? 0) > 0.5); } };
 }

@@ -71,6 +71,8 @@ function makeScreen() {
   // brighter and send waves out (owner, 2026-12-14).
   function draw(open, fx) {
     const k = fx ? fx.k : 0, t = fx ? fx.t : 0, think = fx && fx.mode === 'think', wave = fx && !think ? Math.max(k, fx.ripple || 0) : 0;
+    // Gold (Rewards): his eyes burn gold too (owner, 2026-12-14), blending in with the power.
+    const gk = fx && fx.mode === 'gold' ? Math.min(1, k * 1.6) : 0, mixC = (a, b) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * gk).toString(16).padStart(2, '0')).join(''); };
     g.clearRect(0, 0, W, H);
     g.drawImage(base, 0, 0);
     if (k > 0.01 && think) {
@@ -103,10 +105,10 @@ function makeScreen() {
           }
         } else {
           // Waves of light leaving the eyes.
-          g.shadowColor = '#5fb0ff'; g.shadowBlur = 20;
+          g.shadowColor = mixC('#5fb0ff', '#ffaa1a'); g.shadowBlur = 20;
           for (let n = 0; n < 3; n++) {
             const ph = (t * 0.6 + n / 3) % 1;
-            g.strokeStyle = '#9fd6ff'; g.globalAlpha = wave * (1 - ph) * 0.7; g.lineWidth = 8 * (1 - ph) + 2;
+            g.strokeStyle = mixC('#9fd6ff', '#ffd66e'); g.globalAlpha = wave * (1 - ph) * 0.7; g.lineWidth = 8 * (1 - ph) + 2;
             g.beginPath(); g.ellipse(cx, cy, rx * (1.2 + ph * 1.4), ry * (1.1 + ph * 0.9), 0, 0, Math.PI * 2); g.stroke();
           }
         }
@@ -114,13 +116,13 @@ function makeScreen() {
       }
       g.save();
       // Light, not paint: a wide soft bloom, then the bright core.
-      g.fillStyle = '#eaf6ff';
-      for (const [blur, color] of (k > 0.01 && !think ? [[110, '#2f86ff'], [60, '#6fb6ff'], [22, '#dff1ff']] : [[70, '#2f86ff'], [34, '#6fb6ff'], [12, '#cfe8ff']])) {
-        g.shadowColor = color; g.shadowBlur = blur;
+      g.fillStyle = mixC('#eaf6ff', '#fff4d6');
+      for (const [blur, color, gc] of (k > 0.01 && !think ? [[110, '#2f86ff', '#ff9a0a'], [60, '#6fb6ff', '#ffc23c'], [22, '#dff1ff', '#fff0c0']] : [[70, '#2f86ff', '#ff9a0a'], [34, '#6fb6ff', '#ffc23c'], [12, '#cfe8ff', '#ffeab0']])) {
+        g.shadowColor = mixC(color, gc); g.shadowBlur = blur;
         g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill();
       }
       const core = g.createRadialGradient(cx - rx * 0.2, cy - ry * 0.25, 1, cx, cy, Math.max(rx, ry));
-      core.addColorStop(0, '#ffffff'); core.addColorStop(0.7, '#f1f8ff'); core.addColorStop(1, '#bfe0ff');
+      core.addColorStop(0, mixC('#ffffff', '#fffbe8')); core.addColorStop(0.7, mixC('#f1f8ff', '#ffe7a0')); core.addColorStop(1, mixC('#bfe0ff', '#ffc84a'));
       g.shadowBlur = 0; g.fillStyle = core;
       g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill();
       g.restore();
