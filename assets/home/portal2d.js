@@ -1,6 +1,6 @@
 /** The small pixel portal Orbi hops into and out of on the way into and out of the Customize
  *  section, where he doesn't sit (owner, 2026-12-14). It matches the carousel's portals: a lit rim,
- *  the face one spinning spiral, one-block ripples leaving the rim, and pixels pulled in as he goes
+ *  a calm swirling inside, one-block ripples leaving the rim, and pixels pulled in as he goes
  *  in or flung out as he comes out. Drawn on a 2D canvas, one 4 px block per canvas pixel. */
 const BLK = 4, PAD = 6, N = 56, REACH = 1.6, SPREAD = 0.5;
 const sm = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -49,10 +49,15 @@ export function createPortal(parent) {
           const k = 0.5 + 0.5 * Math.sin(ang * 2 - t * 1.5);
           put(i, j, 0.30 + 0.48 * k, 0.62 + 0.31 * k, 1, 1);
         } else if (d < 0) {
-          const arm = Math.sin(ang * 3 + Math.log(r + 0.04) * 6 - spin), k = sm(-0.35, 0.75, arm), hi = sm(0.86, 0.98, arm) * 0.8, dim = sm(0, 0.22, r);
-          let cr = 0.03 + 0.39 * k, cg = 0.14 + 0.66 * k, cb = 0.48 + 0.52 * k;
-          cr += (0.85 - cr) * hi; cg += (0.96 - cg) * hi; cb += (1 - cb) * hi;
-          put(i, j, cr * dim, cg * dim, cb * dim, 0.96);
+          // The carousel portals' calm inside (owner, 2026-12-14): deep in the middle, brighter toward
+          // the rim, faint arms turning, rings falling in, and a few twinkling blocks.
+          const b = sm(0.05, 1, r), arms = sm(0.3, 1, Math.sin(ang * 3 - Math.log(r + 0.08) * 5 - t * 1.6)) * sm(0, 0.5, r);
+          let cr = 0.02 + 0.08 * b + 0.08 * arms, cg = 0.10 + 0.36 * b + 0.26 * arms, cb = 0.36 + 0.64 * b + 0.46 * arms;
+          const fall = (((-Math.log(r + 0.05) * 0.9 - t * 0.35) % 1) + 1) % 1, rk = sm(0.9, 0.97, fall) * 0.45 * r;
+          cr += (0.5 - cr) * rk; cg += (0.84 - cg) * rk; cb += (1 - cb) * rk;
+          const n = Math.abs(Math.sin(i * 12.9898 + j * 78.233) * 43758.5453) % 1;
+          if ((n + t * 0.15) % 1 > 0.985) { cr += (0.7 - cr) * 0.7; cg += (0.9 - cg) * 0.7; cb += (1 - cb) * 0.7; }
+          put(i, j, cr, cg, Math.min(1, cb), 0.96);
         } else if (r < 1 + SPREAD + 0.1) {
           // Ripples: the rim's own shape, scaled up (this portal is flat, so rings a fixed distance
           // out came out rounder than it, owner 2026-12-14), each one block thick.

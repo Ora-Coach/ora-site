@@ -926,8 +926,8 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 <div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="popName"><div class="card"><div class="rays"></div><img class="hero" id="popImg" alt=""><div class="k">New Badge</div><div class="n" id="popName"></div><div style="color:var(--sub);font-size:14px" id="popHow"></div><button class="cta" id="popClose" style="margin-top:16px">Nice!</button></div></div>
 
 <script type="module">
-import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14';
-import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14d';
+import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14b';
+import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14e';
 import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zc';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1009,13 +1009,13 @@ function jumpTo(i) {
   heroEl.classList.toggle('play', i === 0);
   const now0 = performance.now() / 1000, down = i > was;
   if (i === AWAY) { // into a portal where he is (or he's already in one)
-    if (!gone && !(pm && pm.kind === 'dive')) { pm = { kind: 'dive', start: now0, from: { ...shown }, below: down }; flight = null; }
+    if (!gone && !(pm && pm.kind === 'dive')) { pm = { kind: 'dive', start: now0, from: { ...shown }, sy: scrollY, below: down }; flight = null; }
     return;
   }
   if (gone || (pm && (pm.kind === 'dive' || !pm.seen))) { // out of a portal on the new slot
     pm = { kind: 'emerge', start: now0 + 0.45, above: down }; flight = null; return;
   }
-  if (pm) { pm = null; portal.hide(); box.style.clipPath = ''; orbi.setDissolve(0); } // coming out, then sent on elsewhere: fly from where he is
+  if (pm) { pm = null; portal.hide(); box.style.clipPath = ''; orbi.setDissolve(0); orbi.setShadow(true); } // coming out, then sent on elsewhere: fly from where he is
   if (sameSlot && !flight) return; // already sitting there: no hop in place
   const now = performance.now() / 1000;
   const inAir = flight && arcU > 0;
@@ -1033,26 +1033,28 @@ const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a
  *  him past its middle line is cut away, so he goes through it. */
 function placePortal(now) {
   const dt = Math.min(0.05, pLast ? now - pLast : 0.016); pLast = now;
-  const e = reduce ? 9 : now - pm.start, dive = pm.kind === 'dive', home = dive ? pm.from : slotPos(at), S = home.s, sz = BOX * S;
+  // A fall in stays put on the screen while the page glides on, so it can be seen through.
+  const e = reduce ? 9 : now - pm.start, dive = pm.kind === 'dive', home = dive ? { ...pm.from, y: pm.from.y + scrollY - pm.sy } : slotPos(at), S = home.s, sz = BOX * S;
+  orbi.setShadow(false);
   const under = dive ? pm.below : !pm.above; // where the portal is: under his feet, or over his head
   const mouth = { x: home.x + 0.5 * sz, y: home.y + (under ? 0.83 : 0.2) * sz }; // his body: x 0.24-0.76, y 0.22-0.83 of his box
   let open = 0, y = 0, flow = 0;
   if (dive) {
-    // Quick, so he's through before the glide has carried him far.
-    open = e < 0.1 ? smooth(0, 0.1, e) : 1 - smooth(0.45, 0.62, e);
-    flow = Math.min(1, e * 6) * (1 - smooth(0.45, 0.62, e));
-    if (e < 0.06) orbi.setFlight({ crouch: e / 0.06 });
-    else { const u = Math.min(1, (e - 0.06) / 0.36); orbi.setFlight({ crouch: 0 }); y = under ? sz * (-0.9 * u + 2.0 * u * u) : -sz * (1.3 * u - 0.25 * u * u); }
-    if (e > 0.64) { pm = null; gone = true; portal.hide(); orbi.setFlight(null); orbi.setDissolve(0); box.style.visibility = 'hidden'; box.style.clipPath = ''; return; }
+    // Slow enough to watch him come apart (owner, 2026-12-14).
+    open = e < 0.2 ? smooth(0, 0.2, e) : 1 - smooth(0.85, 1.08, e);
+    flow = Math.min(1, e * 4) * (1 - smooth(0.8, 1.05, e));
+    if (e < 0.12) orbi.setFlight({ crouch: e / 0.12 });
+    else { const u = Math.min(1, (e - 0.12) / 1.0); orbi.setFlight({ crouch: 0 }); y = under ? sz * (-0.6 * u + 1.7 * u * u) : -sz * (1.15 * u - 0.1 * u * u); }
+    if (e > 1.1) { pm = null; gone = true; portal.hide(); orbi.setFlight(null); orbi.setDissolve(0); box.style.visibility = 'hidden'; box.style.clipPath = ''; return; }
   } else {
     if (e < 0) { portal.hide(); box.style.visibility = 'hidden'; return; }
-    open = e < 0.18 ? smooth(0, 0.18, e) : 1 - smooth(0.75, 0.98, e);
-    flow = -Math.min(1, e * 4) * (1 - smooth(0.6, 0.9, e));
-    const fall = under ? 0.55 : 0.38, u = Math.min(1, Math.max(0, (e - 0.12) / fall));
+    open = e < 0.2 ? smooth(0, 0.2, e) : 1 - smooth(1.2, 1.45, e);
+    flow = -Math.min(1, e * 4) * (1 - smooth(1.0, 1.35, e));
+    const fall = under ? 1.0 : 0.85, u = Math.min(1, Math.max(0, (e - 0.12) / fall));
     y = e < 0.12 ? (under ? 0.8 : -0.85) * sz : under ? sz * (0.75 - 3.3 * u + 2.55 * u * u) : -0.85 * sz * (1 - u * u);
     if (e >= 0.12) pm.seen = true;
-    if (u >= 1 && !pm.landed) { pm.landed = true; orbi.setFlight(null, true); } else if (!pm.landed) orbi.setFlight({ crouch: 0 });
-    if (e > 1.0) { pm = null; gone = false; portal.hide(); box.style.clipPath = ''; orbi.setDissolve(0); shown = slotPos(at); return; }
+    if (u >= 1 && !pm.landed) { pm.landed = true; orbi.setFlight(null, true); orbi.setShadow(true); } else if (!pm.landed) orbi.setFlight({ crouch: 0 });
+    if (e > 1.48) { pm = null; gone = false; orbi.setShadow(true); portal.hide(); box.style.clipPath = ''; orbi.setDissolve(0); shown = slotPos(at); return; }
   }
   gone = false;
   pSpin += dt * (0.6 + 7 * open); pPhase += Math.sign(flow || 1) * dt * 1.5;

@@ -464,8 +464,13 @@ export function createOrbi(parent, opts = {}) {
     const g = 1 - Math.min(pose.lift / 1.6, 0.6);
     glow.scale.set(g, g, g);
     shadow.scale.set(g, g, g);
-    shadow.material.opacity = Math.max(0.25, 1 - pose.lift / 1.2);
-    glow.material.opacity = Math.min(1, pose.glow + 0.25);
+    // His shadow and floor glow belong to the floor he stands on: gone while the page carries him
+    // through the air or through a portal, back as he lands (owner, 2026-12-14).
+    const onGround = groundOn && !(ext && ext.u != null) ? 1 : 0;
+    ground += (onGround - ground) * Math.min(1, dt * (onGround ? 7 : 16));
+    shadow.material.opacity = Math.max(0.25, 1 - pose.lift / 1.2) * ground;
+    glow.material.opacity = Math.min(1, pose.glow + 0.25) * ground;
+    shadow.visible = glow.visible = ground > 0.01;
     renderer.render(scene, camera);
   }
   // Going through a portal he's eaten away in 4 px blocks from its surface inward, lit at the edge,
@@ -488,7 +493,7 @@ export function createOrbi(parent, opts = {}) {
     };
     m.needsUpdate = true;
   });
-  let shownAt = 1;
+  let shownAt = 1, ground = 1, groundOn = true;
   /** k 0..1: how far he's been eaten; line: the portal's line in his box's own px (0 at its top). */
   function setDissolve(k, line = 0, dir = 1) {
     const pr = renderer.getPixelRatio(), H = renderer.domElement.height;
@@ -517,5 +522,5 @@ export function createOrbi(parent, opts = {}) {
     renderer.setPixelRatio(pr);
     resize();
   }
-  return { hop, setFlight, setDisplayScale, setDissolve, setLook: (x, y) => { lookX = x; lookY = y; }, canvas: el };
+  return { hop, setFlight, setDisplayScale, setDissolve, setShadow: (on) => { groundOn = on; }, setLook: (x, y) => { lookX = x; lookY = y; }, canvas: el };
 }
