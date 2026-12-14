@@ -758,6 +758,14 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 
 /* Rewards: the flash at level 50 */
 .lvflash{position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;mix-blend-mode:screen}
+
+/* Download: a scan line running down the QR code */
+.qscan{position:absolute;left:7px;right:7px;top:7px;height:3px;pointer-events:none;border-radius:2px;background:#3d8bff;box-shadow:0 0 10px 2px #3d8bffaa,0 0 2px #fff;animation:qscan 2.4s ease-in-out infinite;opacity:.9}
+@keyframes qscan{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(var(--qh,60px) - 3px))}}
+/* Questions: a blinking pixel cursor while an answer types itself out */
+.faq p.typing::after{content:'';display:inline-block;width:.5em;height:.9em;margin-left:2px;vertical-align:-1px;background:#5aa0ff;animation:blink .5s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.qscan{display:none}}
 </style><link rel="stylesheet" href="/assets/get/get.css?v=2026-12-11b"><script src="/assets/get/get.js?v=2026-12-11"></script>
 <link rel="preload" as="image" href="/assets/home/ph/ios-training.webp?v=2026-12-13" media="(min-width:861px)" crossorigin><link rel="preload" as="image" href="/assets/home/ph/and-nutrition.webp?v=2026-12-13" media="(min-width:861px)" crossorigin>
 </head><body>
@@ -1286,7 +1294,7 @@ if (FX) {
   // as it passes, and again a few seconds after it reaches the bottom (owner, 2026-12-14).
   // The highlight is one bar across the whole row (owner, 2026-12-14: not cell by cell), sliding down
   // a row at a time while the row grows a little; the table glows and Orbi holds it with his mind.
-  const sweep = gsap.timeline({ paused: true, repeat: -1, repeatDelay: 2.6 });
+  const ROWT = 0.95, sweep = gsap.timeline({ paused: true, repeat: -1, repeatDelay: 2.6 });
   const tw = document.getElementById('table'), tbl = tw.querySelector('table'), bar = document.createElement('div'), hrows = [...tw.querySelectorAll('tbody tr')], tkK = { v: 0 };
   bar.className = 'hlbar'; bar.setAttribute('aria-hidden', 'true'); tw.appendChild(bar);
   const tkPsy = holdPsy(sec, () => { const r = tw.getBoundingClientRect(); const q = ringQuad(r.left + r.width / 2, r.top + r.height / 2, r.width / 2, r.height / 2, tkK.v, 0, 0.18, 0.62); q.to = [[r.right - 8, r.top + 8, 0], [r.right - 8, r.bottom - 8, 1]]; return [q]; }); // threads to its right-hand corners (owner, 2026-12-14)
@@ -1314,15 +1322,15 @@ if (FX) {
   });
   sweep.call(() => { tw.classList.add('sweeping'); tkPsy.set(true); }, null, 0).to(tkK, { v: 1, duration: 0.35 }, 0);
   hrows.forEach((tr, r) => {
-    const t = 0.15 + r * 0.2;
-    sweep.call(() => { hrows.forEach((x) => x.classList.toggle('hl', x === tr)); gsap.to(bar, { y: tbl.offsetTop + tr.offsetTop, height: tr.offsetHeight, opacity: 1, duration: r ? 0.16 : 0, ease: 'power2.out' }); }, null, t);
+    const t = 0.15 + r * ROWT; // slow enough to read each row (owner, 2026-12-14)
+    sweep.call(() => { hrows.forEach((x) => x.classList.toggle('hl', x === tr)); gsap.to(bar, { y: tbl.offsetTop + tr.offsetTop, height: tr.offsetHeight, opacity: 1, duration: r ? 0.35 : 0, ease: 'power2.inOut' }); }, null, t);
     // the whole row's contents grow together (scaling the row itself breaks the table's columns)
     const marks = [...tr.querySelectorAll('td .ic, td .part')], bare = [...tr.querySelectorAll('td')].filter((td) => !td.querySelector('.ic, .part'));
-    sweep.to(tr.querySelector('th'), { scale: 1.06, transformOrigin: 'left center', duration: 0.18, ease: 'power2.out', yoyo: true, repeat: 1 }, t);
-    if (marks.length) sweep.to(marks, { scale: 1.18, duration: 0.18, ease: 'power2.out', yoyo: true, repeat: 1 }, t);
-    if (bare.length) sweep.to(bare, { scale: 1.07, duration: 0.18, ease: 'power2.out', yoyo: true, repeat: 1 }, t);
+    sweep.to(tr.querySelector('th'), { scale: 1.06, transformOrigin: 'left center', duration: 0.3, ease: 'power2.out', yoyo: true, repeat: 1, repeatDelay: ROWT - 0.55 }, t);
+    if (marks.length) sweep.to(marks, { scale: 1.18, duration: 0.3, ease: 'power2.out', yoyo: true, repeat: 1, repeatDelay: ROWT - 0.55 }, t);
+    if (bare.length) sweep.to(bare, { scale: 1.07, duration: 0.3, ease: 'power2.out', yoyo: true, repeat: 1, repeatDelay: ROWT - 0.55 }, t);
   });
-  const sweepEnd = 0.15 + hrows.length * 0.2;
+  const sweepEnd = 0.15 + hrows.length * ROWT;
   sweep.call(sweepOff, null, sweepEnd).to(tkK, { v: 0, duration: 0.5, onComplete: () => { if (!tw.classList.contains('sweeping')) tkPsy.set(false); } }, sweepEnd);
   cells.eventCallback('onComplete', () => { if (shown) sweep.restart(true); });
   // The coach chat builds in with the same burn when Orbi lands there, and burns away as he leaves.
@@ -2008,6 +2016,93 @@ if (FX) {
   (function watch() {
     const landed = at === idx && !flight && !pm && !gone;
     if (landed !== live) { live = landed; if (live) { round = null; nextRound = performance.now() + 900; scaleAll(); if (!raf) { last = 0; raf = requestAnimationFrame(tick); } } }
+    requestAnimationFrame(watch);
+  })();
+}
+// Pricing (owner, 2026-12-14): the two plans build in with the pixel burn as you arrive and burn away as
+// you leave, and Orbi holds them with his mind while they do, threads to their corners on his side.
+if (FX) {
+  const sec = document.getElementById('pro'), idx = sections.indexOf(sec), cards = [...sec.querySelectorAll('.plans .plan')];
+  const burns = cards.map((c, i) => pixBurn(c, { from: i ? 'right' : 'left', reduce })), hold = { v: 0 };
+  const ps = holdPsy(sec, () => cards.map((c, i) => { const r = c.getBoundingClientRect(), q = ringQuad(r.left + r.width / 2, r.top + r.height / 2, r.width / 2, r.height / 2, hold.v, 0, 0.18, 0.55);
+    q.to = [[r.right - 10, r.top + 10, i], [r.right - 10, r.bottom - 10, i]]; return q; }));
+  let shown = false, offT = 0;
+  requestAnimationFrame(function tk() {
+    const here = at === idx;
+    if (here !== shown) { shown = here; clearTimeout(offT);
+      burns.forEach((b, i) => b.to(here ? 0 : 1, here ? 420 + i * 200 : i * 80));
+      ps.set(true); gsap.killTweensOf(hold); gsap.to(hold, { v: 1, duration: 0.3, delay: here ? 0.2 : 0 });
+      gsap.to(hold, { v: 0, duration: 0.5, delay: here ? 1.7 : 0.7 }); offT = setTimeout(() => { if (hold.v < 0.02) ps.set(false); }, here ? 2400 : 1400); }
+    requestAnimationFrame(tk);
+  });
+}
+// Download (owner, 2026-12-14: something unique): pixel fireworks go up over the skyline while you're
+// here, a gold volley as you arrive, for "your next PR"; a scan line runs down the QR code.
+if (FX) {
+  const fin = document.querySelector('footer > .fin'), fIdx = sections.indexOf(fin);
+  const qm = fin.querySelector('.qmini'); if (qm) { const sl = document.createElement('i'); sl.className = 'qscan'; sl.setAttribute('aria-hidden', 'true'); qm.appendChild(sl); qm.style.setProperty('--qh', (qm.querySelector('img').offsetHeight || 60) + 'px'); }
+  const fc = document.createElement('canvas'); fc.className = 'xpfx behind'; fc.setAttribute('aria-hidden', 'true'); document.body.appendChild(fc);
+  const fx = fc.getContext('2d'), PAL = [['#3d86ff', '#8ec5ff', '#eaf6ff'], ['#ffd45c', '#ffb020', '#fff3c4'], ['#7CF2B0', '#2fd17a', '#eafff4'], ['#5aa0ff', '#ffd45c', '#ffffff']];
+  let rk = [], sp = [], live = false, nextL = 0, raf = 0, last = 0;
+  const launch = (gold, x) => { const W = innerWidth, H = innerHeight; rk.push({ x: x ?? W * (0.06 + Math.random() * 0.88), y: H + 8, ty: H * (0.1 + Math.random() * 0.32), v: 520 + Math.random() * 220, pal: gold ? PAL[1] : PAL[Math.random() * PAL.length | 0] }); };
+  const pop = (r) => { const n = 64 + (Math.random() * 36 | 0), big = 170 + Math.random() * 130;
+    for (let k = 0; k < n; k++) { const a = k / n * 6.283 + Math.random() * 0.2, v = big * (0.55 + Math.random() * 0.45); sp.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 0, L: 1 + Math.random() * 0.7, c: r.pal[k % 3] }); } };
+  const tick = (now) => {
+    const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (fc.width !== W * dpr || fc.height !== H * dpr) { fc.width = W * dpr; fc.height = H * dpr; }
+    fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.clearRect(0, 0, W, H);
+    if (live && now > nextL) { launch(false); nextL = now + 450 + Math.random() * 550; }
+    const sn = (v) => Math.round(v / 5) * 5;
+    rk = rk.filter((r) => { r.y -= r.v * dt; r.v *= Math.pow(0.55, dt); for (let k = 0; k < 6; k++) { fx.globalAlpha = 1 - k / 6; fx.fillStyle = k ? r.pal[0] : '#fff'; fx.fillRect(sn(r.x), sn(r.y + k * 6), 5, 5); }
+      if (r.y <= r.ty) { pop(r); return false; } return true; });
+    sp = sp.filter((q) => { q.l += dt; const u = q.l / q.L; if (u >= 1) return false; q.vx *= Math.pow(0.3, dt); q.vy = q.vy * Math.pow(0.3, dt) + 70 * dt; q.x += q.vx * dt; q.y += q.vy * dt;
+      fx.globalAlpha = (1 - u * u) * (u > 0.6 && Math.random() < 0.3 ? 0.3 : 1); fx.fillStyle = q.c; fx.fillRect(sn(q.x), sn(q.y), 5, 5); return true; });
+    fx.globalAlpha = 1;
+    raf = live || rk.length || sp.length ? requestAnimationFrame(tick) : 0;
+  };
+  (function watch() {
+    const landed = at === fIdx && !flight && !pm && !gone;
+    if (landed !== live) { live = landed; if (live) { const W = innerWidth; [0.22, 0.5, 0.78].forEach((f, k) => setTimeout(() => live && launch(true, W * f), k * 220)); nextL = performance.now() + 1500; if (!raf) { last = 0; raf = requestAnimationFrame(tick); } } }
+    requestAnimationFrame(watch);
+  })();
+}
+// Questions and Ora Updates (owner, 2026-12-14): the questions and the card build in with the pixel
+// burn; an opened answer types itself out behind a pixel cursor; a pixel paper plane loops round the
+// Updates card and dives into the Subscribe button.
+if (FX) {
+  const rest = document.querySelector('footer > .rest'), rIdx = sections.indexOf(rest), faq = rest.querySelector('.faq'), upd = rest.querySelector('.upd'), btn = rest.querySelector('#waitlist-submit');
+  const bu = pixBurn(upd, { from: 'right', reduce }), qs = [...faq.querySelectorAll('details')]; // the list grows as answers open, so it slides in rather than burning
+  rest.querySelectorAll('.faq details').forEach((d) => { const p = d.querySelector('p'), full = p.textContent; let typeT = 0;
+    d.addEventListener('toggle', () => { clearInterval(typeT); p.textContent = full; p.classList.remove('typing'); if (!d.open) return;
+      let n = 0; p.classList.add('typing'); p.textContent = ''; typeT = setInterval(() => { n = Math.min(full.length, n + 4); p.textContent = full.slice(0, n); if (n >= full.length) { clearInterval(typeT); setTimeout(() => p.classList.remove('typing'), 700); } }, 16); }); });
+  const pc = document.createElement('canvas'); pc.className = 'xpfx'; pc.setAttribute('aria-hidden', 'true'); document.body.appendChild(pc);
+  const pg = pc.getContext('2d'); let shown = false, live = false, t0 = 0, raf = 0, trail = [], puff = [];
+  const PLANE = ['....##', '..####', '######', '..####', '....##'];
+  const tick = (now) => {
+    const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (pc.width !== W * dpr || pc.height !== H * dpr) { pc.width = W * dpr; pc.height = H * dpr; }
+    pg.setTransform(dpr, 0, 0, dpr, 0, 0); pg.clearRect(0, 0, W, H);
+    const r = upd.getBoundingClientRect(), b = btn.getBoundingClientRect(), T = 4.2, el = (now - t0) / 1000, u = el < 0 ? -1 : el % (T + 2.2) / T;
+    if (live && u >= 0 && u <= 1) {
+      // in from the left over the card's top, round its right side, then down into the button
+      const P = [[r.left - 60, r.top + 30], [r.left + r.width * 0.3, r.top - 70], [r.right + 70, r.top - 20], [r.right + 40, r.top + r.height * 0.55], [b.left + b.width / 2, b.top + b.height / 2]];
+      const seg = Math.min(3.999, u * 4), i = Math.floor(seg), f = seg - i, A = P[i], B = P[i + 1], Cm = [(A[0] + B[0]) / 2 + (i % 2 ? 30 : -20), (A[1] + B[1]) / 2 - 25];
+      const q = (k, j) => (1 - f) * (1 - f) * A[j] + 2 * (1 - f) * f * (k ? Cm[j] : Cm[j]) + f * f * B[j], x = q(1, 0), y = q(1, 1);
+      trail.unshift([x, y]); if (trail.length > 26) trail.pop();
+      trail.forEach(([tx, ty], k) => { if (k % 3) return; pg.globalAlpha = (1 - k / 26) * 0.7; pg.fillStyle = '#8ec5ff'; pg.fillRect(Math.round(tx / 3) * 3, Math.round(ty / 3) * 3, 3, 3); });
+      const prev = trail[2] || [x - 1, y], ang = Math.atan2(y - prev[1], x - prev[0]);
+      pg.save(); pg.translate(x, y); pg.rotate(ang + Math.PI); pg.globalAlpha = 1;
+      PLANE.forEach((row, ry) => [...row].forEach((ch, rx) => { if (ch === '#') { pg.fillStyle = ry === 2 ? '#ffffff' : '#bfe0ff'; pg.fillRect((rx - 3) * 3, (ry - 2) * 3, 3, 3); } }));
+      pg.restore();
+      if (u > 0.985 && !puff.length) for (let k = 0; k < 18; k++) { const a = k / 18 * 6.283; puff.push({ x: b.left + b.width / 2, y: b.top + b.height / 2, vx: Math.cos(a) * 90, vy: Math.sin(a) * 60, l: 0 }); }
+    } else trail = [];
+    puff = puff.filter((p) => { p.l += 0.016; if (p.l > 0.6) return false; p.x += p.vx * 0.016; p.y += p.vy * 0.016; pg.globalAlpha = 1 - p.l / 0.6; pg.fillStyle = '#8ec5ff'; pg.fillRect(Math.round(p.x / 3) * 3, Math.round(p.y / 3) * 3, 3, 3); return true; });
+    pg.globalAlpha = 1;
+    raf = live || puff.length ? requestAnimationFrame(tick) : 0; if (!raf) pg.clearRect(0, 0, W, H);
+  };
+  (function watch() {
+    const here = at === rIdx, landed = here && !flight && !pm;
+    if (here !== shown) { shown = here; bu.to(here ? 0 : 1, here ? 450 : 0); gsap.killTweensOf(qs); if (here) gsap.fromTo(qs, { x: -26, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: 'power3.out', stagger: 0.09, delay: 0.25 }); }
+    if (landed !== live) { live = landed; if (live) { t0 = performance.now() + 900; trail = []; if (!raf) raf = requestAnimationFrame(tick); } }
     requestAnimationFrame(watch);
   })();
 }
