@@ -8,7 +8,10 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel, hollow =
   const cv = document.createElement('canvas'); cv.className = 'psyfx' + (front ? ' front' : ''); // front: over the page's cards, so threads can cross one to reach another cv.setAttribute('aria-hidden', 'true');
   parent.appendChild(cv);
   const g = cv.getContext('2d'), BLK = 4;
-  let on = false, raf = 0, last = 0, boost = 0, R = null, dpr = 1;
+  // dirty: something is drawn. While nothing is held the canvas is left alone (not cleared every frame)
+  // and hidden, so an empty full-screen layer costs nothing.
+  let on = false, raf = 0, last = 0, boost = 0, R = null, dpr = 1, dirty = true, shown = true;
+  const show = (v) => { if (v !== shown) { shown = v; cv.style.visibility = v ? '' : 'hidden'; } };
   function measure() {
     const r = hero.getBoundingClientRect();
     R = { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height };
@@ -22,8 +25,10 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel, hollow =
     raf = 0; if (!R) return;
     const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t;
     boost = Math.max(0, boost - dt * 0.6);
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, R.w, R.h);
-    const E = eyes(), Q = quads();
+    const Q = quads(), any = !!Q && Q.some((q) => q && Math.min(1, q.here) * Math.max(q.hold, q.swap || 0) >= 0.02);
+    if (any || dirty) { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, R.w, R.h); dirty = any; }
+    show(any);
+    const E = any ? eyes() : null;
     // Only while a phone is held: the hovered one, as far as it is pulled out (owner, 2026-12-14).
     let level = 0, ripple = 0;
     if (Q) for (const q of Q) if (q) ripple = Math.max(ripple, q.swap || 0);
@@ -50,7 +55,7 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel, hollow =
           const n = Math.ceil(L / 5), reach = Math.min(1, here * 1.3);
           for (let j = 1; j < n * reach; j++) {
             const u = inward ? 1 - j / n : j / n, [x, y] = at(u), a = Math.sin(u * Math.PI) ** 0.6 * k * here * 0.38;
-            g.fillStyle = `rgba(70,150,255,${a.toFixed(3)})`; g.fillRect(snap(x), snap(y), BLK, BLK);
+            g.globalAlpha = a; g.fillStyle = '#4696ff'; g.fillRect(snap(x), snap(y), BLK, BLK); // alpha set apart: no colour string built per block
           }
           // Sparks running along it toward the phone, each with a short tail.
           for (let j = 0; j < 14; j++) {
@@ -59,7 +64,7 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel, hollow =
             for (let tail = 0; tail < 3; tail++) {
               const u = u0 - (inward ? -1 : 1) * tail * 0.018; if (u < 0 || u > 1) continue;
               const [x, y] = at(u), a = Math.sin(u * Math.PI) * k * here * (1 - tail * 0.33) * (0.6 + 0.4 * noise(j + s2 * 17));
-              g.fillStyle = tail ? `rgba(90,170,255,${a.toFixed(3)})` : `rgba(215,240,255,${a.toFixed(3)})`;
+              g.globalAlpha = Math.max(0, a); g.fillStyle = tail ? '#5aaaff' : '#d7f0ff';
               g.fillRect(snap(x), snap(y), BLK, BLK);
             }
           }
@@ -67,7 +72,7 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel, hollow =
         }
         // The hold: the phone glows (this canvas is behind it, so only the light round its edges shows).
         const span = Math.max(1, bot[1] - top[1]);
-        g.save(); g.globalCompositeOperation = 'source-over';
+        g.globalAlpha = 1; g.save(); g.globalCompositeOperation = 'source-over';
         g.shadowColor = `rgba(70,150,255,${(0.9 * glowAmt).toFixed(3)})`; g.shadowBlur = (26 + 8 * Math.sin(t * 3)) * dpr;
         g.fillStyle = `rgba(60,140,255,${(0.55 * glowAmt).toFixed(3)})`;
         g.beginPath(); path.forEach(([x, y], n) => (n ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill();
@@ -78,14 +83,14 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel, hollow =
         for (let j = 0; j < 18; j++) {
           const an = j / 18 * Math.PI * 2 + t * (0.6 + 0.3 * noise(j)) * (j % 2 ? 1 : -1), life = (t * 0.25 + noise(j * 3)) % 1;
           const x = cx + Math.cos(an) * wPx * 0.7, y = cy + Math.sin(an) * span * 0.45 - life * 40;
-          g.fillStyle = `rgba(${j % 3 ? '120,195,255' : '225,245,255'},${(k * here * Math.sin(life * Math.PI) * 0.8).toFixed(3)})`;
+          g.globalAlpha = Math.max(0, k * here * Math.sin(life * Math.PI) * 0.8); g.fillStyle = j % 3 ? '#78c3ff' : '#e1f5ff';
           g.fillRect(snap(x), snap(y), BLK, BLK);
         }
       });
-      g.globalCompositeOperation = 'source-over';
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
     }
     onLevel?.(on ? level : 0, on ? ripple : 0);
-    if (on && !reduce && !document.hidden) raf = requestAnimationFrame(frame); else { last = 0; g.clearRect(0, 0, R.w, R.h); onLevel?.(0, 0); }
+    if (on && !reduce && !document.hidden) raf = requestAnimationFrame(frame); else { last = 0; g.clearRect(0, 0, R.w, R.h); dirty = false; show(false); onLevel?.(0, 0); }
   }
   addEventListener('pointermove', () => { boost = 1; }, { passive: true });
   addEventListener('resize', measure);

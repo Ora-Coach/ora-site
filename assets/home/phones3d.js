@@ -353,11 +353,12 @@ export function createPhones(hero, sets) {
   const images = [0, 1]; // the entrance waits for each phone's first screen, so none arrives blank
   let loaded = 0;
   let ready = false; // the shaders are compiled before the first frame, so the entrance doesn't freeze the page
+  let isReady; const whenReady = new Promise((res) => { isReady = res; }); // the page's entrance waits for this
   // Each screen goes to the graphics card as soon as it arrives, one per frame, instead of all on the frame that first shows it.
   const upQ = []; let upRaf = 0;
   const pump = () => { upRaf = 0; const t = upQ.shift(); if (t) { renderer.initTexture(t); upRaf = requestAnimationFrame(pump); } };
   const queueUp = (t) => { if (!t.image) return; upQ.push(t); if (!upRaf) upRaf = requestAnimationFrame(pump); };
-  const got = () => { if (++loaded === images.length) compileQuiet(renderer, scene, camera).then(() => { tex.forEach((set) => renderer.initTexture(set[0])); ready = true; if (hero.classList.contains('play')) arrive(0); draw(); }); };
+  const got = () => { if (++loaded === images.length) compileQuiet(renderer, scene, camera).then(() => { tex.forEach((set) => renderer.initTexture(set[0])); ready = true; isReady(); if (hero.classList.contains('play')) arrive(0); draw(); }); };
   const load = (src, cb) => { const t = new THREE.TextureLoader().load(src, cb, undefined, cb); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   const tex = sets.map((set) => set.map(([, src], i) => { const t = load(src, i ? () => { t.ready = true; queueUp(t); } : () => { t.ready = true; got(); }); return t; }));
   const L = phone('ios', tex[0][0]), R = phone('and', tex[1][0]);
@@ -642,7 +643,7 @@ export function createPhones(hero, sets) {
     });
   }
   layout();
-  return { layout, quads };
+  return { layout, quads, whenReady };
 }
 
 /** The phones in a section beside its text (owner, 2026-12-13: real phones, styled like a product site,
@@ -970,7 +971,8 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
     if (!items.every((it) => (it.a ?? 0) >= 1)) over = null;
     items.forEach((it) => { it.want = it === over ? 1 : 0; });
   }, { passive: true });
-  new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; if (seen) draw(); }, { rootMargin: '80px' }).observe(stage);
+  // On screen only: with a margin, the stage just above the section on show kept rendering (owner, 2026-12-14: lag).
+  new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; if (seen) draw(); }, { rootMargin: '-2px 0px' }).observe(stage);
   // In when most of the stage is on screen, out as it scrolls away.
   let go = false, goAt = 0;
   // Coming in, they arrive once most of the stage is in view; the moment it starts to leave, they
@@ -1305,7 +1307,7 @@ export function createLineup(stage, { screens }) {
   const nav = (d, label) => { const b = document.createElement('button'); b.className = 'lineup-arrow ' + (d < 0 ? 'l' : 'r'); b.type = 'button'; b.setAttribute('aria-label', label); b.textContent = d < 0 ? '‹' : '›'; b.addEventListener('click', (e) => { e.stopPropagation(); step(d); }); stage.appendChild(b); return b; };
   const arrows = [nav(-1, 'Previous theme'), nav(1, 'Next theme')];
 
-  let W = 1, Hh = 1, camZ = 1, pw = 0, mx = 0, my = 0, tx = 0, ty = 0, seen = false, last = 0, over = null, line = 0;
+  let stageW = 0, W = 1, Hh = 1, camZ = 1, pw = 0, mx = 0, my = 0, tx = 0, ty = 0, seen = false, last = 0, over = null, line = 0;
   let pos = 0, target = 0, vel = 0, drag = null, idleUntil = 0, nextAuto = 0, anim = null;
   // The middle phone gets extra room each side, so two phones swapping places pass beside each other,
   // never through (owner, 2026-12-14).
@@ -1317,6 +1319,7 @@ export function createLineup(stage, { screens }) {
     // off at the stage's sides (owner, 2026-12-14).
     const sec = stage.closest('section') || stage, sr = sec.getBoundingClientRect(), st = stage.getBoundingClientRect();
     canvas.style.left = (sr.left - st.left).toFixed(1) + 'px'; canvas.style.right = 'auto'; canvas.style.width = sr.width + 'px';
+    stageW = stage.clientWidth;
     W = sr.width; Hh = stage.clientHeight; if (!W || !Hh) return;
     // ...and reaches a little above the stage too, so the phones' glow isn't cut off at the top
     // (owner, 2026-12-14). The camera's view is shifted by the same amount: the phones don't move.
@@ -1408,7 +1411,7 @@ export function createLineup(stage, { screens }) {
     });
     if (front) {
       const name = screens[front.j][0]; if (tag.textContent !== name) tag.textContent = name;
-      tag.style.left = (stage.clientWidth / 2).toFixed(1) + "px";
+      const tl = (stageW / 2).toFixed(1) + "px"; if (tag.style.left !== tl) tag.style.left = tl; // stageW is measured on layout, not every frame
     }
   }
   let raf = 0;
@@ -1484,7 +1487,7 @@ export function createLineup(stage, { screens }) {
     if (!es[es.length - 1].isIntersecting) return;
     const t = performance.now(); setTimeout(startWarm, Math.max(0, 2500 - t));
   }, { rootMargin: '200% 0px' }).observe(stage);
-  new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; if (seen) { tex.forEach((_, j) => want(j)); nextAuto = Math.max(nextAuto, performance.now() / 1000 + 2); draw(); } }, { rootMargin: '80px' }).observe(stage);
+  new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; if (seen) { tex.forEach((_, j) => want(j)); nextAuto = Math.max(nextAuto, performance.now() / 1000 + 2); draw(); } }, { rootMargin: '-2px 0px 50px 0px' }).observe(stage);
   if (window.ResizeObserver) new ResizeObserver(layoutNow).observe(stage);
   addEventListener('resize', layoutNow);
   document.addEventListener('visibilitychange', draw);

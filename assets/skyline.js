@@ -38,8 +38,12 @@
     }
     let last = 0;
     const f = t => { requestAnimationFrame(f); if (t - last < 1000 / fps - 2) return; last = t; draw(t / 1000); };
+    // The first frame is drawn right away, so the city is there on the page's first paint; a rebuild
+    // (which blanks the canvas) is redrawn at once too, so it never flashes.
+    paintNow = () => draw(performance.now() / 1000); paintNow();
     requestAnimationFrame(f);
   }
+  let paintNow = null;
   function onResize(fn) { let w = innerWidth, h = innerHeight, to; addEventListener('resize', () => { clearTimeout(to); to = setTimeout(() => { if (innerWidth !== w || Math.abs(innerHeight - h) > 140) { w = innerWidth; h = innerHeight; fn(); } }, 200); }); }
   // dithered vertical gradient into ImageData
   function ditherSky(W, H, stops, span = 1) {
@@ -198,7 +202,8 @@
       S = { P, W, H, LW, sky, stars, clouds, L, roofX, roofTop, signX, signY, hero: HERO ? heroArt(P, W, H, L, S) : null };
       if (EGG) S.E = buildEggs(W, H, LW, L, roofX);
     }
-    build(); onResize(build); if (HERO) addEventListener('ora-hero-layout', build);
+    const rebuild = () => { build(); if (paintNow) paintNow(); };
+    build(); onResize(rebuild); if (HERO) addEventListener('ora-hero-layout', rebuild);
     if (EGG) addEventListener('click', e => {
       if (!S.orbi || e.target.closest('a,button,input,textarea,select,label,summary,[role=button],.phone,.board,.badge,.card')) return;
       const bx = e.clientX * S.W / innerWidth, by = e.clientY * S.H / innerHeight, o = S.orbi;
@@ -323,4 +328,5 @@
   }
 
   optionA(true);
+  dispatchEvent(new Event('ora-sky'));
 })();

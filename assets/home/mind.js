@@ -17,7 +17,9 @@ export function createMind(parent, { slot, section, cards, reduce, home, orbiAt,
   const BLK = 4, small = matchMedia('(max-width: 860px)');
   // spread: 0 with every card inside him, 1 out on the ring. They come out once he has landed here
   // and go back into him as he leaves (owner, 2026-12-14).
-  let S = null, dpr = 1, near = false, raf = 0, last = 0, litUntil = 0, nextTrickle = 0, spin = 0, spread = reduce ? 1 : 0, pushingWas = false;
+  // seen: the section is on screen. Off it, with the cards all back inside him and no streams left,
+  // the loop stops (it restyled the cards and cleared two full-screen canvases every frame).
+  let seen = false, S = null, dpr = 1, near = false, raf = 0, last = 0, litUntil = 0, nextTrickle = 0, spin = 0, spread = reduce ? 1 : 0, pushingWas = false;
   const bits = [];
 
   function measure() {
@@ -107,6 +109,7 @@ export function createMind(parent, { slot, section, cards, reduce, home, orbiAt,
     // Lit cards slow the ring, so the ones in use are easy to read.
     spin += dt * (litUntil > t ? 0.04 : 0.13);
     const want = !home || home() ? 1 : 0, was = spread;
+    if (!seen && !want && !reduce && spread === 0 && !bits.length && litUntil <= t) { place(t); paint(t, dt); last = 0; return; } // one last frame (cards hidden, canvases cleared), then rest
     // He pushes them out with his powers on, and lets go once they are all out.
     const pushing = !reduce && want === 1 && spread < 1;
     if (pushing !== pushingWas) { pushingWas = pushing; onPush?.(pushing); }
@@ -129,6 +132,7 @@ export function createMind(parent, { slot, section, cards, reduce, home, orbiAt,
   function draw() { if (!raf && S) raf = requestAnimationFrame(frame); }
 
   new IntersectionObserver((es) => { near = es[es.length - 1].isIntersecting; if (near) draw(); }, { rootMargin: '200px' }).observe(section);
+  new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; if (seen) draw(); }).observe(section);
   addEventListener('resize', measure);
   new ResizeObserver(measure).observe(section);
   small.addEventListener?.('change', measure);
