@@ -78,6 +78,12 @@ const GEO_CACHE = new Map();
 /** Indexed geometries with the same attributes, joined into one. */
 // True while the page is gliding between sections (set by the page): background uploads wait.
 const busy = () => !!window.oraBusy?.();
+// While a 3D canvas is off screen, it clears one pixel once a second. Left idle for a while, its
+// first frame back took the graphics card 80-280 ms (Food, Plans and Customize hitched as they slid
+// in); kept warm like this it doesn't.
+function keepWarm(renderer, isSeen) {
+  setInterval(() => { if (isSeen() || document.hidden) return; renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); renderer.clear(); renderer.setScissorTest(false); }, 1000);
+}
 function mergeGeos(list) {
   const out = new THREE.BufferGeometry(), names = Object.keys(list[0].attributes), idx = []; let base = 0;
   for (const name of names) {
@@ -539,7 +545,9 @@ export function createPhones(hero, sets) {
     if (!place || !ready) return;
     const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t; shared.uTime.value = t % 1000;
     pose(L, t, dt); pose(R, t, dt); cycle(t); labels();
-    renderer.render(scene, camera);
+    // Drawn only while the first screen shows: off it, a render still woke this full-screen canvas on
+    // the graphics card, a 50-90 ms stall at the start of every glide between sections.
+    if (scrollY < Hh || !Hh) renderer.render(scene, camera);
     // Keep moving while the first screen is in view.
     if (!reduce && scrollY < innerHeight && !document.hidden) draw();
     else { last = 0; if (!reduce && scrollY >= innerHeight) for (const p of st.values()) if (!p.go) p.here = p.vh = 0; }
@@ -626,9 +634,10 @@ export function createPhones(hero, sets) {
     drag = null; hover(e); if (over) document.documentElement.style.cursor = 'grab';
   });
   document.addEventListener('pointerleave', () => { if (!drag) { clearTimeout(dropTo); dropTo = 0; setOver(null); } });
-  addEventListener('scroll', () => { if (!drag && scrollY > innerHeight * 0.3) setOver(null); draw(); }, { passive: true });
+  addEventListener('scroll', () => { const y = scrollY; if (!drag && y > innerHeight * 0.3) setOver(null); if (y < Hh) draw(); }, { passive: true }); // only near the top: it rendered on every scroll anywhere on the page
   document.addEventListener('visibilitychange', draw);
   addEventListener('ora-hero-layout', layout);
+  keepWarm(renderer, () => !Hh || scrollY < Hh);
   // They arrive each time the first screen comes back (#hero gets .play) and leave when it loses it.
   let playing = hero.classList.contains('play');
   new MutationObserver(() => {
@@ -766,6 +775,7 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
   glow.frustumCulled = false; glow.renderOrder = -1; scene.add(glow);
 
   let W = 1, Hh = 1, camZ = 1, pw = 0, mx = 0, my = 0, tx = 0, ty = 0, seen = false, last = 0;
+  setTimeout(() => keepWarm(renderer, () => seen), 0);
   function layoutNow() {
     W = stage.clientWidth; Hh = stage.clientHeight; if (!W || !Hh) return;
     const big = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--big')) || 1;
@@ -1334,6 +1344,7 @@ export function createLineup(stage, { screens }) {
   const arrows = [nav(-1, 'Previous theme'), nav(1, 'Next theme')];
 
   let stageW = 0, W = 1, Hh = 1, camZ = 1, pw = 0, mx = 0, my = 0, tx = 0, ty = 0, seen = false, last = 0, over = null, line = 0;
+  setTimeout(() => keepWarm(renderer, () => seen), 0);
   let pos = 0, target = 0, vel = 0, drag = null, idleUntil = 0, nextAuto = 0, anim = null;
   // The middle phone gets extra room each side, so two phones swapping places pass beside each other,
   // never through (owner, 2026-12-14).

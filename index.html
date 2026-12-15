@@ -170,7 +170,7 @@
 <link rel="preload" as="script" href="/assets/skyline.js?v=2026-12-14u" fetchpriority="high">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 <!-- Fetched alongside the page instead of after the module is read, so the first screen is ready sooner. -->
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js" crossorigin><link rel="modulepreload" href="/assets/home/orbi3d.js?v=2026-12-14w"><link rel="modulepreload" href="/assets/home/portal2d.js?v=2026-12-14g"><link rel="modulepreload" href="/assets/home/mind.js?v=2026-12-14g"><link rel="modulepreload" href="/assets/home/psy.js?v=2026-12-14o"><link rel="modulepreload" href="/assets/home/pix.js?v=2026-12-14c"><link rel="modulepreload" href="/assets/home/phones3d.js?v=2026-12-14zz20">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js" crossorigin><link rel="modulepreload" href="/assets/home/orbi3d.js?v=2026-12-15a"><link rel="modulepreload" href="/assets/home/portal2d.js?v=2026-12-14g"><link rel="modulepreload" href="/assets/home/mind.js?v=2026-12-14g"><link rel="modulepreload" href="/assets/home/psy.js?v=2026-12-14o"><link rel="modulepreload" href="/assets/home/pix.js?v=2026-12-14c"><link rel="modulepreload" href="/assets/home/phones3d.js?v=2026-12-15b">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
 <style>
@@ -1032,12 +1032,12 @@ html.pre #hero .copy,html.pre #hero .hph,html.pre #orbi{visibility:hidden}
 <div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="popName"><div class="card"><div class="rays"></div><img class="hero" id="popImg" alt=""><div class="k">New Badge</div><div class="n" id="popName"></div><div style="color:var(--sub);font-size:14px" id="popHow"></div><button class="cta" id="popClose" style="margin-top:16px">Nice!</button></div></div>
 
 <script type="module">
-import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14w';
+import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-15a';
 import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14g';
 import { createMind } from '/assets/home/mind.js?v=2026-12-14g';
 import { createPsy } from '/assets/home/psy.js?v=2026-12-14o';
 import { pixBurn } from '/assets/home/pix.js?v=2026-12-14c';
-import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zz20';
+import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-15b';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
@@ -1300,9 +1300,21 @@ function placePortal(now) {
   orbi.setDissolve(pen > -0.05 ? Math.min(1, 0.25 + 1.35 * Math.max(0, pen)) : 0, line, under ? 1 : -1);
   box.style.clipPath = under ? `inset(0 0 ${Math.max(0, BOX - line).toFixed(1)}px 0)` : `inset(${Math.max(0, line).toFixed(1)}px 0 0 0)`;
   box.style.visibility = '';
-  orbi.setDisplayScale(S);
+  orbiScale(S, S);
   box.style.transform = `translate3d(${home.x.toFixed(2)}px,${(home.y + y).toFixed(2)}px,0) scale(${S.toFixed(4)})`;
   shown = { x: home.x, y: home.y + y, s: S }; boxAt = shown;
+}
+// How sharp his canvas renders. It grows at once when he needs more (he stays sharp), and is fitted
+// to where he is and the stops either side only once nothing has moved for a moment, so a glide to
+// the next section never resizes it mid-way (a resize stalls the graphics card for 20-30 ms).
+let renderS = 0, calmSince = 0;
+const ownSlot = (i) => (sections[i] && sections[i].querySelector('[data-slot]') ? slotPos(i).s : 0);
+function orbiScale(sNow, need) {
+  const now = performance.now(), settled = !animating && !flight && !pm;
+  if (!settled) calmSince = 0; else if (!calmSince) calmSince = now;
+  if (need > renderS) renderS = need;
+  else if (settled && now - calmSince > 700) renderS = Math.max(ownSlot(at), ownSlot(at - 1), ownSlot(at + 1), sNow);
+  orbi.setDisplayScale(sNow, renderS);
 }
 function place() {
   const now = performance.now() / 1000;
@@ -1325,7 +1337,7 @@ function place() {
     } else { flight = null; orbi.setFlight(null, true); }
   }
   shown = base; arcU = u;
-  orbi.setDisplayScale(flight ? Math.max(flight.from.s, dest.s) : dest.s);
+  orbiScale(dest.s, flight ? Math.max(flight.from.s, dest.s) : dest.s);
   const lift = Math.sin(Math.PI * u) * arcHeight();
   const t = `translate3d(${base.x.toFixed(2)}px,${(base.y - lift).toFixed(2)}px,0) scale(${base.s.toFixed(4)})`;
   if (t !== box.style.transform) box.style.transform = t;

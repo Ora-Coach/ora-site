@@ -682,18 +682,14 @@ export function createOrbi(parent, opts = {}) {
     ext = f;
     if (!f && land) landStart = clock.getElapsedTime();
   }
-  /** The page shows the canvas scaled by [s]; render the pixels that needs, in quarter steps.
-   *  It only grows: a resize reallocates the drawing buffers, a 20-30 ms stall, and it used to
-   *  land on every section change where his slot is a different size. Kept at the biggest size
-   *  he has been shown, he stays sharp everywhere and changing sections never resizes. */
-  let prMax = 0, dprSeen = devicePixelRatio;
-  function setDisplayScale(s) {
+  /** The page shows the canvas scaled by [s]; it renders for scale [renderS] (in quarter steps).
+   *  The page passes a renderS that covers where he is and where he can go next, and changes it
+   *  only while nothing moves: a resize reallocates the drawing buffers (a 20-30 ms stall), and a
+   *  canvas kept at the first screen's size cost the graphics card ~10x the pixels on small slots. */
+  function setDisplayScale(s, renderS = s) {
     shownAt = s;
     // Up to 3x, so he stays sharp when a big screen scales him past his box.
-    const want = Math.min(3, Math.max(0.5, Math.ceil(Math.min(devicePixelRatio, 3) * s * 4) / 4));
-    if (dprSeen !== devicePixelRatio) { dprSeen = devicePixelRatio; prMax = 0; } // moved to another screen
-    prMax = Math.max(prMax, want);
-    const pr = prMax;
+    const pr = Math.min(3, Math.max(0.5, Math.ceil(Math.min(devicePixelRatio, 3) * renderS * 4) / 4));
     if (pr === renderer.getPixelRatio()) return;
     renderer.setPixelRatio(pr);
     resize();
