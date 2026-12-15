@@ -494,9 +494,13 @@ export function createOrbi(parent, opts = {}) {
   let visible = true;
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(parent);
 
+  // He draws at most about 60 times a second, like the phones (see FRAME_MS in phones3d.js): on a
+  // 120 Hz MacBook screen his canvas and theirs together dropped frames in the glides between sections.
+  let drewAt = 0;
   function frame() {
     requestAnimationFrame(frame);
     if (!visible) return;
+    const at = performance.now(); if (at - drewAt < 1000 / 60 - 3) return; drewAt = at;
     const now = clock.getElapsedTime();
     const dt = Math.min(clock.getDelta() || 1 / 60, 0.05);
 

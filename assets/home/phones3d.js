@@ -81,6 +81,11 @@ const busy = () => !!window.oraBusy?.();
 // While a 3D canvas is off screen, it clears one pixel once a second. Left idle for a while, its
 // first frame back took the graphics card 80-280 ms (Food, Plans and Customize hitched as they slid
 // in); kept warm like this it doesn't.
+// The 3D scenes draw at most about 60 times a second. On a 120 Hz screen (a MacBook's) they used to
+// draw at 120, and Orbi's and the phones' canvases together were more than the graphics card could
+// do: the glides between sections dropped frames. Their motion runs on the clock, so it is the same
+// speed either way; the page itself, and its scrolling, still run at the screen's full rate.
+const FRAME_MS = 1000 / 60 - 3;
 function keepWarm(renderer, isSeen) {
   setInterval(() => { if (isSeen() || document.hidden) return; renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); renderer.clear(); renderer.setScissorTest(false); }, 1000);
 }
@@ -540,9 +545,11 @@ export function createPhones(hero, sets) {
   }
   let raf = 0;
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
+  let drewAt = 0;
   function frame() {
     raf = 0;
     if (!place || !ready) return;
+    if (performance.now() - drewAt < FRAME_MS) { raf = requestAnimationFrame(frame); return; } drewAt = performance.now(); // at most ~60 a second
     const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t; shared.uTime.value = t % 1000;
     pose(L, t, dt); pose(R, t, dt); cycle(t); labels();
     // Drawn only while the first screen shows: off it, a render still woke this full-screen canvas on
@@ -972,12 +979,13 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
     return { ...c, inset: c.inset ?? 44, w: 0, el };
   });
   function hMaxPx() { return Math.max(...items.map((it) => it.h)) * pw; }
-  let raf = 0;
+  let raf = 0, drewAt = 0;
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame() {
     raf = 0; if (!pw || pending > 0) return;
     if (!ready) { prep(); return; }
     if (!seen) { last = 0; if (!go) items.forEach((it) => { it.a = 0; }); return; } // off screen: nothing to draw
+    if (performance.now() - drewAt < FRAME_MS) { raf = requestAnimationFrame(frame); return; } drewAt = performance.now(); // at most ~60 a second
     const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t;
     shared.uTime.value = t % 1000;
     pose(t, dt); renderer.render(scene, camera);
@@ -1451,7 +1459,7 @@ export function createLineup(stage, { screens }) {
       const tl = (stageW / 2).toFixed(1) + "px"; if (tag.style.left !== tl) tag.style.left = tl; // stageW is measured on layout, not every frame
     }
   }
-  let raf = 0;
+  let raf = 0, drewAt = 0;
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
   // Shaders compile in the background before the first frame (a plain first render froze the page).
   let ready = false, prepping = false;
@@ -1461,6 +1469,7 @@ export function createLineup(stage, { screens }) {
     if (!ready) { prep(); return; }
     upload();
     if (!seen) { last = 0; return; } // off screen: screens keep uploading on the warm-up timer, nothing is drawn
+    if (performance.now() - drewAt < FRAME_MS) { raf = requestAnimationFrame(frame); return; } drewAt = performance.now(); // at most ~60 a second
     const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t; u.uTime.value = t % 1000;
     sparkU.uT.value = t % 1000; sparkU.uPx.value = 4 * renderer.getPixelRatio();
     // The limited-time and secret screens move, about 30 times a second, only while on show.
