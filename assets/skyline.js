@@ -44,6 +44,9 @@
     requestAnimationFrame(f);
   }
   let paintNow = null;
+  // A star's colour strings, made once per brightness step instead of a new string per star per frame.
+  const STAR_RGB = ['156,198,255', '240,246,255', '200,225,255'], starMemo = [new Map(), new Map(), new Map()];
+  const starRGBA = (c, k, a) => { let v = starMemo[c].get(k); if (v === undefined) { v = `rgba(${STAR_RGB[c]},${a})`; starMemo[c].set(k, v); } return v; };
   function onResize(fn) { let w = innerWidth, h = innerHeight, to; addEventListener('resize', () => { clearTimeout(to); to = setTimeout(() => { if (innerWidth !== w || Math.abs(innerHeight - h) > 140) { w = innerWidth; h = innerHeight; fn(); } }, 200); }); }
   // dithered vertical gradient into ImageData
   function ditherSky(W, H, stops, span = 1) {
@@ -213,9 +216,9 @@
       const { W, H, LW, sky, stars, clouds, L, roofX, roofTop, signX, signY } = S, p = scrollP(), pan = LW - W;
       g.drawImage(sky, 0, 0);
       for (const s of stars) {
-        const tw = .5 + .5 * Math.sin(t * s.sp + s.ph), a = Math.round(s.b * (.35 + .65 * tw) * 3) / 3; if (a <= 0) continue;
-        g.fillStyle = s.blue ? `rgba(156,198,255,${a})` : `rgba(240,246,255,${a})`; g.fillRect(s.x, s.y, 1, 1);
-        if (s.big && tw > .6) { g.fillStyle = `rgba(200,225,255,${a * .5})`; g.fillRect(s.x - 1, s.y, 1, 1); g.fillRect(s.x + 1, s.y, 1, 1); g.fillRect(s.x, s.y - 1, 1, 1); g.fillRect(s.x, s.y + 1, 1, 1); }
+        const tw = .5 + .5 * Math.sin(t * s.sp + s.ph), k = Math.round(s.b * (.35 + .65 * tw) * 3), a = k / 3; if (a <= 0) continue;
+        g.fillStyle = starRGBA(s.blue ? 0 : 1, k, a); g.fillRect(s.x, s.y, 1, 1);
+        if (s.big && tw > .6) { g.fillStyle = starRGBA(2, k, a * .5); g.fillRect(s.x - 1, s.y, 1, 1); g.fillRect(s.x + 1, s.y, 1, 1); g.fillRect(s.x, s.y - 1, 1, 1); g.fillRect(s.x, s.y + 1, 1, 1); }
       }
       shootingStar(g, t, W, H, 7.5, 11, !!S.E);
       if (S.E) eggSky(g, t, W, H);

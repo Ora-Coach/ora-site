@@ -657,6 +657,20 @@ export function createOrbi(parent, opts = {}) {
     pts.frustumCulled = false; pts.visible = false; auraG.add(pts); shell = pts;
     auraPx = pts.material.uniforms.uPx;
   }
+  // The effects that start hidden (his sparks, the gold aura) get their shaders compiled and first used
+  // ahead, while the page is idle: compiled on first show, one froze the page for ~80 ms as he landed
+  // on Rewards.
+  { const idle = window.requestIdleCallback || ((f) => setTimeout(f, 60));
+    setTimeout(() => idle(() => {
+      const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
+      let p; try { p = renderer.compileAsync(scene, camera); } catch (e) { p = Promise.resolve(); }
+      hid.forEach((o) => { o.visible = false; });
+      Promise.resolve(p).then(() => {
+        const q = []; scene.traverse((o) => { if (!o.material) return; const pr = renderer.properties.get(o.material).currentProgram; if (pr && !q.includes(pr)) q.push(pr); });
+        const next = () => { const pr = q.shift(); if (!pr) return; try { pr.getUniforms(); } catch (e) {} idle(next, { timeout: 400 }); };
+        idle(next, { timeout: 400 });
+      }).catch(() => {});
+    }, { timeout: 2000 }), 3500); }
   if (hopOnLoad) setTimeout(hop, 700);
 
   /** Drive a flight from the page: setFlight({ crouch: k }) to squat,
@@ -668,12 +682,18 @@ export function createOrbi(parent, opts = {}) {
     ext = f;
     if (!f && land) landStart = clock.getElapsedTime();
   }
-  /** The page shows the canvas scaled by [s]; render only the pixels that needs
-   *  (in quarter steps, so a flight between slots doesn't resize every frame). */
+  /** The page shows the canvas scaled by [s]; render the pixels that needs, in quarter steps.
+   *  It only grows: a resize reallocates the drawing buffers, a 20-30 ms stall, and it used to
+   *  land on every section change where his slot is a different size. Kept at the biggest size
+   *  he has been shown, he stays sharp everywhere and changing sections never resizes. */
+  let prMax = 0, dprSeen = devicePixelRatio;
   function setDisplayScale(s) {
     shownAt = s;
     // Up to 3x, so he stays sharp when a big screen scales him past his box.
-    const pr = Math.min(3, Math.max(0.5, Math.ceil(Math.min(devicePixelRatio, 3) * s * 4) / 4));
+    const want = Math.min(3, Math.max(0.5, Math.ceil(Math.min(devicePixelRatio, 3) * s * 4) / 4));
+    if (dprSeen !== devicePixelRatio) { dprSeen = devicePixelRatio; prMax = 0; } // moved to another screen
+    prMax = Math.max(prMax, want);
+    const pr = prMax;
     if (pr === renderer.getPixelRatio()) return;
     renderer.setPixelRatio(pr);
     resize();

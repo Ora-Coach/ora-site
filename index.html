@@ -167,10 +167,10 @@
 }
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Figtree:wght@800&family=Roboto:wght@400;500;700;900&family=Luckiest+Guy&display=swap" rel="stylesheet">
-<link rel="preload" as="script" href="/assets/skyline.js?v=2026-12-14t" fetchpriority="high">
+<link rel="preload" as="script" href="/assets/skyline.js?v=2026-12-14u" fetchpriority="high">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 <!-- Fetched alongside the page instead of after the module is read, so the first screen is ready sooner. -->
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js" crossorigin><link rel="modulepreload" href="/assets/home/orbi3d.js?v=2026-12-14u"><link rel="modulepreload" href="/assets/home/portal2d.js?v=2026-12-14f"><link rel="modulepreload" href="/assets/home/mind.js?v=2026-12-14e"><link rel="modulepreload" href="/assets/home/psy.js?v=2026-12-14n"><link rel="modulepreload" href="/assets/home/pix.js?v=2026-12-14b"><link rel="modulepreload" href="/assets/home/phones3d.js?v=2026-12-14zz17">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js" crossorigin><link rel="modulepreload" href="/assets/home/orbi3d.js?v=2026-12-14w"><link rel="modulepreload" href="/assets/home/portal2d.js?v=2026-12-14g"><link rel="modulepreload" href="/assets/home/mind.js?v=2026-12-14g"><link rel="modulepreload" href="/assets/home/psy.js?v=2026-12-14o"><link rel="modulepreload" href="/assets/home/pix.js?v=2026-12-14c"><link rel="modulepreload" href="/assets/home/phones3d.js?v=2026-12-14zz20">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
 <style>
@@ -823,7 +823,7 @@ html.pre #hero .copy,html.pre #hero .hph,html.pre #orbi{visibility:hidden}
   if (!document.documentElement.classList.contains('pre')) oraGo(); else setTimeout(oraGo, 4500);
 })();
 </script>
-<script src="/assets/skyline.js?v=2026-12-14t" data-mode="home">
+<script src="/assets/skyline.js?v=2026-12-14u" data-mode="home">
 </script>
 
 <section id="coach" data-hue="#0e3a8a"><div class="slot mid" data-slot></div><div class="copy">
@@ -1032,12 +1032,12 @@ html.pre #hero .copy,html.pre #hero .hph,html.pre #orbi{visibility:hidden}
 <div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="popName"><div class="card"><div class="rays"></div><img class="hero" id="popImg" alt=""><div class="k">New Badge</div><div class="n" id="popName"></div><div style="color:var(--sub);font-size:14px" id="popHow"></div><button class="cta" id="popClose" style="margin-top:16px">Nice!</button></div></div>
 
 <script type="module">
-import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14u';
-import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14f';
-import { createMind } from '/assets/home/mind.js?v=2026-12-14e';
-import { createPsy } from '/assets/home/psy.js?v=2026-12-14n';
-import { pixBurn } from '/assets/home/pix.js?v=2026-12-14b';
-import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zz17';
+import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14w';
+import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14g';
+import { createMind } from '/assets/home/mind.js?v=2026-12-14g';
+import { createPsy } from '/assets/home/psy.js?v=2026-12-14o';
+import { pixBurn } from '/assets/home/pix.js?v=2026-12-14c';
+import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zz20';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
@@ -1100,9 +1100,20 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const easeInOut = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 const narrow = matchMedia('(max-width: 860px)');
 /** A slot's top-left and scale in page (document) coordinates. */
+// Kept per slot and measured again only when the layout changes: measuring every frame made the
+// browser lay the whole page out again mid-glide, after the other effects had written their styles.
+let slotBox = [];
+const measureSlot = (i) => { const r = slots[i].getBoundingClientRect(); return (slotBox[i] = { x: r.left + scrollX, y: r.top + scrollY, s: r.width / BOX }); };
+{ const drop = () => { slotBox = []; }, ro = new ResizeObserver(drop);
+  new Set(slots).forEach((s) => { ro.observe(s); ro.observe(s.parentNode); }); sections.forEach((s) => ro.observe(s));
+  addEventListener('resize', drop); addEventListener('ora-hero-layout', drop); document.fonts?.addEventListener?.('loadingdone', drop);
+  // A check now and then, after a frame is drawn (when the layout is already up to date), in case
+  // something moved a slot without changing a size.
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 50));
+  setInterval(() => idle(() => { slotBox = slotBox.map((b, i) => b && measureSlot(i)); }), 1500); }
 function slotPos(i) {
-  const r = slots[i].getBoundingClientRect();
-  return { x: r.left + scrollX, y: r.top + scrollY, s: r.width / BOX };
+  const b = slotBox[i] || measureSlot(i);
+  return { x: b.x, y: b.y, s: b.s };
 }
 /** The section holding the middle of the screen. Near a boundary it keeps
  *  [keep], so a stop right on an edge never flips back and forth. */
@@ -1321,6 +1332,8 @@ function place() {
   boxAt = { x: base.x, y: base.y - lift, s: base.s };
 }
 
+// Background work (the theme screens going to the graphics card) waits while the page glides.
+window.oraBusy = () => animating || !!flight || !!pm;
 (function loop() {
   // Scrolling by other means (scrollbar, touch, find-in-page) still moves him.
   if (!animating) { const i = sectionAtMiddle(at); if (i !== at) jumpTo(i); }
@@ -1740,7 +1753,7 @@ document.querySelectorAll('.cheer').forEach(btn => btn.addEventListener('click',
   const win = document.querySelector('#science .rwin'), row = win.querySelector('.row'), sciIdx = sections.indexOf(document.getElementById('science'));
   let x = 0, v = 0, half = 0, drag = null, last = performance.now(), hover = false;
   // Off screen the banner holds still: it was moved, clipped and re-masked every frame wherever you were.
-  let sciSeen = false; new IntersectionObserver((es) => { sciSeen = es[es.length - 1].isIntersecting; }, { rootMargin: '15% 0px' }).observe(document.getElementById('science'));
+  let sciSeen = false; new IntersectionObserver((es) => { sciSeen = es[es.length - 1].isIntersecting; }, { rootMargin: '-2px 0px' }).observe(document.getElementById('science'));
   const DRIFT = reduce ? 0 : -34; // px/s
   const measure = () => { half = row.scrollWidth / 2; }; measure(); addEventListener('resize', measure);
   const wrap = () => { if (half) { while (x <= -half) x += half; while (x > 0) x -= half; } };
@@ -2193,11 +2206,20 @@ if (FX) {
   const pc = document.createElement('canvas'); pc.className = 'xpfx'; pc.setAttribute('aria-hidden', 'true'); document.body.appendChild(pc);
   const pg = pc.getContext('2d'); let shown = false, live = false, t0 = 0, raf = 0, trail = [], puff = [];
   const PLANE = ['....##', '..####', '######', '..####', '....##'];
+  // The card's and the button's places on the page, measured when the plane starts and again only
+  // if one resizes; the screen position comes from the kept scroll position.
+  let at2 = null, dirty = false; const drop2 = () => { at2 = null; }, ro2 = new ResizeObserver(drop2); ro2.observe(upd); ro2.observe(btn); addEventListener('resize', drop2);
+  const docBox = (e) => { const q = e.getBoundingClientRect(); return { left: q.left, top: q.top + scrollY, width: q.width, height: q.height }; };
+  const onScreen = (q) => ({ left: q.left, right: q.left + q.width, top: q.top - SY, width: q.width, height: q.height });
   const tick = (now) => {
-    const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (pc.width !== W * dpr || pc.height !== H * dpr) { pc.width = W * dpr; pc.height = H * dpr; }
-    pg.setTransform(dpr, 0, 0, dpr, 0, 0); pg.clearRect(0, 0, W, H);
-    const r = upd.getBoundingClientRect(), b = btn.getBoundingClientRect(), T = 4.2, el = (now - t0) / 1000, u = el < 0 ? -1 : el % (T + 2.2) / T;
-    if (live && u >= 0 && u <= 1) {
+    const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (pc.width !== W * dpr || pc.height !== H * dpr) { pc.width = W * dpr; pc.height = H * dpr; dirty = false; }
+    const T = 4.2, el = (now - t0) / 1000, u = el < 0 ? -1 : el % (T + 2.2) / T, flying = live && u >= 0 && u <= 1;
+    // Between loops nothing is drawn: the full-screen canvas is cleared once, not every frame.
+    if (!flying && !puff.length) { if (dirty) { pg.setTransform(1, 0, 0, 1, 0, 0); pg.clearRect(0, 0, pc.width, pc.height); dirty = false; } trail = []; raf = live ? requestAnimationFrame(tick) : 0; return; }
+    pg.setTransform(dpr, 0, 0, dpr, 0, 0); pg.clearRect(0, 0, W, H); dirty = true;
+    if (!at2) at2 = [docBox(upd), docBox(btn)];
+    const r = onScreen(at2[0]), b = onScreen(at2[1]);
+    if (flying) {
       // in from the left over the card's top, round its right side, then down into the button
       const P = [[r.left - 60, r.top + 30], [r.left + r.width * 0.3, r.top - 70], [r.right + 70, r.top - 20], [r.right + 40, r.top + r.height * 0.55], [b.left + b.width / 2, b.top + b.height / 2]];
       const seg = Math.min(3.999, u * 4), i = Math.floor(seg), f = seg - i, A = P[i], B = P[i + 1], Cm = [(A[0] + B[0]) / 2 + (i % 2 ? 30 : -20), (A[1] + B[1]) / 2 - 25];
@@ -2217,7 +2239,7 @@ if (FX) {
   (function watch() {
     const here = at === rIdx, landed = here && !flight && !pm;
     if (here !== shown) { shown = here; bu.to(here ? 0 : 1, here ? 450 : 0); gsap.killTweensOf(qs); if (here) gsap.fromTo(qs, { x: -26, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: 'power3.out', stagger: 0.09, delay: 0.25 }); }
-    if (landed !== live) { live = landed; if (live) { t0 = performance.now() + 900; trail = []; if (!raf) raf = requestAnimationFrame(tick); } }
+    if (landed !== live) { live = landed; if (live) { t0 = performance.now() + 900; trail = []; at2 = null; if (!raf) raf = requestAnimationFrame(tick); } }
     requestAnimationFrame(watch);
   })();
 }

@@ -20,6 +20,7 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel, hollow =
     cv.style.width = R.w + 'px'; cv.style.height = R.h + 'px'; cv.style.transform = `translate(${R.x}px, ${R.y}px)`;
   }
   const snap = (v) => Math.floor(v / BLK) * BLK;
+  let AX = 0, AY = 0;
   const noise = (a) => { const s = Math.sin(a * 12.9898) * 43758.5453; return s - Math.floor(s); };
   function frame() {
     raf = 0; if (!R) return;
@@ -50,11 +51,11 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel, hollow =
         const dx = tx - ex, dy = ty - ey, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
         for (let s2 = 0; s2 < (threads ? 4 : 0); s2++) {
           const amp = 22 + s2 * 10, sp = 1.2 + s2 * 0.35, ph = s2 * 1.7 + qi * 2.3;
-          const at = (u) => { const w = Math.sin(u * Math.PI) * Math.sin(u * 6 - t * sp * 2 + ph) * amp * 0.5 + Math.sin(u * Math.PI) * (s2 - 1.5) * 16; return [ex + dx * u + nx * w, ey + dy * u + ny * w]; };
+          const at = (u) => { const w = Math.sin(u * Math.PI) * Math.sin(u * 6 - t * sp * 2 + ph) * amp * 0.5 + Math.sin(u * Math.PI) * (s2 - 1.5) * 16; AX = ex + dx * u + nx * w; AY = ey + dy * u + ny * w; }; // into AX, AY: no array per block
           // The thread itself: a faint ribbon of blocks, reaching out as the hold takes.
           const n = Math.ceil(L / 5), reach = Math.min(1, here * 1.3);
           for (let j = 1; j < n * reach; j++) {
-            const u = inward ? 1 - j / n : j / n, [x, y] = at(u), a = Math.sin(u * Math.PI) ** 0.6 * k * here * 0.38;
+            const u = inward ? 1 - j / n : j / n; at(u); const x = AX, y = AY, a = Math.sin(u * Math.PI) ** 0.6 * k * here * 0.38;
             g.globalAlpha = a; g.fillStyle = '#4696ff'; g.fillRect(snap(x), snap(y), BLK, BLK); // alpha set apart: no colour string built per block
           }
           // Sparks running along it toward the phone, each with a short tail.
@@ -63,7 +64,7 @@ export function createPsy(parent, { hero, quads, eyes, reduce, onLevel, hollow =
             if (f0 > reach) continue;
             for (let tail = 0; tail < 3; tail++) {
               const u = u0 - (inward ? -1 : 1) * tail * 0.018; if (u < 0 || u > 1) continue;
-              const [x, y] = at(u), a = Math.sin(u * Math.PI) * k * here * (1 - tail * 0.33) * (0.6 + 0.4 * noise(j + s2 * 17));
+              at(u); const x = AX, y = AY, a = Math.sin(u * Math.PI) * k * here * (1 - tail * 0.33) * (0.6 + 0.4 * noise(j + s2 * 17));
               g.globalAlpha = Math.max(0, a); g.fillStyle = tail ? '#5aaaff' : '#d7f0ff';
               g.fillRect(snap(x), snap(y), BLK, BLK);
             }
