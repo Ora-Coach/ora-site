@@ -173,8 +173,8 @@
 <style>
 :root{--navy:#05080F;--blue:#156CF6;--blue2:#3D8BFF;--ink:#EAF2FF;--sub:#9DB2D3;--hue:#0b2a6b}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
-@property --hue{syntax:'<color>';inherits:true;initial-value:#0b2a6b}
-:root{transition:--hue 1.4s ease}
+/* Off-screen sections: their CSS animations pause (see the IntersectionObserver by tint()). */
+.zz,.zz *,.zz *::before,.zz *::after{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){.board:before,.crewside:before{animation:none}}
 
 body{margin:0;background:var(--navy);color:var(--ink);font-family:Roboto,system-ui,sans-serif;overflow-x:hidden}
@@ -804,7 +804,10 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
     dispatchEvent(new Event('ora-hero-layout'));
   };
   lay(); addEventListener('resize', () => { clearTimeout(to); to = setTimeout(lay, 150); }); if (document.fonts) document.fonts.ready.then(lay);
-  const away = () => document.documentElement.style.setProperty('--away', Math.min(1, Math.max(0, scrollY / innerHeight * 1.3 - .3)).toFixed(2));
+  // Set on the sky alone, and only when it changes: on the page root it restyled every element on every scroll event.
+  let awayV = '', sky = null;
+  const away = () => { const v = Math.min(1, Math.max(0, scrollY / innerHeight * 1.3 - .3)).toFixed(2); sky = sky || document.getElementById('ora-sky'); if (!sky || v === awayV) return; awayV = v; sky.style.setProperty('--away', v); };
+  addEventListener('load', away);
   addEventListener('scroll', away, { passive: true }); away();
 })();
 </script>
@@ -1020,35 +1023,51 @@ import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14f';
 import { createMind } from '/assets/home/mind.js?v=2026-12-14d';
 import { createPsy } from '/assets/home/psy.js?v=2026-12-14l';
 import { pixBurn } from '/assets/home/pix.js?v=2026-12-14b';
-import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zz14';
+import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zz15';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
 const PH = (n) => `/assets/home/ph/${n}.webp?v=2026-12-13`;
 let heroPhones = null;
+const laterQ = [];
+function later(stage, make) {
+  let real = null, made = false;
+  const get = () => { if (!made) { made = true; real = make(stage); } return real; };
+  laterQ.push(get);
+  const near = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { near.disconnect(); get(); } }, { rootMargin: '120% 0px' }); near.observe(stage);
+  return { portals: () => (real ? real.portals() : 0), quads: () => (real ? real.quads() : []), leave: () => (real ? real.leave() : false),
+    enter: () => { get()?.enter(); }, state: () => real?.state?.() };
+}
+const idle = (fn, ms) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: ms }) : setTimeout(fn, 60));
+const buildLater = () => { const g = laterQ.shift(); if (g) { g(); idle(buildLater, 1500); } };
+const startLater = () => setTimeout(() => idle(buildLater, 1500), 1500);
+if (document.readyState === 'complete') startLater(); else addEventListener('load', startLater);
 const showcases = new Map(); // section -> its phones, which go back into their portals before the page moves on
 if (!matchMedia('(max-width: 860px)').matches) {
   if (!(heroPhones = createPhones(document.getElementById('hero'), [
     [['Training', PH('ios-training')], ['Workout', PH('ios-workout')], ['Orbi', PH('ios-orbi')]],
     [['Nutrition', PH('and-nutrition')], ['Social', PH('and-social')], ['Profile', PH('and-profile')], ['Progress', PH('and-progress')]],
   ]))) document.getElementById('hero').classList.add('flat');
+  // The sections' 3D scenes are built after the first screen has settled, one per quiet moment, so the
+  // page doesn't freeze on load while they all set up at once; one whose section comes near (or is
+  // reached) first is built right then.
   // The sections' phones, both standing on a glossy floor.
   // Callouts quote what is on those screens.
-  showcases.set(document.getElementById('food'), createShowcase(document.querySelector('#food .stage'), { layout: 'stagger', screens: [['ios', PH('ios-snap')], ['and', PH('and-grade')]], chips: [
+  showcases.set(document.getElementById('food'), later(document.querySelector('#food .stage'), (st) => createShowcase(st, { layout: 'stagger', screens: [['ios', PH('ios-snap')], ['and', PH('and-grade')]], chips: [
     { on: 0, at: [-0.5, 0.62], side: -1, html: '<small>From one photo</small><b>686 kcal <em>· 4 foods</em></b><div class="mac"><i style="flex:33;background:#5fd28a"></i><i style="flex:37;background:#5fb0ff"></i><i style="flex:30;background:#f0c35a"></i></div><div class="leg"><span><u style="background:#5fd28a"></u>Protein 55 g</span><span><u style="background:#5fb0ff"></u>Carbs 62 g</span><span><u style="background:#f0c35a"></u>Fat 23 g</span></div>' },
     { on: 1, at: [0.5, 0.5], side: 1, html: '<small>Food grade</small><div class="grades"><i class="on">A</i><i>B</i><i>C</i><i>D</i></div><div class="pts"><span><b>+8</b> nutrition</span><span><b>+2</b> quality</span></div>' },
-  ] }));
-  showcases.set(document.getElementById('plan'), createShowcase(document.querySelector('#plan .stage'), { layout: 'stagger', screens: [['ios', PH('ios-block')], ['and', PH('and-why')]], chips: [
+  ] })));
+  showcases.set(document.getElementById('plan'), later(document.querySelector('#plan .stage'), (st) => createShowcase(st, { layout: 'stagger', screens: [['ios', PH('ios-block')], ['and', PH('and-why')]], chips: [
     { on: 0, at: [-0.5, 0.05], side: -1, html: '<small>Aims by the end of Push</small><div class="lifts"><span>Squat</span><em>315 → 345</em><b>+30</b><span>Bench</span><em>225 → 245</em><b>+20</b><span>Deadlift</span><em>405 → 420</em><b>+15</b></div>' },
     { on: 1, at: [0.5, 0.3], side: 1, html: '<small>Why this set</small><b>202.5 lb × 7 <em>next</em></b><div class="why"><s>× 8</s> eased back one rep</div><div class="why">From 25 sessions · <span class="ok">very confident</span></div>' },
-  ] }));
+  ] })));
   // Customize: every app theme but the seasonal and rare ones, which stay secret (owner, 2026-12-13).
   const THEMES = [['ora', 'Dark'], ['ocean', 'Ocean'], ['midnight', 'Midnight'], ['sunset', 'Sunset'], ['forest', 'Forest'], ['sakura', 'Sakura'], ['carbon', 'Carbon'], ['aurora', 'Aurora'], null,
     ['ember', 'Ember'], ['galaxy', 'Galaxy'], ['gold_rush', 'Gold Rush'], ['olympus', 'Olympus'], ['frost', 'Frost'], ['unbreakable', 'Unbreakable'], ['iron_forge', 'Iron Forge'], ['deep_current', 'Deep Current'], null,
     ['making_waves', 'Making Waves'], ['mountain_mover', 'Mountain Mover'], ['titan', 'Titan'], ['workhorse', 'Workhorse'], ['plate_crusher', 'Plate Crusher'], ['in_rhythm', 'In Rhythm'], ['early_bird', 'Early Bird'], ['night_owl', 'Night Owl'], ['on_course', 'On Course'], ['team_captain', 'Team Captain'], ['pro_prism', 'Prism · Pro'], null];
   // The limited-time and secret themes each get a screen saying so (owner, 2026-12-14).
   let sv = 0; const SECRET_NAMES = ['Limited-time themes', 'Secret themes', 'More to unlock'];
-  createLineup(document.querySelector('#style .stage'), { screens: THEMES.map((t) => t ? [t[1], `/assets/home/cz/${t[0]}.webp?v=2026-12-14b`] : [SECRET_NAMES[sv % 3], null, sv++]) });
+  later(document.querySelector('#style .stage'), (st) => createLineup(st, { screens: THEMES.map((t) => t ? [t[1], `/assets/home/cz/${t[0]}.webp?v=2026-12-14b`] : [SECRET_NAMES[sv % 3], null, sv++]) }));
 }
 const orbi = createOrbi(box, { hopOnLoad: !reduce, jump: 0.22, target: 1.2, onHop: () => { if (!chatHop) window.__hops = (window.__hops || 0) + 1; } }); // test hook: travel jumps only
 let chatHop = false;
@@ -1072,18 +1091,30 @@ function slotPos(i) {
 }
 /** The section holding the middle of the screen. Near a boundary it keeps
  *  [keep], so a stop right on an edge never flips back and forth. */
+// Each section's top and bottom on the page, measured once and again only when the layout changes,
+// so the per-frame check below doesn't force a layout of the whole page every frame.
+let secBox = null;
+const secRO = new ResizeObserver(() => { secBox = null; }); sections.forEach((s) => secRO.observe(s)); addEventListener('resize', () => { secBox = null; });
+function secRect(i) {
+  if (!secBox) secBox = sections.map((s) => { const r = s.getBoundingClientRect(); return [r.top + scrollY, r.bottom + scrollY]; });
+  const [t, b] = secBox[i]; return { top: t - scrollY, bottom: b - scrollY };
+}
 function sectionAtMiddle(keep) {
   const mid = innerHeight / 2, m = innerHeight * 0.08;
-  let i = sections.findIndex(sec => { const r = sec.getBoundingClientRect(); return r.top <= mid && r.bottom > mid; });
+  let i = sections.findIndex((sec, j) => { const r = secRect(j); return r.top <= mid && r.bottom > mid; });
   if (i < 0) i = sections.length - 1;
   if (i !== keep && keep != null) {
-    const r = sections[i].getBoundingClientRect();
+    const r = secRect(i);
     if (!(r.top <= mid - m && r.bottom > mid + m)) return keep;
   }
   return i;
 }
 let hue = '';
-function tint(i) { const h = sections[i].dataset.hue; if (h && h !== hue) { hue = h; document.documentElement.style.setProperty('--hue', h); } }
+function tint(i) { const h = sections[i].dataset.hue; if (h && h !== hue) hue = h; } // nothing draws with the hue; writing it on the page root restyled every element each frame for 1.4 s
+// CSS animations in sections off the screen are paused (they carry on where they were when you come back),
+// so the page isn't restyled every frame for things nobody can see.
+{ const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('zz', !e.isIntersecting)), { rootMargin: '25% 0px' });
+  sections.forEach((s) => io.observe(s)); }
 
 // ---- Orbi jumps from slot to slot ---------------------------------------------
 // He sits on the current section's slot. #orbi is placed in page coordinates
@@ -1761,8 +1792,11 @@ document.querySelectorAll('.cheer').forEach(btn => btn.addEventListener('click',
           const d = org === 'right' ? w - a : org === 'left' ? a : 0, sc = PP / (PP + d * si);
           glow.push([X, ot + h / 2, h * sc]); }
         // Only a paper that is actually in a portal breaks up (owner, 2026-12-14); one that has left it is whole.
-        const inL = aL > (appL ? -APP : -4) && aL < w, inR = aR > 0 && aR < w + (appR ? APP : 4), near = inL || inR, gone = aL >= w || aR <= 0 || aR - aL < 2;
-        const preL = aL < 0 ? Math.max(0, 1 + aL / APP) : 1, preR = aR > w ? Math.max(0, 1 - (aR - w) / APP) : 1; // 0..1 as a paper closes in; 1 once it touches
+        // Coming out (owner, 2026-12-14): once a paper is clear of its portal, its pixels draw back off it
+        // into the portal over the next OUT px (the band thins and shrinks to the edge) instead of vanishing.
+        const OUT = BW * 1.2, reachL = appL ? APP : OUT, reachR = appR ? APP : OUT;
+        const inL = aL > -reachL && aL < w, inR = aR > 0 && aR < w + reachR, near = inL || inR, gone = aL >= w || aR <= 0 || aR - aL < 2;
+        const preL = aL < 0 ? Math.max(0, 1 + aL / reachL) : 1, preR = aR > w ? Math.max(0, 1 - (aR - w) / reachR) : 1; // 0..1 as a paper closes in (or moves off); 1 while it touches
         if (gone) { if (!c._g) { c._g = 1; c.style.visibility = 'hidden'; } return; }
         if (c._g) { c._g = 0; c.style.visibility = ''; }
         // The hard cut at the portal's middle is a clip set every frame, so a fast swipe can never carry a
@@ -1773,11 +1807,12 @@ document.querySelectorAll('.cheer').forEach(btn => btn.addEventListener('click',
         // loose blocks flying into / out of the mouths while this paper crosses a surface
         if (here && bits.length < 600) {
           const rate = (50 + Math.min(260, Math.abs(v) * 0.6)) * dt;
-          // ahead of contact the portal throws blocks onto the paper's near edge
+          // ahead of contact the portal throws blocks onto the paper's near edge; behind a paper coming out,
+          // blocks fly off its edge back into the portal
           const reach = PP / (PP + w * si), edgeL = org === 'right' ? R - w * co * reach : L, edgeR = org === 'left' ? L + w * co * reach : R;
           for (const [pre, kk, ex] of [[aL < 0 && inL ? preL : 0, 0, edgeL], [aR > w && inR ? preR : 0, 1, edgeR]]) if (pre > 0.05 && Math.random() < rate * 1.6 * pre) {
             const y = ot + h * (0.08 + Math.random() * 0.84);
-            bits.push({ k: kk, into: false, x: ex + (kk ? -1 : 1) * Math.random() * 14 * pre, y, ty: top + band / 2 + (y - top - band / 2) * 0.6, l: 0, L: 0.22 + Math.random() * 0.18, c: BLU[Math.random() * BLU.length | 0], s: CC });
+            bits.push({ k: kk, into: kk ? !appR : !appL, x: ex + (kk ? -1 : 1) * Math.random() * 14 * pre, y, ty: top + band / 2 + (y - top - band / 2) * 0.6, l: 0, L: 0.22 + Math.random() * 0.18, c: BLU[Math.random() * BLU.length | 0], s: CC });
           }
           for (const [a, kk] of [[aL, 0], [aR, 1]]) if (a > 0 && a < w && Math.random() < rate) {
             const y = ot + h * (0.08 + Math.random() * 0.84);
@@ -2225,7 +2260,7 @@ if (FX) {
       const on = at === fIdx && !flight && !pm && cur && now < until;
       hold.v += ((on ? 1 : 0) - hold.v) * Math.min(1, dt * (on ? 6 : 3)); if (hold.v < 0.01 && !on) hold.v = 0;
       ps.set(hold.v > 0.01);
-      const r = box2();
+      const r = on || hold.v > 0.01 ? box2() : null; // measured only while it's in use
       if (on && r) { gazeAt('free', rectMid(r)); gazing = true; } else if (gazing) { gazeAt('free', null); gazing = false; }
       if (hold.v > 0.01 && r) {
         const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (oc.width !== W * dpr || oc.height !== H * dpr) { oc.width = W * dpr; oc.height = H * dpr; }
@@ -2241,4 +2276,4 @@ if (FX) {
     });
   }
 }
-</script><script src="/assets/stats.js" defer></script><script src="/assets/skyline.js" data-mode="home" defer></script></body></html>
+</script><script src="/assets/stats.js" defer></script><script src="/assets/skyline.js?v=2026-12-14s" data-mode="home" defer></script></body></html>
