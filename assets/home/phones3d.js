@@ -7,6 +7,16 @@
 import * as THREE from 'three';
 
 /** A rounded rectangle centred on 0,0. */
+/** Compiles every shader in [scene] (its hidden parts too) without stalling the page: the browser
+ *  builds them in the background and the promise settles once they are ready to draw. A plain first
+ *  render would compile them on the spot and freeze the page for up to a second. */
+function compileQuiet(renderer, scene, camera) {
+  const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
+  let p; try { p = renderer.compileAsync(scene, camera); } catch (e) { p = Promise.resolve(); }
+  hid.forEach((o) => { o.visible = false; });
+  return Promise.resolve(p).catch(() => {});
+}
+
 function rrect(w, h, r) {
   const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
   s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
@@ -52,37 +62,40 @@ const KINDS = {
 };
 for (const k of Object.values(KINDS)) k.h = k.H / k.W; // height in widths, for the page layout
 
+// Every phone of a kind has the same shape, so its parts are built once and shared (the lineup has
+// 30 phones; building each one's own took a quarter of a second). Geometry can be shared between scenes.
+const GEO_CACHE = new Map();
+const GEO = (kind, n, make) => { const key = kind + "|" + n, gc = GEO_CACHE.get(key); if (gc) return gc; const g2 = make(); GEO_CACHE.set(key, g2); return g2; };
 function phone(kind, tex) {
   const k = KINDS[kind], { W, H, D, edge } = k, g = new THREE.Group(), body = new THREE.Group();
   g.add(body); body.scale.setScalar(1 / W); // the group is 1 unit wide; the page scales it to --pw
   const metal = new THREE.MeshPhysicalMaterial({ color: k.frame, metalness: 1, roughness: k.rough, clearcoat: k.clear, clearcoatRoughness: 0.12 });
   // The frame: flat sides, rounded corners, a softly rounded edge where it meets the glass.
-  const geo = new THREE.ExtrudeGeometry(rrect(W - 2 * edge, H - 2 * edge, k.r - edge), {
-    depth: D - 2 * edge, bevelEnabled: true, bevelThickness: edge, bevelSize: edge, bevelSegments: 10, curveSegments: 64 });
-  geo.translate(0, 0, -(D - 2 * edge) / 2);
+  const geo = GEO(kind, 1, () => new THREE.ExtrudeGeometry(rrect(W - 2 * edge, H - 2 * edge, k.r - edge), {
+    depth: D - 2 * edge, bevelEnabled: true, bevelThickness: edge, bevelSize: edge, bevelSegments: 10, curveSegments: 64 }).translate(0, 0, -(D - 2 * edge) / 2));
   body.add(new THREE.Mesh(geo, metal));
   // Front glass: plain black, with no reflections, so the border never lights up (owner: no glare).
   const zf = D / 2 + 0.02;
   // The metal shows as a thin rim (about 1 mm) all round it, as on the real phones.
-  const glass = new THREE.Mesh(flat(rrect(W - 2.1, H - 2.1, k.r - 1.05), 64),
+  const glass = new THREE.Mesh(GEO(kind, 13, () => flat(rrect(W - 2.1, H - 2.1, k.r - 1.05), 64)),
     new THREE.MeshBasicMaterial({ color: 0x040406, toneMapped: false }));
   glass.position.z = zf; body.add(glass);
   // The screen: the app's real screenshot, unlit, with no glare on it.
-  const screen = new THREE.Mesh(flat(rrect(k.sw, k.sh, k.sr), 64), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  const screen = new THREE.Mesh(GEO(kind, 14, () => flat(rrect(k.sw, k.sh, k.sr), 64)), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
   screen.material.userData.swap = { uMap2: { value: tex }, uSwap: { value: 0 } };
   screen.position.z = zf + 0.02; screen.name = 'screen'; body.add(screen);
   const top = k.sh / 2, zs = zf + 0.04, black = new THREE.MeshBasicMaterial({ color: 0x000000 });
   if (k.island) {
-    const i = k.island, isl = new THREE.Mesh(flat(rrect(i.w, i.h, i.h / 2), 48), black);
+    const i = k.island, isl = new THREE.Mesh(GEO(kind, 15, () => flat(rrect(i.w, i.h, i.h / 2), 48)), black);
     isl.position.set(0, top - i.top - i.h / 2, zs); body.add(isl);
     // The front camera sits in the island's right end: a faint dark-blue glint.
-    const lens = new THREE.Mesh(new THREE.CircleGeometry(i.h * 0.24, 32), new THREE.MeshBasicMaterial({ color: 0x0b1020 }));
+    const lens = new THREE.Mesh(GEO(kind, 2, () => new THREE.CircleGeometry(i.h * 0.24, 32)), new THREE.MeshBasicMaterial({ color: 0x0b1020 }));
     lens.position.set(i.w / 2 - i.h * 0.55, top - i.top - i.h / 2, zs + 0.01); body.add(lens);
   }
   if (k.hole) {
-    const hl = new THREE.Mesh(new THREE.CircleGeometry(k.hole.d / 2 * 0.82, 48), black);
+    const hl = new THREE.Mesh(GEO(kind, 3, () => new THREE.CircleGeometry(k.hole.d / 2 * 0.82, 48)), black);
     hl.position.set(0, top - k.hole.y, zs); body.add(hl);
-    const lens = new THREE.Mesh(new THREE.CircleGeometry(k.hole.d / 2 * 0.36, 32), new THREE.MeshBasicMaterial({ color: 0x0d1424 }));
+    const lens = new THREE.Mesh(GEO(kind, 4, () => new THREE.CircleGeometry(k.hole.d / 2 * 0.36, 32)), new THREE.MeshBasicMaterial({ color: 0x0d1424 }));
     lens.position.set(0, top - k.hole.y, zs + 0.01); body.add(lens);
   }
   // Side buttons, standing 0.6 mm proud of the frame. Camera Control is a flush sapphire key in a
@@ -90,37 +103,37 @@ function phone(kind, tex) {
   for (const [side, y, len, type] of k.buttons) {
     const yy = H / 2 - y;
     if (type === 'cc') {
-      const ring = new THREE.Mesh(new THREE.CapsuleGeometry(1.25, len - 2.5, 8, 16), metal);
+      const ring = new THREE.Mesh(GEO(kind, `5|${len}`, () => new THREE.CapsuleGeometry(1.25, len - 2.5, 8, 16)), metal);
       ring.position.set(side * (W / 2 - 0.05), yy, 0); ring.rotation.set(0, 0, 0); body.add(ring);
-      const key = new THREE.Mesh(new THREE.CapsuleGeometry(1.0, len - 2.6, 8, 16),
+      const key = new THREE.Mesh(GEO(kind, `6|${len}`, () => new THREE.CapsuleGeometry(1.0, len - 2.6, 8, 16)),
         new THREE.MeshPhysicalMaterial({ color: 0x2a2d33, roughness: 0.08, metalness: 0.2, clearcoat: 1 }));
       key.position.set(side * (W / 2 + 0.05), yy, 0); body.add(key);
       continue;
     }
-    const b = new THREE.Mesh(new THREE.CapsuleGeometry(1.05, len - 2.1, 8, 16), metal);
+    const b = new THREE.Mesh(GEO(kind, `7|${len}`, () => new THREE.CapsuleGeometry(1.05, len - 2.1, 8, 16)), metal);
     b.scale.set(0.55, 1, 1); b.position.set(side * (W / 2 + 0.05), yy, 0); body.add(b);
   }
   // The bottom edge: USB-C port and speaker holes.
   const dark = new THREE.MeshStandardMaterial({ color: 0x050507, roughness: 0.6 });
   const yb = -H / 2 - 0.01;
-  const usb = new THREE.Mesh(flat(rrect(8.9, 3.2, 1.6), 24), dark); usb.rotation.x = Math.PI / 2; usb.position.set(0, yb, 0); body.add(usb);
+  const usb = new THREE.Mesh(GEO(kind, 16, () => flat(rrect(8.9, 3.2, 1.6), 24)), dark); usb.rotation.x = Math.PI / 2; usb.position.set(0, yb, 0); body.add(usb);
   const holes = k.port === 'ios' ? [-1, 1].flatMap(s => [0, 1, 2, 3, 4, 5].map(i => s * (9 + i * 2.1))) : [9, 11.2, 13.4, 15.6, 17.8, 20, -12];
-  for (const x of holes) { const h = new THREE.Mesh(new THREE.CircleGeometry(0.62, 16), dark); h.rotation.x = Math.PI / 2; h.position.set(x, yb, 0); body.add(h); }
+  for (const x of holes) { const h = new THREE.Mesh(GEO(kind, 8, () => new THREE.CircleGeometry(0.62, 16)), dark); h.rotation.x = Math.PI / 2; h.position.set(x, yb, 0); body.add(h); }
   // The back: matte glass, and the camera plateau/bar, so a turned phone looks right from behind.
   const back = new THREE.Group(); back.rotation.y = Math.PI; back.position.z = -D / 2 - 0.02; body.add(back);
-  back.add(new THREE.Mesh(flat(rrect(W - 0.5, H - 0.5, k.r - 0.25), 64), new THREE.MeshPhysicalMaterial({ color: k.frame, roughness: 0.55, metalness: 0.1, clearcoat: 0.3 })));
+  back.add(new THREE.Mesh(GEO(kind, 17, () => flat(rrect(W - 0.5, H - 0.5, k.r - 0.25), 64)), new THREE.MeshPhysicalMaterial({ color: k.frame, roughness: 0.55, metalness: 0.1, clearcoat: 0.3 })));
   const lensMat = new THREE.MeshPhysicalMaterial({ color: 0x05070b, roughness: 0.03, clearcoat: 1, metalness: 0.4 });
   const ringMat = new THREE.MeshPhysicalMaterial({ color: k.frame, metalness: 1, roughness: 0.18 });
   const lens = (x, y, rad, lift) => {
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, lift, 48), ringMat); ring.rotation.x = Math.PI / 2; ring.position.set(x, y, lift / 2); back.add(ring);
-    const gl = new THREE.Mesh(new THREE.CircleGeometry(rad * 0.8, 48), lensMat); gl.position.set(x, y, lift + 0.02); back.add(gl);
+    const ring = new THREE.Mesh(GEO(kind, `9|${rad}|${lift}`, () => new THREE.CylinderGeometry(rad, rad, lift, 48)), ringMat); ring.rotation.x = Math.PI / 2; ring.position.set(x, y, lift / 2); back.add(ring);
+    const gl = new THREE.Mesh(GEO(kind, `10|${rad}`, () => new THREE.CircleGeometry(rad * 0.8, 48)), lensMat); gl.position.set(x, y, lift + 0.02); back.add(gl);
   };
   if (kind === 'ios') { // the full-width plateau across the top of the back, three lenses on the left
-    const plat = new THREE.Mesh(new THREE.ExtrudeGeometry(rrect(W - 3, 42, 10), { depth: 1.2, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.4, bevelSegments: 4, curveSegments: 32 }), metal);
+    const plat = new THREE.Mesh(GEO(kind, 11, () => new THREE.ExtrudeGeometry(rrect(W - 3, 42, 10), { depth: 1.2, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.4, bevelSegments: 4, curveSegments: 32 })), metal);
     plat.position.set(0, H / 2 - 23, 0); back.add(plat);
     lens(-22, H / 2 - 12.5, 6.2, 3.2); lens(-22, H / 2 - 31.5, 6.2, 3.2); lens(-8, H / 2 - 22, 6.2, 3.2);
   } else { // the camera bar
-    const bar = new THREE.Mesh(new THREE.ExtrudeGeometry(rrect(W - 6, 16, 8), { depth: 2.2, bevelEnabled: true, bevelThickness: 0.5, bevelSize: 0.5, bevelSegments: 4, curveSegments: 32 }), ringMat);
+    const bar = new THREE.Mesh(GEO(kind, 12, () => new THREE.ExtrudeGeometry(rrect(W - 6, 16, 8), { depth: 2.2, bevelEnabled: true, bevelThickness: 0.5, bevelSize: 0.5, bevelSegments: 4, curveSegments: 32 })), ringMat);
     bar.position.set(0, H / 2 - 24, 0); back.add(bar);
     lens(-18, H / 2 - 24, 4.6, 3.0); lens(-6, H / 2 - 24, 4.6, 3.0); lens(6, H / 2 - 24, 4.6, 3.0);
   }
@@ -339,9 +352,14 @@ export function createPhones(hero, sets) {
 
   const images = [0, 1]; // the entrance waits for each phone's first screen, so none arrives blank
   let loaded = 0;
-  const got = () => { if (++loaded === images.length) { if (hero.classList.contains('play')) arrive(0); draw(); } };
+  let ready = false; // the shaders are compiled before the first frame, so the entrance doesn't freeze the page
+  // Each screen goes to the graphics card as soon as it arrives, one per frame, instead of all on the frame that first shows it.
+  const upQ = []; let upRaf = 0;
+  const pump = () => { upRaf = 0; const t = upQ.shift(); if (t) { renderer.initTexture(t); upRaf = requestAnimationFrame(pump); } };
+  const queueUp = (t) => { if (!t.image) return; upQ.push(t); if (!upRaf) upRaf = requestAnimationFrame(pump); };
+  const got = () => { if (++loaded === images.length) compileQuiet(renderer, scene, camera).then(() => { tex.forEach((set) => renderer.initTexture(set[0])); ready = true; if (hero.classList.contains('play')) arrive(0); draw(); }); };
   const load = (src, cb) => { const t = new THREE.TextureLoader().load(src, cb, undefined, cb); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-  const tex = sets.map((set) => set.map(([, src], i) => { const t = load(src, i ? () => { t.ready = true; } : () => { t.ready = true; got(); }); return t; }));
+  const tex = sets.map((set) => set.map(([, src], i) => { const t = load(src, i ? () => { t.ready = true; queueUp(t); } : () => { t.ready = true; got(); }); return t; }));
   const L = phone('ios', tex[0][0]), R = phone('and', tex[1][0]);
   // Lean back in the phone's own frame first, then turn toward the middle: no sideways slant.
   L.rotation.order = R.rotation.order = 'YXZ';
@@ -491,7 +509,7 @@ export function createPhones(hero, sets) {
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame() {
     raf = 0;
-    if (!place || loaded < images.length) return;
+    if (!place || !ready) return;
     const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t; shared.uTime.value = t % 1000;
     pose(L, t, dt); pose(R, t, dt); cycle(t); labels();
     renderer.render(scene, camera);
@@ -649,8 +667,13 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
   const fov = 30, camera = new THREE.PerspectiveCamera(fov, 1, 10, 20000);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const u = { uFloor: { value: -1e5 }, uFade: { value: 100 }, uCell: { value: 4 } };
-  let pending = screens.length;
-  const load = (src) => { const t = new THREE.TextureLoader().load(src, () => { pending--; draw(); }, undefined, () => { pending--; }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  let pending = screens.length; const texs = [];
+  const load = (src) => { const t = new THREE.TextureLoader().load(src, () => { pending--; draw(); }, undefined, () => { pending--; }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; texs.push(t); return t; };
+  // Shaders compile in the background and the screens go to the graphics card one per frame, all before
+  // the first frame is drawn, so reaching the section never stalls.
+  let ready = false, prepping = false;
+  const prep = () => { if (prepping) return; prepping = true; compileQuiet(renderer, scene, camera).then(() => {
+    const q = texs.filter((t) => t.image); const next = () => { const t = q.shift(); if (t) { renderer.initTexture(t); requestAnimationFrame(next); } else { ready = true; draw(); } }; next(); }); };
   // Each phone hangs from a pivot (its bottom centre). With a floor, a mirrored copy hangs below it.
   const root = new THREE.Group(), mirror = new THREE.Group(), mirrorIn = new THREE.Group(); scene.add(root); mirror.add(mirrorIn);
   // Coming into view, each phone rises out of a pool of light on the floor, as on the first screen,
@@ -916,6 +939,8 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame() {
     raf = 0; if (!pw || pending > 0) return;
+    if (!ready) { prep(); return; }
+    if (!seen) { last = 0; if (!go) items.forEach((it) => { it.a = 0; }); return; } // off screen: nothing to draw
     const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t;
     shared.uTime.value = t % 1000;
     pose(t, dt); renderer.render(scene, camera);
@@ -1098,7 +1123,7 @@ export function createLineup(stage, { screens }) {
   // colour, brightened so even a dark theme glows. The secret phones glow in their sparks' colour.
   const glowCol = screens.map(([, , v], j) => ({ value: new THREE.Color(tex[j].tick ? [0x5aa0ff, 0x4fdcff, 0xffcc5a][(v || 0) % 3] : 0x3d86ff) }));
   const tint = (j, img) => { try {
-    const c = document.createElement('canvas'); c.width = c.height = 12; const g2 = c.getContext('2d'); g2.drawImage(img, 0, 0, 12, 12);
+    const c = document.createElement('canvas'); c.width = c.height = 12; const g2 = c.getContext('2d', { willReadFrequently: true }); // read on the CPU: no wait on the graphics card g2.drawImage(img, 0, 0, 12, 12);
     const d = g2.getImageData(0, 0, 12, 12).data; let r = 0, g = 0, b = 0, w = 0;
     for (let i = 0; i < d.length; i += 4) { const k = 0.2 + Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]); r += d[i] * k; g += d[i + 1] * k; b += d[i + 2] * k; w += k; } // colourful pixels count more
     const col = new THREE.Color(r / w / 255, g / w / 255, b / w / 255), hsl = {}; col.getHSL(hsl);
@@ -1106,14 +1131,14 @@ export function createLineup(stage, { screens }) {
   } catch (e) { /* keep the blue */ } };
   const want = (j) => { const e = tex[j]; if (!e.t) {
     e.t = new THREE.Texture(); e.t.colorSpace = THREE.SRGBColorSpace; e.t.anisotropy = 8;
-    const done = (img) => { e.t.image = img; queue.push(e.t); tint(j, img); draw(); };
+    const done = (img) => { e.t.image = img; e.t.userData.j = j; queue.push(e.t); draw(); }; // tinted as it uploads, one per frame
     const plain = () => { const img = new Image(); img.onload = () => done(img); img.src = e.src; };
     // Decoded off the main thread; a bitmap isn't flipped on upload, so the picture is flipped by its UVs.
     if (window.createImageBitmap) fetch(e.src).then((r) => r.blob()).then((b) => createImageBitmap(b)).then((bm) => {
       e.t.flipY = false; e.t.repeat.y = -1; e.t.offset.y = 1; done(bm);
     }).catch(plain); else plain();
   } return e.t; };
-  const upload = () => { const t = queue.shift(); if (t) { t.needsUpdate = true; renderer.initTexture(t); } };
+  const upload = () => { const t = queue.shift(); if (t) { t.needsUpdate = true; renderer.initTexture(t); tint(t.userData.j, t.image); } };
   const speckGl = 'fract(sin(dot(floor(gl_FragCoord.xy / uCell), vec2(12.9898, 78.233))) * 43758.5453)';
   // The phone itself: in a portal, it's eaten in blocks from its edges inward.
   const real = (mat, sink, mid) => { mat.onBeforeCompile = (sh) => {
@@ -1388,9 +1413,14 @@ export function createLineup(stage, { screens }) {
   }
   let raf = 0;
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
+  // Shaders compile in the background before the first frame (a plain first render froze the page).
+  let ready = false, prepping = false;
+  const prep = () => { if (prepping || !pw) return; prepping = true; compileQuiet(renderer, scene, camera).then(() => { ready = true; draw(); }); };
   function frame() {
     raf = 0; if (!pw) return;
+    if (!ready) { prep(); return; }
     upload();
+    if (!seen) { last = 0; return; } // off screen: screens keep uploading on the warm-up timer, nothing is drawn
     const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t; u.uTime.value = t % 1000;
     sparkU.uT.value = t % 1000; sparkU.uPx.value = 4 * renderer.getPixelRatio();
     // The limited-time and secret screens move, about 30 times a second, only while on show.
@@ -1443,7 +1473,7 @@ export function createLineup(stage, { screens }) {
   // upload the screens one at a time, all before the section is reached.
   let warmed = false;
   function warm() {
-    if (!warmed && pw) { warmed = true; const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } }); renderer.compile(scene, camera); hid.forEach((o) => { o.visible = false; }); }
+    if (!warmed && pw) { warmed = true; prep(); }
     if (!seen) upload();
     if (!warmed || queue.length || tex.some((e) => e.t && !e.t.image)) setTimeout(warm, seen ? 40 : 160);
   }

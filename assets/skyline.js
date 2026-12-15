@@ -19,7 +19,11 @@
   const art = document.createElement('div'); art.id = 'ora-sky'; art.setAttribute('aria-hidden', 'true'); if (CALM) art.className = 'calm';
   document.body.prepend(art);
   const scrim = () => { const s = document.createElement('div'); s.className = 'scrim'; art.appendChild(s); return s; };
-  const scrollP = () => { const m = document.documentElement.scrollHeight - innerHeight; return m > 0 ? Math.min(1, Math.max(0, scrollY / m)) : 0; };
+  // The page height is read only when the page changes size, not every frame (a read forces a layout).
+  let docH = 0; const docRO = new ResizeObserver(() => { docH = 0; }); docRO.observe(document.documentElement); addEventListener('resize', () => { docH = 0; });
+  // scrollY is kept from scroll events: reading it in the draw loop forces a style and layout pass whenever the page changed something that frame.
+  let sy = scrollY; addEventListener('scroll', () => { sy = scrollY; }, { passive: true });
+  const scrollP = () => { if (!docH) docH = document.documentElement.scrollHeight; const m = docH - innerHeight; return m > 0 ? Math.min(1, Math.max(0, sy / m)) : 0; };
   const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
@@ -211,9 +215,9 @@
       shootingStar(g, t, W, H, 7.5, 11, !!S.E);
       if (S.E) eggSky(g, t, W, H);
       for (const cl of clouds) { const x = Math.round(((cl.x - t * cl.sp) % (W * 1.4) + W * 1.4) % (W * 1.4) - cl.cv.width); g.globalAlpha = cl.a; g.drawImage(cl.cv, x, cl.y); g.globalAlpha = 1; }
-      const off = [Math.round(p * pan * .3), Math.round(p * pan * .6), Math.round(p * pan)], O = S.hero, HK = O ? Math.max(0, 1 - scrollY / (innerHeight * .85)) : 0;
+      const off = [Math.round(p * pan * .3), Math.round(p * pan * .6), Math.round(p * pan)], O = S.hero, HK = O ? Math.max(0, 1 - sy / (innerHeight * .85)) : 0;
       if (HK > 0) { g.globalAlpha = HK; g.drawImage(O.glw, 0, 0); g.globalAlpha = 1; }
-      if (O) { const k = Math.min(1, scrollY / (innerHeight * .55)), want = k * k * (O.PH + 10); O.drop += (want - O.drop) * (reduce ? 1 : .22); if (Math.abs(want - O.drop) < .3) O.drop = want; }
+      if (O) { const k = Math.min(1, sy / (innerHeight * .55)), want = k * k * (O.PH + 10); O.drop += (want - O.drop) * (reduce ? 1 : .22); if (Math.abs(want - O.drop) < .3) O.drop = want; }
       g.drawImage(L[0].cv, -off[0], 0);
       g.drawImage(L[1].cv, -off[1], 0);
       if (S.E) eggCrane(g, t, S.E, off[0]);
