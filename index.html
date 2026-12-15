@@ -222,17 +222,11 @@ p.lead{font-size:19px;line-height:1.55;color:var(--sub);margin:0 0 28px}
 .scr{position:relative;width:100%;aspect-ratio:600/1304;border-radius:32px;overflow:hidden;clip-path:inset(0 round 32px);background:#0b1220}
 .scr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transform:translateX(18%) scale(.98);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.9,.3,1)}
 .scr img.on{opacity:1;transform:none}.scr img.off{opacity:0;transform:translateX(-18%) scale(.98)}
-.tap{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;border:3px solid #fff;background:#ffffff33;opacity:0;pointer-events:none}
-.tap.go{animation:tap .7s ease-out}
 @keyframes tap{0%{opacity:0;transform:scale(1.6)}30%{opacity:1;transform:scale(.8)}100%{opacity:0;transform:scale(1.4)}}
 .glare{position:absolute;inset:10px;border-radius:32px;overflow:hidden;pointer-events:none}
 .glare:after{content:'';position:absolute;top:-10%;bottom:-10%;width:40%;left:-60%;background:linear-gradient(100deg,transparent,#ffffff2a,transparent);transform:skewX(-12deg)}
 .glare.go:after{animation:glare .9s ease-in-out}
 @keyframes glare{to{left:130%}}
-.slot.logslot{--w:max(200px,min(19vw,30vh));width:var(--w);aspect-ratio:1;margin:10px 0 calc(var(--w) * -.15) 30px}
-.screens{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
-.screens span{font-size:13px;font-weight:700;padding:7px 12px;border-radius:999px;background:#ffffff0d;border:1px solid #ffffff1a;color:var(--sub);transition:all .3s}
-.screens span.on{background:#156CF6;color:#fff;border-color:#3D8BFF;box-shadow:0 6px 20px #156cf655}
 /* chat */
 .chat{display:flex;flex-direction:column;gap:10px;margin:22px 0 0}
 .bub{max-width:430px;padding:12px 16px;border-radius:18px;font-size:15px;line-height:1.45}
@@ -363,9 +357,6 @@ main:focus{outline:none}
 .asks button{white-space:nowrap;flex:1 1 calc(50% - 3px);border:1px solid #3d8bff66;background:#3d8bff14;color:#dce8ff;border-radius:999px;padding:7px 12px;font:600 12.5px Roboto;cursor:pointer;transition:all .2s}
 .asks button:hover{background:#3d8bff33;transform:translateY(-1px)}.asks button:disabled{opacity:.35;cursor:default;transform:none}
 /* clickable screen chips */
-.screens button{font:700 13px Roboto;padding:7px 12px;border-radius:999px;background:#ffffff0d;border:1px solid #ffffff1a;color:var(--sub);cursor:pointer;transition:all .3s}
-.screens button:hover{color:#fff;border-color:#3d8bff88}
-.screens button.on{background:#156CF6;color:#fff;border-color:#3D8BFF;box-shadow:0 6px 20px #156cf655}
 
 .oi{width:20px;height:20px;object-fit:contain;vertical-align:-4px;margin-right:6px}
 .sc .ic .oi{width:34px;height:34px;margin:0}
@@ -416,7 +407,7 @@ main:focus{outline:none}
 .plans{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;margin-top:8px;align-items:stretch}
 .plan{position:relative;padding:22px;border-radius:24px;background:#ffffff0a;border:1px solid #ffffff1c}
 .plan.pro{background:linear-gradient(180deg,#1d3d7e,#12224a);border:1.5px solid #3D8BFF;box-shadow:0 20px 60px #156cf633}
-.plan .tag{position:absolute;top:-12px;right:18px;font:400 12px 'Luckiest Guy';letter-spacing:1px;padding:5px 10px;border-radius:999px;background:#ffd45c;color:#3a2500}
+.plans>.tag{z-index:3;font:400 12px 'Luckiest Guy';letter-spacing:1px;padding:5px 10px;border-radius:999px;background:#ffd45c;color:#3a2500;pointer-events:none}.plan .tag{position:absolute;z-index:3;top:-12px;right:18px;font:400 12px 'Luckiest Guy';letter-spacing:1px;padding:5px 10px;border-radius:999px;background:#ffd45c;color:#3a2500}
 .pn{font:700 22px Fredoka}.pn span{font:500 14px Roboto;color:var(--sub)}
 .pp{font:700 40px Fredoka;margin:6px 0 10px}.pp small{font:500 14px Roboto;color:var(--sub);margin-left:6px}
 .ppy{margin:-6px 0 12px;font-size:15px;color:var(--sub)}.ppy b{color:#fff;font-weight:700}.save{display:inline-block;margin-left:8px;padding:3px 10px;border-radius:999px;background:#2fd17a26;border:1px solid #2fd17a66;color:#7CF2B0;font-weight:700;font-size:13px;white-space:nowrap}
@@ -473,8 +464,6 @@ main:focus{outline:none}
   .stage{height:404px;max-width:380px;margin-top:30px}.phone{width:165px}.phone.p1{left:0}.phone.p2{top:46px}
   .phone{border-radius:30px;padding:8px}.scr{border-radius:23px;clip-path:inset(0 round 23px)}
   .phone.p1{transform:rotateY(8deg) rotateZ(-3deg)}.phone.p2{transform:rotateY(-8deg) rotateZ(3deg)}
-  .slot.logslot{position:absolute;right:0;top:-24px;width:var(--side);margin:0}
-  #log h2{padding-right:calc(var(--side) * .78)!important}
   .crewside{margin-top:24px;position:static}.crewside:before{display:none}.board .lip{display:none}.slot.crew{position:absolute;right:4vw;top:86px;width:var(--side);margin:0}
   .stats{gap:8px}.stat b{font-size:24px}.stat img{height:38px}
   .shelf{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -526,7 +515,7 @@ main:focus{outline:none}
 .slot.peek{position:absolute;aspect-ratio:1;z-index:2}
 .planpeek{width:max(150px,min(14vw,22vh));left:50%;bottom:4%;transform:translateX(-50%)}
 #free .copy.ctr{position:relative}
-.freeslot{width:max(110px,min(9vw,15vh));aspect-ratio:1;margin:0 auto 6px}
+.freeslot{--fs:max(150px,min(14vw,23vh));width:var(--fs);aspect-ratio:1;margin:calc(var(--fs) * -.2) auto calc(var(--fs) * -.12)} /* his body is the middle of the box; the empty top and bottom overlap the text */
 /* Phones: Orbi peeks over the top right, so the right phone sits lower to leave him room (owner, 2026-12-12: he covered its screen). */
 @media (max-width:860px){.planpeek{left:auto;right:0;bottom:auto;top:-40px;width:var(--side);transform:none}.stage.plain{height:470px}.stage.plain .phone.p2{top:112px}.freeslot{width:min(34vw,120px)}}
 
@@ -540,7 +529,7 @@ main:focus{outline:none}
 .pn.prolock .protag{font:700 19px/1 Fredoka,Roboto,sans-serif;color:#0F1F2E;margin-left:2px}
 .prolock span:last-child{font:500 15px Roboto;color:var(--sub);margin-left:4px}
 /* Cards sit over the animated skyline (/assets/skyline.js): a solid navy backing under their tint keeps the city lights from showing through. */
-.stat,.freegrid a,.sc,.plan,.ticks li,.tablewrap,.friend,.wlrow,.hint,.ghost,.screens span,.screens button,.pills span,.goals label span{background-color:#0d1526e6}
+.stat,.freegrid a,.sc,.plan,.ticks li,.tablewrap,.friend,.wlrow,.hint,.ghost,.pills span,.goals label span{background-color:#0d1526e6}
 .copy p,.copy li,.fine,.lead,.kicker{text-shadow:0 1px 2px #05080fd9,0 0 12px #05080fb3}.grad{text-shadow:none}
 /* Download buttons on this page (owner's pick B1, 2026-12-11). The shared badge
    styles are in /assets/get/get.css. The first row is as wide as the stats
@@ -607,11 +596,138 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 #hero .slot.big{position:absolute;width:var(--s);max-width:none;margin:0;left:calc(50% - var(--s)/2);top:var(--y)}
 /* The city's dark shade (in skyline.js) stays off on the first screen and comes back below it. */
 #ora-sky .scrim{opacity:var(--away,1)}
+/* Two app screens in real-looking phones, one on each side of Orbi, rising from the bottom edge and
+   turned toward the middle (owner, 2026-12-13): an iPhone with Training, an Android phone with Nutrition.
+   About 70% of each phone shows; the first screen's bottom edge cuts the rest. Computers only. */
+#hero .hph{position:absolute;z-index:5;width:var(--pw);top:var(--py);pointer-events:none}
+#hero .hph.l{left:var(--px)}#hero .hph.r{right:var(--px)}
+#hero .hph i{display:block;animation:bob 6s ease-in-out infinite}#hero .hph.r i{animation-delay:-3s}
+#hero .dev{--w:var(--pw);position:relative;box-sizing:border-box;width:100%;padding:calc(var(--w)*.045);border-radius:calc(var(--w)*.17);transform-style:preserve-3d;
+ background:linear-gradient(115deg,#9aa1ab 0%,#5d636c 18%,#2d3138 40%,#4a4f57 62%,#8d939c 82%,#50555d 100%);
+ box-shadow:0 calc(var(--w)*.12) calc(var(--w)*.3) #000b,0 0 calc(var(--w)*.25) #3d8bff24,inset 0 0 0 1px #ffffff40,inset 0 0 0 calc(var(--w)*.012) #1a1c20}
+#hero .hph.l .dev{transform:perspective(1500px) rotateY(26deg) rotateX(7deg) rotateZ(-2deg)}
+#hero .hph.r .dev{transform:perspective(1500px) rotateY(-26deg) rotateX(7deg) rotateZ(2deg)}
+/* Black glass around the screen, then the screen. */
+#hero .dev .gl{position:relative;padding:calc(var(--w)*.028);border-radius:calc(var(--w)*.135);background:#050608;box-shadow:inset 0 0 0 1px #ffffff14}
+#hero .dev .scr{border-radius:calc(var(--w)*.11);clip-path:inset(0 round calc(var(--w)*.11))}#hero .dev .scr img{opacity:1;transform:none}
+/* Glass glare over the screen. */
+#hero .dev .gl:after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(125deg,#ffffff1f 0%,#ffffff08 28%,transparent 42%,transparent 70%,#ffffff0a 100%)}
+/* Dynamic Island (iPhone) and the punch-hole camera (Android). */
+#hero .dev .isl{position:absolute;z-index:2;left:50%;top:calc(var(--w)*.05);translate:-50% 0;width:calc(var(--w)*.29);height:calc(var(--w)*.085);border-radius:99px;background:#000;box-shadow:inset calc(var(--w)*.09) 0 0 -1px #000,inset 0 0 0 1px #ffffff0d}
+#hero .dev .cam{position:absolute;z-index:2;left:50%;top:calc(var(--w)*.055);translate:-50% 0;width:calc(var(--w)*.06);height:calc(var(--w)*.06);border-radius:50%;background:radial-gradient(circle at 40% 35%,#2a3550 0 18%,#050608 45%);box-shadow:0 0 0 1.5px #111}
+/* Side buttons. */
+#hero .dev b{position:absolute;width:calc(var(--w)*.016);border-radius:2px;background:linear-gradient(90deg,#3a3e45,#a0a6b0,#3a3e45)}
+#hero .hph.l .dev b{left:calc(var(--w)*-.012)}#hero .hph.l .dev b.k{left:auto;right:calc(var(--w)*-.012)}
+#hero .hph.r .dev b{right:calc(var(--w)*-.012)}
+/* The Android phone: flatter corners, matte frame. */
+#hero .dev.and{border-radius:calc(var(--w)*.12);padding:calc(var(--w)*.035);background:linear-gradient(115deg,#7b8089 0%,#43474e 22%,#24272c 45%,#3b3f46 65%,#6d727a 85%,#3d4148 100%)}
+#hero .dev.and .gl{border-radius:calc(var(--w)*.095);padding:calc(var(--w)*.032)}#hero .dev.and .scr{border-radius:calc(var(--w)*.07);clip-path:inset(0 round calc(var(--w)*.07))}
+@media (max-width:860px){#hero .hph{display:none}}#hero.nophones .hph{display:none}
+/* The 3D phones (assets/home/phones3d.js) replace the flat ones when WebGL works. */
+#hero canvas.ph3d{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
+/* The flat phones stand in only where 3D can't run, so they never flash up first. */
+#hero:not(.flat) .hph{display:none}
+/* Under a lifted phone: the screen's name and a dot per screen (click one to show it). */
+#hero .phlabel{position:absolute;z-index:6;bottom:6px;transform:translate(-50%,6px);display:flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;background:#0b1730d9;border:1px solid #3d8bff55;font:700 12px Roboto,sans-serif;color:#cfe0ff;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#hero .phlabel.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#hero .phlabel b{margin-right:3px;font-weight:700}
+#hero .phlabel i{width:7px;height:7px;border-radius:2px;background:#ffffff40;cursor:pointer}#hero .phlabel i.on{background:#5aa2ff;box-shadow:0 0 6px #5aa2ff}
+/* Section phones in 3D: the flat ones stay for phones and browsers without WebGL. */
+.stage canvas.ph3d-sc{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.stage.ph3d-on .tilt{display:none}
+/* Customize: the text on top, the lineup across the full width under it. */
+#style{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);align-items:stretch;gap:0;padding-bottom:0;height:100vh}
+#style .stage.lineup{max-width:none;width:100%;height:auto;min-height:420px;align-self:stretch;justify-self:stretch;margin-top:4px;scale:none}
+#style{padding-top:92px;padding-bottom:0}
+#style .stage.lineup.pick{cursor:pointer}#style .stage.lineup{cursor:grab;touch-action:pan-y;outline:none}#style .stage.lineup.dragging{cursor:grabbing}
+.lineup-arrow{position:absolute;z-index:7;width:40px;height:40px;border-radius:50%;border:1px solid #3d8bff66;background:#0b1730cc;color:#cfe0ff;font:700 26px/1 Roboto,sans-serif;cursor:pointer;transition:background .2s,border-color .2s}
+.lineup-arrow:hover,.lineup-arrow:focus-visible{background:#156CF6;border-color:#5aa2ff;color:#fff}.lineup-arrow.l{left:calc(50% - 150px)}.lineup-arrow.r{left:calc(50% + 110px)}
+
+#style .czp{justify-content:center;margin:12px auto 0;max-width:none;gap:6px}#style .czp span{font-size:12px;padding:5px 10px}#style .lead{max-width:700px;font-size:16px;margin-top:8px}#style h2{font-size:clamp(30px,3.3vw,44px);margin-top:4px}#style .kicker{font-size:12px}
+.oportal.front{z-index:6}.mindfx{position:absolute;left:0;top:0;z-index:4;pointer-events:none;image-rendering:pixelated;transform-origin:0 0}.mindfx.front{z-index:6}.mem{position:absolute;left:0;top:0;display:flex;align-items:center;gap:9px;padding:8px 13px 8px 9px;border-radius:12px;background:rgba(12,24,58,.8);border:1px solid rgba(90,150,255,.3);box-shadow:0 8px 24px rgba(0,10,40,.5);color:#fff;pointer-events:none;white-space:nowrap;will-change:transform,opacity;transition:border-color .3s,box-shadow .3s,background-color .3s}.mem img{width:26px;height:26px}.mem small{display:block;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:#8fb6ff;font-weight:700}.mem b{display:block;font-size:14px;font-weight:800}.mem.lit{border-color:#7cc4ff;background-color:rgba(26,62,140,.92);box-shadow:0 0 0 1px #7cc4ff66,0 0 30px rgba(80,170,255,.6)}@media (max-width:860px){.mindfx,.mem{display:none}}.chip3d{position:absolute;left:0;top:0;z-index:3;display:block;padding:11px 14px 12px;border-radius:14px;background:linear-gradient(180deg,rgba(18,34,78,.88),rgba(10,20,50,.88));border:1px solid rgba(90,150,255,.35);box-shadow:0 12px 32px rgba(0,10,40,.55),0 0 24px rgba(42,134,255,.22);color:#fff;pointer-events:none;white-space:nowrap;opacity:0;scale:.85;transition:opacity .5s,scale .5s cubic-bezier(.2,1.4,.4,1)}.chip3d.in{opacity:1;scale:1}.chip3d small{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#8fb6ff;font-weight:700;margin-bottom:4px}.chip3d>b{display:block;font-size:18px;font-weight:800}.chip3d b em,.chip3d>b em{font-style:normal;font-weight:600;font-size:13px;color:#a9c4f0}.chip3d .mac{display:flex;gap:3px;height:7px;margin:8px 0 6px;width:200px}.chip3d .mac i{border-radius:2px}.chip3d .leg{display:flex;gap:10px;font-size:11.5px;color:#c9d9f5}.chip3d .leg u{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:4px;vertical-align:0}.chip3d .grades{display:flex;gap:5px;margin:2px 0 8px}.chip3d .grades i{font-style:normal;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;border:1.5px solid #ffffff26;color:#ffffff59;font-weight:800;font-size:15px}.chip3d .grades i.on{border-color:#4fd1c5;color:#0b2a2a;background:#4fd1c5;box-shadow:0 0 14px #4fd1c588}.chip3d .pts{display:flex;gap:12px;font-size:12px;color:#c9d9f5}.chip3d .pts b{color:#4fd1c5;font-size:14px}.chip3d .lifts{display:grid;grid-template-columns:auto auto auto;gap:3px 12px;font-size:13px;align-items:baseline}.chip3d .lifts span{color:#c9d9f5}.chip3d .lifts em{font-style:normal;font-weight:700}.chip3d .lifts b{color:#5fd28a;font-weight:800;text-align:right}.chip3d .why{font-size:12px;color:#c9d9f5;margin-top:3px}.chip3d .why s{color:#ffffff66;margin-right:4px}.chip3d .why .ok{color:#5fd28a;font-weight:700}.chipburn{position:absolute;left:0;top:0;z-index:4;pointer-events:none;image-rendering:pixelated}.refs{position:relative;z-index:6;grid-column:1/-1}.refhead{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 8px}.refcap{font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#8fb6ff}.refcount{font:600 12px/1 Inter,system-ui,sans-serif;color:#7f93b4}.refcount b{color:#fff;font-size:15px}.rwin{position:relative;overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-mask:linear-gradient(90deg,transparent 4.5%,#000 4.5%,#000 95.5%,transparent 95.5%);mask:linear-gradient(90deg,transparent 4.5%,#000 4.5%,#000 95.5%,transparent 95.5%)}.rwin.drag{cursor:grabbing}.refs .row{display:flex;width:max-content;padding:10px 0 18px;will-change:transform}.refs .set{display:flex;gap:18px;padding-right:18px}.refpix{position:absolute;left:0;top:0;pointer-events:none;z-index:7;image-rendering:pixelated}.sideportal{position:absolute;left:0;top:0;width:0;height:0;z-index:-1;pointer-events:none}.sideportal .oportal,.sideportal .oportal.front{z-index:auto}.ref{position:relative;display:flex;flex-direction:column;gap:4px;width:410px;min-height:min(262px,30vh);padding:15px 19px 13px 22px;border-radius:8px;color:#1b2433;background:linear-gradient(180deg,#fcfbf7,#f0ece2);box-shadow:0 14px 34px #000a,inset 0 0 0 1px #fff;transition:transform .3s,box-shadow .3s}.ref::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;border-radius:8px 0 0 8px;background:#3d8bff}.ref.star::before{background:#e0a400}.rmos{position:absolute;left:0;top:0;pointer-events:none;image-rendering:pixelated;z-index:3;display:none}.rwin:not(.drag) .ref:hover{transform:translateY(-5px) rotate(-.5deg);box-shadow:0 22px 40px #000c,inset 0 0 0 1px #fff}.ref .rt{display:flex;gap:8px;align-items:center;font:800 10.5px/1 Inter,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase}.ref .rt i{font-style:normal;color:#1f4fd1;background:#e3ebfb;padding:4px 7px;border-radius:4px}.ref.star .rt i{color:#7a5400;background:#f8eccb}.ref b{font:600 18.5px/1.32 Georgia,'Times New Roman',serif;color:#111827;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;margin-top:8px;max-height:5.28em}.ref .ra{border-top:1px solid #d9d4c7;padding-top:7px;margin-top:auto;font:500 12.5px/1.3 Georgia,serif;color:#3b4658;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ref .rj{font:500 12.5px/1.3 Georgia,serif;color:#3b4658}.ref .rj em{font-style:italic}.ref .ru{margin-top:4px;font:700 12px/1.35 Inter,system-ui,sans-serif;color:#1f4fd1}.ref .ru s{text-decoration:none;font-weight:500;color:#5b6b85}.ref .rd{font:500 10.5px/1.2 ui-monospace,Menlo,monospace;color:#8a93a3;margin-top:2px}@media (max-width:860px){.rwin{-webkit-mask:none;mask:none}.refs{margin:26px -6vw 0;padding:0 6vw}.ref{width:300px;min-height:0}.ref b{font-size:15px}.refhead{flex-direction:column;gap:6px}}@media (min-width:861px){#science{grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:end;row-gap:0;column-gap:3vw;padding:82px 7vw 20px}#science{grid-template-rows:auto auto auto auto auto auto}#science>.copy{display:contents}#science .kicker{align-self:end}#science .lead{align-self:start}#science .kicker,#science h2,#science .lead{grid-column:1;position:relative;z-index:6}#science .kicker{grid-row:1}#science h2{grid-row:2;margin-bottom:10px}#science .lead{grid-row:3;max-width:720px;margin:0}#science .slot{grid-column:2;grid-row:1/4;width:min(22vw,34vh);margin-right:3vw;margin-top:calc(min(22vw,34vh) * -.3 - 26px);margin-bottom:calc(min(22vw,34vh) * -.3 + 26px);justify-self:end;align-self:center}#science .refs{grid-row:5;margin:22px -7vw 0}#science .ref{min-height:clamp(220px,100vh - 520px,295px)}#science .ref b{font-size:20px;-webkit-line-clamp:5;max-height:6.6em}#science .refhead{padding:0 7vw}#science .sci{grid-row:4;grid-column:1/-1;position:relative;z-index:6;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:24px}#science .sc{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;padding:24px 18px;border-radius:16px}#science .sc .ic{grid-row:1/3}#science .sc .ic .oi{width:36px;height:36px}#science .sc b{margin:0 0 3px;font-size:16px}#science .sc p{font-size:13px;line-height:1.4}#science .fine{grid-row:6;grid-column:1/-1;text-align:center;margin-top:6px;position:relative;z-index:6}}
+
+/* Rewards: Orbi levels up */
+.xphud{position:fixed;left:0;top:0;z-index:7;pointer-events:none;display:flex;align-items:center;gap:8px;padding:6px 11px 6px 8px;border-radius:12px;background:#0b1530e6;border:1.5px solid #3d8bff88;box-shadow:0 8px 24px #000a,0 0 18px #3d8bff44;opacity:0;transition:opacity .4s;white-space:nowrap}
+.xphud.on{opacity:1}.xphud .lv{font:400 13px 'Luckiest Guy';color:#ffd45c;letter-spacing:.5px}.xphud .lv b{font-weight:400;font-size:17px;margin-left:2px}
+.xphud .bar{width:92px;height:8px;border-radius:4px;background:#ffffff1a;overflow:hidden}.xphud .bar i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#3d8bff,#7cc4ff)}
+.xphud .xpn{font:700 11px Inter,system-ui,sans-serif;color:#a9c4f0}.xphud .xpn b{color:#fff}
+.xphud.framed{border-color:#e9c46a;box-shadow:0 8px 24px #000a,0 0 22px #ffd45c66,inset 0 0 0 1px #fff3c455}
+.orbiring{position:fixed;left:0;top:0;z-index:4;pointer-events:none;opacity:0;scale:.5;transition:opacity .6s,scale .8s cubic-bezier(.2,1.5,.4,1)}
+.orbiring img{width:100%;height:100%;object-fit:contain;animation:spinr 18s linear infinite;filter:drop-shadow(0 0 18px #ffd45c88)}
+.orbiring.on{opacity:.95;scale:1}@keyframes spinr{to{rotate:360deg}}
+.orbititle{position:fixed;left:0;top:0;z-index:6;pointer-events:none;width:170px;opacity:0;scale:.4;transition:opacity .4s,scale .6s cubic-bezier(.2,1.6,.4,1)}
+.orbititle.on{opacity:1;scale:1}.orbititle img{width:100%;display:block}.orbititle b{position:absolute;left:19%;right:19%;top:0;bottom:0;display:grid;place-items:center;font:400 19px 'Luckiest Guy';color:#f4f1ef;letter-spacing:.6px;-webkit-text-stroke:1px #121d23}
+.xpfx{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:6;pointer-events:none}.xpfx.behind{z-index:4}
+.unlock{position:absolute;left:0;top:0;z-index:61;translate:-50% 0;pointer-events:none;padding:6px 12px;border-radius:999px;background:linear-gradient(180deg,#ffe17d,#f2b632);color:#3a2500;font:400 13px 'Luckiest Guy';letter-spacing:.6px;box-shadow:0 6px 18px #000a,0 0 18px #ffd45c88;white-space:nowrap}
+.unlock.big{font-size:20px;padding:9px 18px}
+.xpbit{position:fixed;z-index:60;width:7px;height:7px;margin:-3px 0 0 -3px;pointer-events:none;background:#7cc4ff;box-shadow:0 0 6px currentColor}.xpbit.gold{background:#ffd45c;width:8px;height:8px}
+.themebg{position:absolute;inset:0;z-index:0;pointer-events:none;background:url(/assets/home/theme_olympus.webp) center/cover;opacity:0;transition:opacity 1.6s;-webkit-mask:radial-gradient(70% 70% at 30% 50%,#000 20%,transparent 75%);mask:radial-gradient(70% 70% at 30% 50%,#000 20%,transparent 75%)}
+#rewards.olympus .themebg{opacity:.42}
+.cmp tr th,.cmp tr td{transition:background-color .25s}.cmp td.us.ping{animation:usping .7s ease-out}@keyframes usping{0%{background-color:#3d8bff70}100%{background-color:#156cf62a}}
+.live{transition:opacity .35s}.live.off{opacity:0}.youtag{margin-left:12px;font-size:12px;font-weight:800;color:#a9c4f0;background:#3d8bff22;border:1px solid #3d8bff55;border-radius:999px;padding:6px 12px}.friend.me{border-color:#3d8bff66;background:#156cf61a}
+#gym .friend{padding-top:9px;padding-bottom:9px}.lr.tick em{animation:lrtick .5s ease-out}@keyframes lrtick{0%{color:#7CF2B0;text-shadow:0 0 10px #2fd17a}100%{}}.lr.passed{animation:lrpass .9s ease-out}@keyframes lrpass{0%{box-shadow:0 0 0 1px #7CF2B0,0 0 22px #2fd17a88}100%{box-shadow:0 0 0 0 transparent}}
+@media (min-width:861px) and (max-height:760px){#science .ref b{-webkit-line-clamp:3;max-height:3.96em;font-size:17.5px}.refs .row{padding:8px 0 14px}}
+@media (min-width:861px) and (max-height:780px){#science .sc{padding:9px 14px}#science .sc p{display:none}#science .sc .ic{grid-row:1}#science h2{margin-bottom:4px}#science .lead{font-size:15px}}
+/* Pricing */
+.bill{position:relative;display:inline-flex;align-self:flex-start;margin:12px 0 2px;padding:3px;border-radius:999px;background:#0b1530;border:1px solid #ffffff1f}
+.bill button{flex:1 1 0;min-width:88px;position:relative;z-index:1;border:0;background:none;color:#a9c4f0;font:700 13px Inter,system-ui,sans-serif;padding:7px 14px;border-radius:999px;cursor:pointer;transition:color .25s}
+.bill button.on{color:#fff}.bill i{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:linear-gradient(180deg,#3D8BFF,#156CF6);box-shadow:0 4px 14px #156cf666;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.bill.yr i{transform:translateX(100%)}
+.pp .num{display:inline-flex;height:1em;line-height:1em;overflow:hidden;vertical-align:-.12em}.pp .dg{display:inline-block;height:1em;overflow:hidden}
+.pp .dg>span{display:flex;flex-direction:column;transform:translateY(calc(var(--n) * -1em))}.pp .dg i{font-style:normal;height:1em;line-height:1em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.plan::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(320px circle at var(--sx,50%) var(--sy,0),#5aa0ff22,transparent 65%)}
+.plan:hover::before{opacity:1}
+.plan.pro .cta{position:relative;overflow:hidden}.plan.pro .cta::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffff55 50%,transparent 65%);transform:translateX(-120%);animation:sheen 4.5s ease-in-out 1.5s infinite}
+@keyframes sheen{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+/* Social: a cheer lands */
+.cheerring{position:absolute;inset:-6px;border-radius:50%;border:2px solid #7cc4ff;animation:ring .8s ease-out forwards;pointer-events:none}
+@keyframes ring{from{transform:scale(.7);opacity:1}to{transform:scale(1.7);opacity:0}}
+.cheerplus{position:absolute;left:50%;top:-8px;translate:-50% 0;white-space:nowrap;font-size:12px;font-weight:800;color:#ffd45c;text-shadow:0 2px 8px #000;pointer-events:none}
+.emoji{left:0;top:0}
+/* Free tools: live previews */
+.freegrid a.hasdemo{position:relative;overflow:hidden}
+.tdemo{position:absolute;right:14px;top:14px;width:84px;height:38px;display:grid;place-items:center end;opacity:.5;transition:opacity .3s}
+.freegrid a.play .tdemo,.freegrid a.auto .tdemo{opacity:1}
+.d-1rm{font:700 11px Inter,system-ui,sans-serif;color:#a9c4f0;text-align:right;line-height:1.25}.d-1rm em{font-style:normal;display:block}.freegrid .d-1rm b{display:block;font:800 15px Inter,system-ui,sans-serif;color:#fff;opacity:.35}
+.play .d-1rm b,.auto .d-1rm b{animation:pop1 1.6s ease forwards}@keyframes pop1{0%{opacity:.2;transform:translateY(6px)}40%,100%{opacity:1;transform:none;color:#ffd45c}}
+.d-rpe{display:grid;grid-template-columns:repeat(5,12px);gap:3px}.d-rpe i{height:9px;border-radius:2px;background:#3d8bff33}
+.play .d-rpe i,.auto .d-rpe i{animation:heat 1.6s ease calc(var(--i) * 60ms) both}@keyframes heat{50%{background:#5aa0ff}100%{background:#3d8bff66}}
+.d-plate{position:relative;width:84px;height:36px}.d-plate .bar{position:absolute;left:0;right:0;top:16px;height:4px;border-radius:2px;background:#cfd8e6}
+.d-plate .p{position:absolute;top:50%;width:5px;border-radius:2px;translate:0 -50%;opacity:0;transition:transform .5s cubic-bezier(.3,1.4,.5,1),opacity .3s}.play .d-plate .p,.auto .d-plate .p{opacity:1}
+.d-plate .p45{height:34px;background:#3d8bff}.d-plate .p25{height:26px;background:#2fd17a}.d-plate .p10{height:18px;background:#ffd45c}
+.d-plate .l.p45{left:24px}.d-plate .l.p25{left:18px}.d-plate .l.p10{left:12px}.d-plate .r.p45{right:24px}.d-plate .r.p25{right:18px}.d-plate .r.p10{right:12px}
+.d-plate .l{transform:translateX(-40px)}.d-plate .r{transform:translateX(40px)}
+.play .d-plate .p,.auto .d-plate .p{transform:none}.play .d-plate .p25,.auto .d-plate .p25{transition-delay:.12s}.play .d-plate .p10,.auto .d-plate .p10{transition-delay:.24s}
+.d-vol{display:flex;align-items:flex-end;gap:5px;height:36px}.d-vol i{width:9px;height:20%;border-radius:2px 2px 0 0;background:#3d8bff88;transition:height .6s cubic-bezier(.3,1.3,.5,1) calc(var(--i) * 70ms)}
+.play .d-vol i,.auto .d-vol i{height:var(--h);background:#5aa0ff}
+.d-dots svg{width:66px;height:38px}.d-dots .arc{stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset 1s ease}.d-dots .needle{transform-origin:30px 30px;transform:rotate(-80deg);transition:transform 1s cubic-bezier(.3,1.3,.5,1)}
+.play .d-dots .arc,.auto .d-dots .arc{stroke-dashoffset:22}.play .d-dots .needle,.auto .d-dots .needle{transform:rotate(48deg)}
+.d-lift{position:relative;width:70px;height:38px}.d-lift .bar{position:absolute;left:0;right:0;top:20px;height:3px;background:#cfd8e6;border-radius:2px}
+.d-lift .pl{position:absolute;top:11px;width:6px;height:21px;border-radius:2px;background:#3d8bff}.d-lift .l{left:8px}.d-lift .r{right:8px}
+.play .d-lift,.auto .d-lift{animation:rep 1.2s ease-in-out 2}@keyframes rep{50%{transform:translateY(-10px)}}
+.d-rank{display:flex;gap:4px}.d-rank i{width:8px;height:8px;border-radius:2px;background:#ffffff22}
+.play .d-rank i,.auto .d-rank i{animation:rank 1.8s ease calc(var(--i) * 110ms) both}@keyframes rank{40%,100%{background:#ffd45c;box-shadow:0 0 8px #ffd45c88}}
+/* Footer: the QR scans */
+.qmini{position:relative}.qmini::after{content:'';position:absolute;inset:7px;border-radius:6px;background:linear-gradient(180deg,transparent,#3d8bff88 50%,transparent) no-repeat;background-size:100% 28%;animation:scan 2.6s ease-in-out infinite;pointer-events:none;mix-blend-mode:multiply}
+@keyframes scan{0%{background-position:0 -40%}100%{background-position:0 140%}}
+@media (prefers-reduced-motion:reduce){.plan.pro .cta::after,.qmini::after{animation:none;display:none}}
+.pixburn{position:absolute;left:0;top:0;z-index:7;pointer-events:none;transform-origin:0 0;image-rendering:pixelated}.psyfx{position:absolute;left:0;top:0;z-index:4;pointer-events:none;transform-origin:0 0}.psyfx.front{z-index:7}@media (prefers-reduced-motion:reduce){.chip3d{transition:none}}.oportal{position:absolute;left:0;top:0;z-index:4;display:none;pointer-events:none;image-rendering:pixelated;transform-origin:0 0;will-change:transform}
+.lineup-name{position:absolute;z-index:3;transform:translate(-50%,0);padding:5px 12px;border-radius:999px;background:#0b1730d9;border:1px solid #3d8bff55;font:700 13px Roboto,sans-serif;color:#cfe0ff;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
+.lineup-name.on{opacity:1}
+@media (max-width:860px){#style .stage.lineup{display:none}}
+/* Orbi peeks in from a corner of these stages, so he doesn't cover the phones' screens. */
+@media (min-width:861px){#food .stage.ph3d-on .planpeek,#plan .stage.ph3d-on .planpeek{left:-25%;transform:none;bottom:2%}}#hero.nophones canvas.ph3d{display:none}
+@media (max-width:860px){#hero canvas.ph3d{display:none}}
+/* The entrance plays whenever the first screen comes into view: on load and on every way back up. */
 @media (prefers-reduced-motion:no-preference){
- #hero h1 .w{animation:wIn .75s var(--d) cubic-bezier(.25,1.6,.45,1) backwards}
- #hero .lead{animation:up .7s .95s cubic-bezier(.2,.8,.2,1) backwards}
- #hero .badges a{animation:pop .6s 1.1s cubic-bezier(.25,1.5,.45,1) backwards}#hero .badges a+a{animation-delay:1.2s}
- #hero .mrow{animation:up .6s 1.35s ease-out backwards}}
+ #hero.play h1 .w{animation:wIn .75s var(--d) cubic-bezier(.25,1.6,.45,1) backwards}
+ #hero.play .lead{animation:up .7s .95s cubic-bezier(.2,.8,.2,1) backwards}
+ #hero.play .badges a{animation:pop .6s 1.1s cubic-bezier(.25,1.5,.45,1) backwards}#hero.play .badges a+a{animation-delay:1.2s}
+ #hero.play .mrow{animation:up .6s 1.35s ease-out backwards}
+ #hero.play .hph.l{animation:inL .9s .2s cubic-bezier(.2,1.2,.35,1) backwards}#hero.play .hph.r{animation:inR .9s .32s cubic-bezier(.2,1.2,.35,1) backwards}}
+@keyframes inL{from{opacity:0;transform:translate(-60px,50px) rotate(-8deg) scale(.9)}}
+@keyframes inR{from{opacity:0;transform:translate(60px,50px) rotate(8deg) scale(.9)}}
 @keyframes wIn{from{opacity:0;transform:translateY(.55em) scale(.6) rotate(-6deg)}60%{opacity:1}}
 @keyframes up{from{opacity:0;transform:translateY(16px)}}
 @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.85)}}
@@ -622,20 +738,50 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
  #hero p.lead{font-size:16.5px;margin:12px auto 16px;max-width:21em}#hero .brow{--b:46px}#hero .brow .badges{flex-wrap:nowrap}
  #hero .slot.big{order:0}
 }
+
+/* Why Ora: one highlight bar per row, the table glowing while it runs (owner, 2026-12-14) */
+.tablewrap{position:relative;transition:box-shadow .45s,border-color .45s}
+.tablewrap.sweeping{border-color:#5aa0ff99;box-shadow:0 0 0 1px #3d8bff55,0 0 42px #3d8bff59,0 0 120px #156cf633}
+.hlbar{position:absolute;left:0;right:0;top:0;height:0;opacity:0;pointer-events:none;z-index:2;overflow:hidden;mix-blend-mode:screen;background:linear-gradient(90deg,#3d8bff10,#3d8bff40 18%,#5aa0ff4d 50%,#3d8bff40 82%,#3d8bff10);box-shadow:inset 0 1px 0 #8ec5ffb0,inset 0 -1px 0 #8ec5ffb0,0 0 26px #3d8bff70}
+.hlbar::after{content:'';position:absolute;top:0;bottom:0;left:0;width:26%;background:linear-gradient(90deg,transparent,#bfe3ff55,transparent);animation:hlshine 1.2s linear infinite}
+@keyframes hlshine{from{transform:translateX(-100%)}to{transform:translateX(400%)}}
+.cmp tr.hl th{color:#fff;text-shadow:0 0 12px #5aa0ffcc}
+/* Train together: +XP rising off a name */
+.xpf{position:absolute;left:0;top:0;z-index:30;pointer-events:none;white-space:nowrap;font:700 13px/1 Fredoka,system-ui,sans-serif;color:#7CF2B0;text-shadow:0 0 10px #2fd17a,0 1px 0 #0a2a18}
+/* Pricing: light running round the Pro card, the cards tilting toward the pointer, sparks on a switch */
+@property --pa{syntax:'<angle>';inherits:false;initial-value:0deg}
+.plans{perspective:1100px}.plans .plan{transition:rotate .5s cubic-bezier(.2,.8,.3,1)}
+.plan.pro::after{content:'';position:absolute;inset:-3px;border-radius:27px;padding:3.5px;pointer-events:none;background:conic-gradient(from var(--pa),transparent 0deg 70deg,#1f6fff 110deg,#8ec5ff 146deg,#fff 155deg,#8ec5ff 162deg,transparent 180deg 250deg,#1f6fff 290deg,#8ec5ff 326deg,#fff 335deg,#8ec5ff 342deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:prorun 4.4s linear infinite;filter:drop-shadow(0 0 5px #5aa0ff) drop-shadow(0 0 12px #3d8bff)}
+@keyframes prorun{to{--pa:360deg}}
+.spk{position:absolute;left:0;top:0;width:6px;height:6px;pointer-events:none;z-index:5}
+@media (prefers-reduced-motion:reduce){.plan.pro::after{animation:none;opacity:0}.hlbar::after{animation:none}}
+
+/* Rewards: the flash at level 50 */
+.lvflash{position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;mix-blend-mode:screen}
+
+/* Download: a scan line running down the QR code */
+.qscan{position:absolute;left:7px;right:7px;top:7px;height:3px;pointer-events:none;border-radius:2px;background:#3d8bff;box-shadow:0 0 10px 2px #3d8bffaa,0 0 2px #fff;animation:qscan 2.4s ease-in-out infinite;opacity:.9}
+@keyframes qscan{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(var(--qh,60px) - 3px))}}
+/* Questions: a blinking pixel cursor while an answer types itself out */
+.faq .tgh{visibility:hidden}.faq .tcur{position:relative;display:inline-block;width:0;height:1em;vertical-align:-2px}.faq .tcur::after{content:'';position:absolute;left:1px;top:1px;width:.5em;height:.9em;background:#5aa0ff;animation:blink .5s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.qscan{display:none}}
 </style><link rel="stylesheet" href="/assets/get/get.css?v=2026-12-11b"><script src="/assets/get/get.js?v=2026-12-11"></script>
+<link rel="preload" as="image" href="/assets/home/ph/ios-training.webp?v=2026-12-13" media="(min-width:861px)" crossorigin><link rel="preload" as="image" href="/assets/home/ph/and-nutrition.webp?v=2026-12-13" media="(min-width:861px)" crossorigin>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
 <script>(function(){function f(){var b=innerWidth<=860?1:Math.max(1,Math.min(innerWidth/1500,innerHeight/940,1.8));document.documentElement.style.setProperty('--big',b.toFixed(3))}f();addEventListener('resize',f)})()</script>
-<nav><a href="/" class="home"><img src="/assets/home/ora_logo.webp" alt="Ora"></a><a class="l" href="#coach">Orbi</a><a class="l" href="#food">Food</a><a class="l" href="#plan">Plans</a><a class="l" href="#science">Science</a><a class="l" href="#rewards">Rewards</a><a class="l" href="#pro">Pricing</a><a class="l" href="#free">Free Tools</a><a class="cta" href="/get/" data-get>Get Ora</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
+<nav><a href="/" class="home"><img src="/assets/home/ora_logo.webp" alt="Ora"></a><a class="l" href="#coach">Orbi</a><a class="l" href="#style">Customize</a><a class="l" href="#food">Food</a><a class="l" href="#plan">Plans</a><a class="l" href="#science">Science</a><a class="l" href="#rewards">Rewards</a><a class="l" href="#pro">Pricing</a><a class="l" href="#free">Free Tools</a><a class="cta" href="/get/" data-get>Get Ora</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
 <div id="orbi" role="img" aria-label="Orbi, Ora's coach. Drag to spin him, tap to make him hop."></div>
 
 <main id="main" tabindex="-1">
-<section id="hero" data-hue="#0b2a6b"><div class="copy">
+<section id="hero" class="play" data-hue="#0b2a6b"><div class="copy">
   <h1><span class="line"><span class="w" style="--d:0.15s">One</span> <span class="w" style="--d:0.20s">app</span> <span class="w" style="--d:0.25s">to</span> <span class="w" style="--d:0.30s">eat,</span> <span class="w" style="--d:0.35s">lift</span> <span class="w" style="--d:0.40s">and</span> <span class="w" style="--d:0.45s">level</span> <span class="w" style="--d:0.50s">up.</span></span><br><span class="line b"><span class="w" style="--d:0.62s">With</span> <span class="w" style="--d:0.67s">a</span> <span class="w" style="--d:0.72s">coach</span> <span class="w" style="--d:0.77s">that</span> <span class="w" style="--d:0.82s">sees</span> <span class="w" style="--d:0.87s">it</span> <span class="w" style="--d:0.92s">all.</span></span></h1>
   <p class="lead"><b>Orbi</b>, your AI coach, reads your lifts and your food together. Every workout earns XP, and your friends can push you in leagues and duels.</p>
   <div class="brow"><div class="badges"><a class="ios" href="https://apps.apple.com/app/id6777463062"><img src="/assets/get/app-store.svg" alt="Download on the App Store" width="180" height="60"></a><a class="and" href="https://play.google.com/store/apps/details?id=com.oracoach.app"><img src="/assets/get/google-play.png" alt="Get it on Google Play" width="201" height="60"></a></div></div>
   <div class="mrow"><a class="meet" href="#coach">Meet Orbi ↓</a><span class="micro">Free on iPhone · Early access on Android</span></div>
-</div><div class="slot big" data-slot></div></section>
+</div><div class="slot big" data-slot></div>
+<div class="hph l" aria-hidden="true"><i><div class="dev ios"><b style="top:19%;height:5%"></b><b style="top:27%;height:9%"></b><b style="top:38%;height:9%"></b><b class="k" style="top:30%;height:13%"></b><div class="gl"><div class="isl"></div><div class="scr"><img src="/assets/home/ph/ios-training.webp?v=2026-12-13" alt="" loading="eager"></div></div></div></i></div><div class="hph r" aria-hidden="true"><i><div class="dev and"><b style="top:22%;height:8%"></b><b style="top:34%;height:15%"></b><div class="gl"><div class="cam"></div><div class="scr"><img src="/assets/home/app_nutrition.webp?v=2026-12-08" alt="" loading="eager"></div></div></div></i></div></section>
 <script>
 // First screen: Orbi stands under the text on his pole. On short or narrow screens he shrinks so the
 // text never covers him and his feet stay on screen. The skyline redraws the pole when this changes.
@@ -649,6 +795,12 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
     const top = Math.max((ph ? .47 : .44) * vh, copy.offsetTop + copy.offsetHeight + 14);
     if (top + .631 * s > feet) s = Math.max(120, (feet - top) / .631);
     hero.style.setProperty('--s', s.toFixed(1) + 'px'); hero.style.setProperty('--y', (top - .195 * s).toFixed(1) + 'px');
+    // The side phones never reach into Orbi's body (about 72% of his box wide, centred) and start
+    // below the text. They rise from the bottom edge with about 70% showing.
+    const ar = .478, below = copy.offsetTop + copy.offsetHeight + 30, room = .5 * vw - .36 * s - 30;
+    const pw = Math.min((vh - below) / .7 * ar, room * .9, 380), py = Math.max(below, vh - .7 * pw / ar), px = Math.max(16, (room - pw) * .5);
+    hero.style.setProperty('--pw', Math.max(0, pw).toFixed(1) + 'px'); hero.style.setProperty('--px', px.toFixed(1) + 'px'); hero.style.setProperty('--py', py.toFixed(1) + 'px'); hero.style.setProperty('--ptop', (copy.offsetTop + h1.offsetTop + h1.offsetHeight).toFixed(1) + 'px');
+    hero.classList.toggle('nophones', pw < 150);
     dispatchEvent(new Event('ora-hero-layout'));
   };
   lay(); addEventListener('resize', () => { clearTimeout(to); to = setTimeout(lay, 150); }); if (document.fonts) document.fonts.ready.then(lay);
@@ -658,7 +810,6 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 </script>
 
 <section id="coach" data-hue="#0e3a8a"><div class="slot mid" data-slot></div><div class="copy">
-  <div class="kicker">Ora Pro · Meet Orbi</div>
   <h2>A private coach <span class="grad">in your pocket.</span></h2>
   <p class="lead">Orbi knows every set you've logged, what you eat, your goals, injuries and equipment, so it can tell you why a lift stalls. It plans, adjusts while you lift, and explains every change. You always have the last word. Try asking it something.</p>
   <div class="chatwin" id="chatwin">
@@ -669,8 +820,13 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
   <div class="pills"><span><img class="oi" src="/assets/home/icons/training.webp" alt="">Adjusts mid-session</span><span><img class="oi" src="/assets/home/icons/notes.webp" alt="">Remembers you</span><span><img class="oi" src="/assets/home/icons/calendar.webp" alt="">Weekly check-in</span></div>
 </div></section>
 
+<section id="style" data-hue="#1f2470"><div class="copy ctr">
+  <h2>Your app, <span class="grad">your look.</span></h2>
+  <p class="lead">Earn themes that recolor the whole app, then make your profile yours.</p>
+  <div class="pills czp"><span>App Themes</span><span>Card Frames</span><span>Avatar Rings</span><span>Profile Song</span><span>Gym Personality</span><span>Prompts</span></div>
+</div><div class="stage lineup"></div></section>
+
 <section id="food" data-hue="#0d4360"><div class="copy">
-  <div class="kicker">New · One coach for training and food</div>
   <h2>Your food, <span class="grad">next to your lifts.</span></h2>
   <p class="lead">Log what you eat, and Ora sets daily targets for calories, protein, carbs and fat. With Pro, Orbi reads your food log next to your training, so it can spot that a stalled bench lines up with eating under your calorie target 5 of the last 7 days.</p>
   <ul class="ticks">
@@ -681,27 +837,26 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
   </ul>
   <div class="fine">Keep a Food Streak, and send a Fuel High Five when a friend hits their food targets. Sharing is off until you turn it on, and friends never see your foods, calories or macros. Food numbers are estimates; Ora gives training and nutrition guidance, not medical advice.</div>
 </div><div class="stage plain"><div class="slot peek planpeek" data-slot></div><div class="tilt">
-  <div class="phone p1"><div class="scr"><img class="on" src="/assets/home/app_nutrition.webp?v=2026-12-08" alt="Ora's Nutrition tab: a 12-day Food Streak, today's calories, protein, carbs and fat against their targets, and the food diary" loading="lazy" decoding="async"></div><i class="glare"></i></div>
-  <div class="phone p2"><div class="scr"><img class="on" src="/assets/home/app_snap_meal.webp?v=2026-12-08" alt="Snap a Meal: Orbi's estimate from a lunch photo, with each food listed to check before you log it" loading="lazy" decoding="async"></div><i class="glare"></i></div>
+  <div class="phone p1"><div class="scr"><img class="on" src="/assets/home/ph/ios-snap.webp?v=2026-12-13" alt="Snap a Meal: Orbi's estimate from a lunch photo, with each food listed to check before you log it" loading="lazy" decoding="async"></div><i class="glare"></i></div>
+  <div class="phone p2"><div class="scr"><img class="on" src="/assets/home/ph/and-grade.webp?v=2026-12-13" alt="Food Grade: a Great Choice grade with the reasons behind it" loading="lazy" decoding="async"></div><i class="glare"></i></div>
 </div></div></section>
 
 <section id="plan" data-hue="#12306e"><div class="copy">
-  <div class="kicker">Plans that think ahead</div>
   <h2>A plan for the <span class="grad">whole block.</span></h2>
   <p class="lead">Orbi builds your program around your goal and style, then plans the weeks ahead: build-up phases, deloads and returns.</p>
   <ul class="ticks">
+    <li><b>Every set, two taps.</b> Next-set targets, rest timers and quick swaps keep up with your session instead of slowing it down.</li>
     <li><b>Why This Set.</b> Tap Why on any set to see the reason behind the number, in plain words.</li>
     <li><b>Test Day.</b> Measure a new max when you're ready, never after logged pain or a sick day.</li>
     <li><b>Weekly check-ins.</b> Orbi looks at what you did and what's next, and asks before it changes anything.</li>
     <li><b>Your style.</b> Powerlifting, bodybuilding, powerbuilding, general strength or general fitness.</li>
   </ul>
 </div><div class="stage plain"><div class="slot peek planpeek" data-slot></div><div class="tilt">
-  <div class="phone p1"><div class="scr"><img class="on" src="/assets/home/app_block.webp?v=2026-11-22" alt="A training block plan: phases, a deload week and a Test Day"></div><i class="glare"></i></div>
-  <div class="phone p2"><div class="scr"><img class="on" src="/assets/home/app_why.webp?v=2026-11-22" alt="Why This Set: the reason behind the next set's target"></div><i class="glare"></i></div>
+  <div class="phone p1"><div class="scr"><img class="on" src="/assets/home/ph/ios-block.webp?v=2026-12-13" alt="A training block plan: phases, a deload week and a Test Day"></div><i class="glare"></i></div>
+  <div class="phone p2"><div class="scr"><img class="on" src="/assets/home/ph/and-why.webp?v=2026-12-13" alt="Why This Set: the reason behind the next set's target"></div><i class="glare"></i></div>
 </div></div></section>
 
 <section id="science" data-hue="#123d7a"><div class="copy wide">
-  <div class="kicker">Evidence, not bro-science</div>
   <h2>Built on <span class="grad">published research.</span></h2>
   <p class="lead">Orbi's rules come from published strength-training research. The math is done by tested rules, not guessed by AI, and Orbi shows you the reason behind every number.</p>
   <div class="sci" id="sci">
@@ -711,10 +866,11 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
     <div class="sc reveal"><div class="ic"><img class="oi" src="/assets/home/icons/recovery.webp" alt=""></div><b>Fatigue, managed</b><p>Spots stalls and slow sessions, then pulls back before you burn out.</p></div>
   </div>
   <div class="fine">Built for your goal: strength, size, or both. Evidence-informed coaching, not medical advice.</div>
-</div><div class="slot mid sci-slot" data-slot></div></section>
+</div><div class="slot mid sci-slot" data-slot></div>
+  <div class="refs" role="region" aria-label="Research that Orbi's rules cite"><div class="refhead"><span class="refcap">The research behind Orbi's rules</span></div><div class="rwin"><div class="row"><div class="set"><div class="ref star"><span class="rt"><i>Position stand</i></span><b>American College of Sports Medicine Position Stand. Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance in Healthy Adults: An Overview of Reviews</b><span class="ra">Currier BS, D’Souza AC, Fiatarone Singh MA, et al.</span><span class="rj"><em>Med Sci Sports Exerc.</em> 2026;58(4):851–872</span><span class="ru"><s>Orbi uses it for</s> effort, rest and general strength training</span><span class="rd">doi:10.1249/mss.0000000000003897</span></div><div class="ref star"><span class="rt"><i>Meta-analysis</i></span><b>Dose-response relationship between weekly resistance training volume and increases in muscle mass: A systematic review and meta-analysis</b><span class="ra">Schoenfeld BJ, Ogborn D, Krieger JW</span><span class="rj"><em>J Sports Sci.</em> 2017;35(11):1073–1082</span><span class="ru"><s>Orbi uses it for</s> weekly set targets per muscle</span><span class="rd">doi:10.1080/02640414.2016.1210197</span></div><div class="ref star"><span class="rt"><i>Guideline</i></span><b>WHO guidelines on physical activity and sedentary behaviour</b><span class="ra">World Health Organization</span><span class="rj"><em>Geneva: WHO;</em> 2020</span><span class="ru"><s>Orbi uses it for</s> baseline movement targets</span><span class="rd">WHO IRIS 10665/336656</span></div><div class="ref star"><span class="rt"><i>Meta-analysis</i></span><b>Strength and Hypertrophy Adaptations Between Low- vs. High-Load Resistance Training: A Systematic Review and Meta-analysis</b><span class="ra">Schoenfeld BJ, Grgic J, Ogborn D, et al.</span><span class="rj"><em>J Strength Cond Res.</em> 2017;31(12):3508–3523</span><span class="ru"><s>Orbi uses it for</s> rep ranges and loads on strength lifts</span><span class="rd">doi:10.1519/jsc.0000000000002200</span></div><div class="ref star"><span class="rt"><i>Review</i></span><b>Application of the Repetitions in Reserve-Based Rating of Perceived Exertion Scale for Resistance Training</b><span class="ra">Helms ER, Cronin J, Storey A, et al.</span><span class="rj"><em>Strength Cond J.</em> 2016;38(4):42–49</span><span class="ru"><s>Orbi uses it for</s> adjusting reps or weight when a set is off plan</span><span class="rd">doi:10.1519/ssc.0000000000000218</span></div><div class="ref"><span class="rt"><i>Meta-regression</i></span><b>The Resistance Training Dose Response: Meta-Regressions Exploring the Effects of Weekly Volume and Frequency on Muscle Hypertrophy and Strength Gains</b><span class="ra">Pelland JC, Remmert JF, Robinson ZP, et al.</span><span class="rj"><em>Sports Med.</em> 2026;56(2):481–505</span><span class="ru"><s>Orbi uses it for</s> adding weekly sets and shaping block phases</span><span class="rd">doi:10.1007/s40279-025-02344-w</span></div><div class="ref"><span class="rt"><i>Meta-analysis</i></span><b>The Effect of Weekly Set Volume on Strength Gain: A Meta-Analysis</b><span class="ra">Ralston GW, Kilgore L, Wyatt FB, et al.</span><span class="rj"><em>Sports Med.</em> 2017;47(12):2585–2601</span><span class="ru"><s>Orbi uses it for</s> adding weekly sets for strength</span><span class="rd">doi:10.1007/s40279-017-0762-7</span></div><div class="ref"><span class="rt"><i>Meta-regression</i></span><b>Exploring the Dose–Response Relationship Between Estimated Resistance Training Proximity to Failure, Strength Gain, and Muscle Hypertrophy: A Series of Meta-Regressions</b><span class="ra">Robinson ZP, Pelland JC, Remmert JF, et al.</span><span class="rj"><em>Sports Med.</em> 2024;54(9):2209–2231</span><span class="ru"><s>Orbi uses it for</s> how close to failure each set ends</span><span class="rd">doi:10.1007/s40279-024-02069-2</span></div><div class="ref"><span class="rt"><i>Meta-analysis</i></span><b>Influence of Resistance Training Proximity-to-Failure on Skeletal Muscle Hypertrophy: A Systematic Review with Meta-analysis</b><span class="ra">Refalo MC, Helms ER, Trexler ET, et al.</span><span class="rj"><em>Sports Med.</em> 2023;53(3):649–665</span><span class="ru"><s>Orbi uses it for</s> effort targets on muscle-building sets</span><span class="rd">doi:10.1007/s40279-022-01784-y</span></div><div class="ref"><span class="rt"><i>Study</i></span><b>Proximity to Failure and Total Repetitions Performed in a Set Influences Accuracy of Intraset Repetitions in Reserve-Based Rating of Perceived Exertion</b><span class="ra">Zourdos MC, Goldsmith JA, Helms ER, et al.</span><span class="rj"><em>J Strength Cond Res.</em> 2021;35(Suppl 1):S158–S165</span><span class="ru"><s>Orbi uses it for</s> how far to trust RPE on heavy sets</span><span class="rd">doi:10.1519/jsc.0000000000002995</span></div><div class="ref"><span class="rt"><i>Systematic review</i></span><b>A Systematic Review of the Effects of Different Resistance Training Volumes on Muscle Hypertrophy</b><span class="ra">Baz-Valle E, Balsalobre-Fernández C, Alix-Fages C, et al.</span><span class="rj"><em>J Hum Kinet.</em> 2022;81:199–210</span><span class="ru"><s>Orbi uses it for</s> the high-volume warning</span><span class="rd">doi:10.2478/hukin-2022-0017</span></div><div class="ref"><span class="rt"><i>Systematic review</i></span><b>Effects of Rest Interval Duration in Resistance Training on Measures of Muscular Strength: A Systematic Review</b><span class="ra">Grgic J, Schoenfeld BJ, Skrepnik M, et al.</span><span class="rj"><em>Sports Med.</em> 2018;48(1):137–151</span><span class="ru"><s>Orbi uses it for</s> rest between sets</span><span class="rd">doi:10.1007/s40279-017-0788-x</span></div><div class="ref"><span class="rt"><i>Meta-analysis</i></span><b>The effectiveness of exercise interventions to prevent sports injuries: a systematic review and meta-analysis of randomised controlled trials</b><span class="ra">Lauersen JB, Bertelsen DM, Andersen LB</span><span class="rj"><em>Br J Sports Med.</em> 2014;48(11):871–877</span><span class="ru"><s>Orbi uses it for</s> warming up before heavy sets</span><span class="rd">doi:10.1136/bjsports-2013-092538</span></div></div><div class="set" aria-hidden="true"><div class="ref star"><span class="rt"><i>Position stand</i></span><b>American College of Sports Medicine Position Stand. Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance in Healthy Adults: An Overview of Reviews</b><span class="ra">Currier BS, D’Souza AC, Fiatarone Singh MA, et al.</span><span class="rj"><em>Med Sci Sports Exerc.</em> 2026;58(4):851–872</span><span class="ru"><s>Orbi uses it for</s> effort, rest and general strength training</span><span class="rd">doi:10.1249/mss.0000000000003897</span></div><div class="ref star"><span class="rt"><i>Meta-analysis</i></span><b>Dose-response relationship between weekly resistance training volume and increases in muscle mass: A systematic review and meta-analysis</b><span class="ra">Schoenfeld BJ, Ogborn D, Krieger JW</span><span class="rj"><em>J Sports Sci.</em> 2017;35(11):1073–1082</span><span class="ru"><s>Orbi uses it for</s> weekly set targets per muscle</span><span class="rd">doi:10.1080/02640414.2016.1210197</span></div><div class="ref star"><span class="rt"><i>Guideline</i></span><b>WHO guidelines on physical activity and sedentary behaviour</b><span class="ra">World Health Organization</span><span class="rj"><em>Geneva: WHO;</em> 2020</span><span class="ru"><s>Orbi uses it for</s> baseline movement targets</span><span class="rd">WHO IRIS 10665/336656</span></div><div class="ref star"><span class="rt"><i>Meta-analysis</i></span><b>Strength and Hypertrophy Adaptations Between Low- vs. High-Load Resistance Training: A Systematic Review and Meta-analysis</b><span class="ra">Schoenfeld BJ, Grgic J, Ogborn D, et al.</span><span class="rj"><em>J Strength Cond Res.</em> 2017;31(12):3508–3523</span><span class="ru"><s>Orbi uses it for</s> rep ranges and loads on strength lifts</span><span class="rd">doi:10.1519/jsc.0000000000002200</span></div><div class="ref star"><span class="rt"><i>Review</i></span><b>Application of the Repetitions in Reserve-Based Rating of Perceived Exertion Scale for Resistance Training</b><span class="ra">Helms ER, Cronin J, Storey A, et al.</span><span class="rj"><em>Strength Cond J.</em> 2016;38(4):42–49</span><span class="ru"><s>Orbi uses it for</s> adjusting reps or weight when a set is off plan</span><span class="rd">doi:10.1519/ssc.0000000000000218</span></div><div class="ref"><span class="rt"><i>Meta-regression</i></span><b>The Resistance Training Dose Response: Meta-Regressions Exploring the Effects of Weekly Volume and Frequency on Muscle Hypertrophy and Strength Gains</b><span class="ra">Pelland JC, Remmert JF, Robinson ZP, et al.</span><span class="rj"><em>Sports Med.</em> 2026;56(2):481–505</span><span class="ru"><s>Orbi uses it for</s> adding weekly sets and shaping block phases</span><span class="rd">doi:10.1007/s40279-025-02344-w</span></div><div class="ref"><span class="rt"><i>Meta-analysis</i></span><b>The Effect of Weekly Set Volume on Strength Gain: A Meta-Analysis</b><span class="ra">Ralston GW, Kilgore L, Wyatt FB, et al.</span><span class="rj"><em>Sports Med.</em> 2017;47(12):2585–2601</span><span class="ru"><s>Orbi uses it for</s> adding weekly sets for strength</span><span class="rd">doi:10.1007/s40279-017-0762-7</span></div><div class="ref"><span class="rt"><i>Meta-regression</i></span><b>Exploring the Dose–Response Relationship Between Estimated Resistance Training Proximity to Failure, Strength Gain, and Muscle Hypertrophy: A Series of Meta-Regressions</b><span class="ra">Robinson ZP, Pelland JC, Remmert JF, et al.</span><span class="rj"><em>Sports Med.</em> 2024;54(9):2209–2231</span><span class="ru"><s>Orbi uses it for</s> how close to failure each set ends</span><span class="rd">doi:10.1007/s40279-024-02069-2</span></div><div class="ref"><span class="rt"><i>Meta-analysis</i></span><b>Influence of Resistance Training Proximity-to-Failure on Skeletal Muscle Hypertrophy: A Systematic Review with Meta-analysis</b><span class="ra">Refalo MC, Helms ER, Trexler ET, et al.</span><span class="rj"><em>Sports Med.</em> 2023;53(3):649–665</span><span class="ru"><s>Orbi uses it for</s> effort targets on muscle-building sets</span><span class="rd">doi:10.1007/s40279-022-01784-y</span></div><div class="ref"><span class="rt"><i>Study</i></span><b>Proximity to Failure and Total Repetitions Performed in a Set Influences Accuracy of Intraset Repetitions in Reserve-Based Rating of Perceived Exertion</b><span class="ra">Zourdos MC, Goldsmith JA, Helms ER, et al.</span><span class="rj"><em>J Strength Cond Res.</em> 2021;35(Suppl 1):S158–S165</span><span class="ru"><s>Orbi uses it for</s> how far to trust RPE on heavy sets</span><span class="rd">doi:10.1519/jsc.0000000000002995</span></div><div class="ref"><span class="rt"><i>Systematic review</i></span><b>A Systematic Review of the Effects of Different Resistance Training Volumes on Muscle Hypertrophy</b><span class="ra">Baz-Valle E, Balsalobre-Fernández C, Alix-Fages C, et al.</span><span class="rj"><em>J Hum Kinet.</em> 2022;81:199–210</span><span class="ru"><s>Orbi uses it for</s> the high-volume warning</span><span class="rd">doi:10.2478/hukin-2022-0017</span></div><div class="ref"><span class="rt"><i>Systematic review</i></span><b>Effects of Rest Interval Duration in Resistance Training on Measures of Muscular Strength: A Systematic Review</b><span class="ra">Grgic J, Schoenfeld BJ, Skrepnik M, et al.</span><span class="rj"><em>Sports Med.</em> 2018;48(1):137–151</span><span class="ru"><s>Orbi uses it for</s> rest between sets</span><span class="rd">doi:10.1007/s40279-017-0788-x</span></div><div class="ref"><span class="rt"><i>Meta-analysis</i></span><b>The effectiveness of exercise interventions to prevent sports injuries: a systematic review and meta-analysis of randomised controlled trials</b><span class="ra">Lauersen JB, Bertelsen DM, Andersen LB</span><span class="rj"><em>Br J Sports Med.</em> 2014;48(11):871–877</span><span class="ru"><s>Orbi uses it for</s> warming up before heavy sets</span><span class="rd">doi:10.1136/bjsports-2013-092538</span></div></div></div></div></div>
+</section>
 
 <section id="compare" data-hue="#0e2f66"><div class="copy wide">
-  <div class="kicker">Why Ora</div>
   <h2>All the coaching. <span class="grad">A fraction of the price.</span></h2>
   <div class="tablewrap reveal" id="table"><table class="cmp">
 <colgroup><col class="c0"><col><col><col class="c3"></colgroup>
@@ -736,20 +892,8 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
   <div class="mid-cta"><a class="cta" href="/get/" data-get>Get Ora Free</a><span>Logging, food, XP and friends cost nothing.</span></div>
 </div><div class="slot mid cmp-slot" data-slot></div></section>
 
-<section id="log" data-hue="#14306e"><div class="copy">
-  <div class="kicker">Log without friction</div>
-  <h2>Every set, <span class="grad">two taps.</span></h2>
-  <p class="lead">Next-set targets, rest timers and quick swaps keep up with your session instead of slowing it down. Your progress builds itself.</p>
-  <a class="cta ghost" href="#rewards">See what you earn →</a>
-  <div class="screens" id="screenNames" role="group" aria-label="Show a screen"><button class="on">Training</button><button>Workout</button><button>Orbi</button><button>Social</button><button>Profile</button><button>Progress</button></div>
-    <div class="slot logslot" data-slot></div>
-</div><div class="stage" id="stage"><div class="tilt" id="tilt">
-  <div class="phone p1"><div class="scr"><img class="on" src="/assets/home/app_training.webp?v=2026-12-12" alt="Ora's Training tab: today's steps, the program, this week's sessions and the next workout" data-name="Training" data-tap="50,72"><img src="/assets/home/app_workout.webp?v=2026-12-12" alt="A workout in progress: Ora eases the next set back after a hard one and explains why" data-name="Workout" data-tap="21,11"><img src="/assets/home/app_coach.webp?v=2026-12-12" alt="Orbi answering whether to go up on bench next week" data-name="Orbi" data-tap="13,92"></div><i class="tap"></i><i class="glare"></i></div>
-  <div class="phone p2"><div class="scr"><img class="on" src="/assets/home/app_social.webp?v=2026-12-12" alt="Ora's Social tab: a Duo Streak, friends' activity and cheers" data-name="Social" data-tap="86,92"><img src="/assets/home/app_profile.webp?v=2026-12-12" alt="Ora's Profile tab: an Olympus-frame card with level, rank, workouts, badges and streak" data-name="Profile"><img src="/assets/home/app_progress.webp?v=2026-12-12" alt="Ora's Progress page: a year of workouts, volume, PRs and lifts then and now" data-name="Progress"></div><i class="tap"></i><i class="glare"></i></div>
-</div></div></section>
 
 <section id="rewards" data-hue="#2a1b6b"><div class="slot mid" data-slot></div><div class="copy">
-  <div class="kicker">Only on Ora</div>
   <h2>No other lifting app <span class="grad">plays like this.</span></h2>
   <p class="lead">Every workout earns XP. Climb seven ranks from Newbie to Olympus, unlock 47 badges and 34 titles, and win the gear that comes with them. Then climb a league from Bronze to Legend, with new rewards every season. Tap a badge.</p>
   <div class="shelf" id="shelf"></div>
@@ -769,7 +913,6 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 </div></section>
 
 <section id="social" data-hue="#0b4a5e"><div class="copy">
-  <div class="kicker">Train together</div>
   <h2>Your crew, <span class="grad">at the gym now.</span></h2>
   <p class="lead">See who's training and send a cheer. Duel a friend for a week, keep a Duo Streak going, or plan a Train Together day. Friends see that you trained, never your weights, sets or location.</p>
   <div class="gym" id="gym"><span class="demo">Example</span>
@@ -794,15 +937,15 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 </div></section>
 
 <section id="pro" data-hue="#1a2a7a"><div class="copy wide">
-  <div class="kicker">Pricing</div>
   <h2>Start free. <span class="grad">Go Pro when you're ready.</span></h2>
   <div class="plans">
     <div class="plan reveal"><div class="pn">Ora</div><div class="pp">Free</div>
       <ul><li>Two-tap logging and 1,800+ exercises</li><li>Food log, daily targets and Food Grades</li><li>Progress, PRs and strength trends</li><li>XP, ranks, badges, titles and gear</li><li>Friends, duels, leagues and weekly ranks</li></ul>
       <a class="cta ghost" href="/get/" data-get>Get Ora Free</a></div>
     <div class="plan pro reveal"><div class="tag">Founding offer</div><div class="pn prolock"><img src="/assets/home/ora_logo.webp" alt="Ora"><span class="protag">PRO</span><span>with Orbi</span></div>
-      <div class="pp">$14.99<small>/month</small></div>
-      <div class="ppy">or <b>$119.99</b>/year <span class="save">Save $59.89 a Year</span></div>
+      <div class="bill" role="group" aria-label="Billing"><button type="button" class="on" aria-pressed="true" data-bill="m">Monthly</button><button type="button" aria-pressed="false" data-bill="y">Yearly</button><i></i></div>
+      <div class="pp" id="proPrice" aria-live="polite">$14.99<small>/month</small></div>
+      <div class="ppy" id="proAlt">or <b>$119.99</b>/year <span class="save">Save $59.89 a Year</span></div>
       <ul><li><b>Everything in Free</b></li><li>Orbi, your AI coach for training and food</li><li>Snap a Meal and Describe a Meal</li><li>Smart programs that adapt to how training goes</li><li>Weekly check-ins and in-session adjustments</li><li>Founding Member badge</li></ul>
       <div class="alt">14-day free trial on both. Your price is kept while your subscription stays active. Only for the first 100 members.</div>
       <a class="cta" href="/get/" data-get>Try Pro Free for 14 Days</a></div>
@@ -812,7 +955,6 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 
 <section id="free" data-hue="#0e2f66"><div class="copy ctr">
   <div class="slot freeslot" data-slot></div>
-  <div class="kicker">Free for every lifter</div>
   <h2>Tools and guides, <span class="grad">no account needed.</span></h2>
   <p class="lead">The math lifters reach for between sets, and clear guides to the lifts people ask about most.</p>
   <div class="freegrid">
@@ -873,12 +1015,44 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 <div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="popName"><div class="card"><div class="rays"></div><img class="hero" id="popImg" alt=""><div class="k">New Badge</div><div class="n" id="popName"></div><div style="color:var(--sub);font-size:14px" id="popHow"></div><button class="cta" id="popClose" style="margin-top:16px">Nice!</button></div></div>
 
 <script type="module">
-import { createOrbi } from '/assets/home/orbi3d.js';
+import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14t';
+import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14f';
+import { createMind } from '/assets/home/mind.js?v=2026-12-14d';
+import { createPsy } from '/assets/home/psy.js?v=2026-12-14l';
+import { pixBurn } from '/assets/home/pix.js?v=2026-12-14b';
+import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zz14';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
+const PH = (n) => `/assets/home/ph/${n}.webp?v=2026-12-13`;
+let heroPhones = null;
+const showcases = new Map(); // section -> its phones, which go back into their portals before the page moves on
+if (!matchMedia('(max-width: 860px)').matches) {
+  if (!(heroPhones = createPhones(document.getElementById('hero'), [
+    [['Training', PH('ios-training')], ['Workout', PH('ios-workout')], ['Orbi', PH('ios-orbi')]],
+    [['Nutrition', PH('and-nutrition')], ['Social', PH('and-social')], ['Profile', PH('and-profile')], ['Progress', PH('and-progress')]],
+  ]))) document.getElementById('hero').classList.add('flat');
+  // The sections' phones, both standing on a glossy floor.
+  // Callouts quote what is on those screens.
+  showcases.set(document.getElementById('food'), createShowcase(document.querySelector('#food .stage'), { layout: 'stagger', screens: [['ios', PH('ios-snap')], ['and', PH('and-grade')]], chips: [
+    { on: 0, at: [-0.5, 0.62], side: -1, html: '<small>From one photo</small><b>686 kcal <em>· 4 foods</em></b><div class="mac"><i style="flex:33;background:#5fd28a"></i><i style="flex:37;background:#5fb0ff"></i><i style="flex:30;background:#f0c35a"></i></div><div class="leg"><span><u style="background:#5fd28a"></u>Protein 55 g</span><span><u style="background:#5fb0ff"></u>Carbs 62 g</span><span><u style="background:#f0c35a"></u>Fat 23 g</span></div>' },
+    { on: 1, at: [0.5, 0.5], side: 1, html: '<small>Food grade</small><div class="grades"><i class="on">A</i><i>B</i><i>C</i><i>D</i></div><div class="pts"><span><b>+8</b> nutrition</span><span><b>+2</b> quality</span></div>' },
+  ] }));
+  showcases.set(document.getElementById('plan'), createShowcase(document.querySelector('#plan .stage'), { layout: 'stagger', screens: [['ios', PH('ios-block')], ['and', PH('and-why')]], chips: [
+    { on: 0, at: [-0.5, 0.05], side: -1, html: '<small>Aims by the end of Push</small><div class="lifts"><span>Squat</span><em>315 → 345</em><b>+30</b><span>Bench</span><em>225 → 245</em><b>+20</b><span>Deadlift</span><em>405 → 420</em><b>+15</b></div>' },
+    { on: 1, at: [0.5, 0.3], side: 1, html: '<small>Why this set</small><b>202.5 lb × 7 <em>next</em></b><div class="why"><s>× 8</s> eased back one rep</div><div class="why">From 25 sessions · <span class="ok">very confident</span></div>' },
+  ] }));
+  // Customize: every app theme but the seasonal and rare ones, which stay secret (owner, 2026-12-13).
+  const THEMES = [['ora', 'Dark'], ['ocean', 'Ocean'], ['midnight', 'Midnight'], ['sunset', 'Sunset'], ['forest', 'Forest'], ['sakura', 'Sakura'], ['carbon', 'Carbon'], ['aurora', 'Aurora'], null,
+    ['ember', 'Ember'], ['galaxy', 'Galaxy'], ['gold_rush', 'Gold Rush'], ['olympus', 'Olympus'], ['frost', 'Frost'], ['unbreakable', 'Unbreakable'], ['iron_forge', 'Iron Forge'], ['deep_current', 'Deep Current'], null,
+    ['making_waves', 'Making Waves'], ['mountain_mover', 'Mountain Mover'], ['titan', 'Titan'], ['workhorse', 'Workhorse'], ['plate_crusher', 'Plate Crusher'], ['in_rhythm', 'In Rhythm'], ['early_bird', 'Early Bird'], ['night_owl', 'Night Owl'], ['on_course', 'On Course'], ['team_captain', 'Team Captain'], ['pro_prism', 'Prism · Pro'], null];
+  // The limited-time and secret themes each get a screen saying so (owner, 2026-12-14).
+  let sv = 0; const SECRET_NAMES = ['Limited-time themes', 'Secret themes', 'More to unlock'];
+  createLineup(document.querySelector('#style .stage'), { screens: THEMES.map((t) => t ? [t[1], `/assets/home/cz/${t[0]}.webp?v=2026-12-14b`] : [SECRET_NAMES[sv % 3], null, sv++]) });
+}
 const orbi = createOrbi(box, { hopOnLoad: !reduce, jump: 0.22, target: 1.2, onHop: () => { if (!chatHop) window.__hops = (window.__hops || 0) + 1; } }); // test hook: travel jumps only
 let chatHop = false;
+window.__nav = () => ({ at, gone, pm: pm && pm.kind, flight: !!flight, animating, sc: [...showcases.values()].map((x) => x?.state?.()) }); // test hook
 const BOX = 560;
 
 // ---- Sections and their Orbi slots ------------------------------------------
@@ -922,11 +1096,86 @@ function tint(i) { const h = sections[i].dataset.hue; if (h && h !== hue) { hue 
 const CROUCH = 0.1, AIR = 0.75, AIR_PHONE = 0.6;
 let animating = false, lastWheel = 0;
 let at = sectionAtMiddle(null), flight = null, shown = slotPos(at), arcU = 0;
+// The Customize section has no slot. Heading down into it he falls into a pixel portal that opens
+// under his feet; heading on down he falls out of one that opens above his next spot. Going back up
+// runs the same in reverse: he jumps up into one over his head and shoots up out of one at his feet
+// (owner, 2026-12-14).
+const AWAY = sections.indexOf(document.getElementById('style'));
+// The same for the Questions page under the download screen, and between Free Tools and the download
+// screen he drops through a portal and out of another (owner, 2026-12-14).
+const AWAYS = new Set([AWAY, sections.indexOf(document.querySelector('footer > .rest'))]);
+const isAway = (j) => AWAYS.has(j);
+const PORTAL_PAIRS = [[sections.indexOf(document.getElementById('free')), sections.indexOf(document.querySelector('footer > .fin'))]];
+const portalPair = (a, b) => PORTAL_PAIRS.some(([p, q]) => (a === p && b === q) || (a === q && b === p));
+const portal = createPortal(box.parentNode);
+// What Orbi knows about you, circling him in his own section (owner, 2026-12-14).
+const coachSec = document.getElementById('coach');
+// On the first screen he holds the phones up with his mind (owner, 2026-12-14).
+// Only while a phone is hovered: he lights up as far as it is pulled out.
+const psy = heroPhones && createPsy(box.parentNode, { hero: document.getElementById('hero'), quads: heroPhones.quads, eyes: orbi.eyePoints, reduce, onLevel: (k, r) => { orbi.setPower(0.9 * k, 'psy'); orbi.setRipple(r); } });
+const heroPower = (on) => { if (!on) { orbi.setPower(0); orbi.setRipple(0); } psy?.set(on); };
+// Orbi's telekinesis on other sections (owner, 2026-12-14): beams of light from his eyes to what he
+// holds, glowing round it, and his own glow as he holds it. Whoever turned his power on turns it off.
+let psyOwner = null;
+// Where he looks while something in his section is happening (owner, 2026-12-14: a portal, a pixel
+// fade, the highlighted row): each effect sets its own point (client px) or null; the first set wins.
+const gazes = new Map();
+const gazeAt = (key, pt) => { if (pt) gazes.set(key, pt); else gazes.delete(key); const g = gazes.values().next().value; orbi.setGaze(g || null); };
+const rectMid = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+const holdPsy = (sec, quads, threads = true, front = false) => { const id = {}; return createPsy(box.parentNode, { hero: sec, quads, eyes: orbi.eyePoints, reduce, hollow: true, threads, front,
+  onLevel: (k) => { if (k > 0.01) { psyOwner = id; orbi.setPower(0.9 * k, 'psy'); } else if (psyOwner === id) { psyOwner = null; orbi.setPower(0); } } }); };
+// An outline round a box or an oval (client px), for holdPsy; p < 1 squares it off.
+const ringQuad = (cx, cy, hw, hh, hold, eye, p = 1, orbit = 1) => { const path = [];
+  for (let j = 0; j < 18; j++) { const a = Math.PI - j * Math.PI / 9, c = Math.cos(a), s2 = Math.sin(a); path.push([cx + hw * Math.sign(c) * Math.abs(c) ** p, cy + hh * Math.sign(s2) * Math.abs(s2) ** p]); }
+  return { here: 1, hold, path, top: [cx, cy - hh], bot: [cx, cy + hh], mid: [cx, cy], eye, orbit }; };
+// Food and Plans: he pulls the phones out of their portals with his mind, and lets go once the portals
+// close; leaving, he holds them again as they sink back in.
+for (const [sec, sc] of showcases) if (sc?.quads) {
+  const idx = sections.indexOf(sec), ps = holdPsy(sec, () => sc.quads(), false); let until = 0; // no threads here (owner, 2026-12-14)
+  requestAnimationFrame(function tk(now) { if (at === idx) until = now + 900; if (at === idx && !animating && !narrow.matches) sc.enter(); const on = !reduce && now < until && sc.portals() > 0.02; ps.set(on);
+    const qs = on && at === idx ? sc.quads().filter(Boolean) : []; gazeAt('sc' + idx, qs.length ? { x: qs.reduce((a, q) => a + q.mid[0], 0) / qs.length, y: qs.reduce((a, q) => a + q.mid[1], 0) / qs.length } : null);
+    requestAnimationFrame(tk); });
+}
+heroPower(at === 0);
+// The cards come out of him once he has landed here and go back into him as he leaves.
+const coachIdx = sections.indexOf(coachSec);
+let feedT = 0;
+const orbiAt = () => { const r = box.getBoundingClientRect(); return { x: r.left + scrollX + r.width * 0.5, y: r.top + scrollY + r.height * 0.55 }; };
+const mind = createMind(box.parentNode, { slot: coachSec.querySelector('[data-slot]'), section: coachSec, reduce, orbiAt, home: () => at === coachIdx && !flight && !pm,
+  // A trickle from a card: he processes it for a moment. Pushing the cards out: aura on and a tremble.
+  onFeed: () => { if (talking || at !== coachIdx) return; orbi.setPower(0.6, 'think'); clearTimeout(feedT); feedT = setTimeout(() => { if (!talking && at === coachIdx) orbi.setPower(0); }, 1000); },
+  onPush: (on) => { orbi.setShake(on ? 1 : 0); if (!talking) orbi.setPower(on ? 1 : 0, 'psy'); },
+  cards: [
+  { icon: 'training', label: 'Bench', value: '225 × 5 · 5 weeks' },
+  { icon: 'progress', label: 'Calories', value: '2,350 of 2,800' },
+  { icon: 'intensity', label: 'Squat', value: 'RPE 9, last 2' },
+  { icon: 'pain', label: 'Left shoulder', value: 'Easy on presses' },
+  { icon: 'calendar', label: 'Last week', value: '3 of 4 sessions' },
+  { icon: 'workout_plan', label: 'Goal', value: 'Strength · 4 days' },
+] });
+let pm = null, gone = isAway(at), pLast = 0, pSpin = 0, pPhase = 0, pEdge = 0; // pm: a portal hop under way
+if (gone) box.style.visibility = 'hidden';
 const arcHeight = () => narrow.matches ? Math.max(80, innerHeight * 0.12) : Math.max(110, innerHeight * 0.16);
+const heroEl = document.getElementById('hero');
 function jumpTo(i) {
   if (i === at) return;
-  const sameSlot = slots[i] === slots[at];
+  const sameSlot = slots[i] === slots[at], was = at;
   at = i; tint(i);
+  heroEl.classList.toggle('play', i === 0); heroPower(i === 0);
+  const now0 = performance.now() / 1000, down = i > was;
+  if (isAway(i)) { // into a portal where he is (or he's already in one)
+    if (pm && pm.kind === 'dive') { pm.next = null; return; }
+    // On his way out of a portal but not out yet (sent back before he showed): he just stays in.
+    if (pm && pm.kind === 'emerge' && !pm.seen) { pm = null; gone = true; portal.hide(); orbi.setFlight(null); orbi.setDissolve(0); box.style.visibility = 'hidden'; box.style.clipPath = ''; return; }
+    if (!gone) { pm = { kind: 'dive', start: now0, from: { ...shown }, sy: scrollY, below: down }; flight = null; }
+    return;
+  }
+  if (pm && pm.kind === 'dive') { pm.next = { above: down }; return; } // finish the fall, then out on the new slot
+  if (!gone && !pm && portalPair(was, i)) { pm = { kind: 'dive', start: now0, from: { ...shown }, sy: scrollY, below: down, next: { above: down } }; flight = null; return; }
+  if (gone || (pm && !pm.seen)) { // out of a portal on the new slot
+    pm = { kind: 'emerge', start: now0 + 0.45, above: down }; flight = null; return;
+  }
+  if (pm) { pm = null; portal.hide(); box.style.clipPath = ''; orbi.setDissolve(0); orbi.setShadow(true); } // coming out, then sent on elsewhere: fly from where he is
   if (sameSlot && !flight) return; // already sitting there: no hop in place
   const now = performance.now() / 1000;
   const inAir = flight && arcU > 0;
@@ -939,7 +1188,57 @@ function jumpTo(i) {
   }
   flight = { from, start: now, u0: inAir ? arcU : 0, crouch: inAir ? 0 : CROUCH };
 }
+const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+/** A fall into or out of a portal. The portal lies flat, under his feet or over his head; the part of
+ *  him past its middle line is cut away, so he goes through it. */
+function placePortal(now) {
+  const dt = Math.min(0.05, pLast ? now - pLast : 0.016); pLast = now;
+  // A fall in stays with its section, so the page carries him away with it (owner, 2026-12-14).
+  const e = reduce ? 9 : now - pm.start, dive = pm.kind === 'dive', home = dive ? pm.from : slotPos(at), S = home.s, sz = BOX * S;
+  orbi.setShadow(false);
+  const under = dive ? pm.below : !pm.above; // where the portal is: under his feet, or over his head
+  const mouth = { x: home.x + 0.5 * sz, y: home.y + (under ? 0.83 : 0.2) * sz }; // his body: x 0.24-0.76, y 0.22-0.83 of his box
+  let open = 0, y = 0, flow = 0;
+  if (dive) {
+    open = e < 0.1 ? smooth(0, 0.1, e) : 1 - smooth(0.5, 0.68, e);
+    flow = Math.min(1, e * 6) * (1 - smooth(0.5, 0.68, e));
+    if (e < 0.06) orbi.setFlight({ crouch: e / 0.06 });
+    else { const u = Math.min(1, (e - 0.06) / 0.4); orbi.setFlight({ crouch: 0 }); y = under ? sz * (-0.9 * u + 2.0 * u * u) : -sz * (1.3 * u - 0.25 * u * u); }
+    if (e > 0.7 && pm.next) { const nx = pm.next; pm = { kind: 'emerge', start: now + 0.12, above: nx.above }; gone = true; portal.hide(); orbi.setFlight(null); orbi.setDissolve(0); box.style.visibility = 'hidden'; box.style.clipPath = ''; return; }
+    if (e > 0.7) { pm = null; gone = true; portal.hide(); orbi.setFlight(null); orbi.setDissolve(0); box.style.visibility = 'hidden'; box.style.clipPath = ''; return; }
+  } else {
+    if (e < 0) { portal.hide(); box.style.visibility = 'hidden'; return; }
+    open = e < 0.18 ? smooth(0, 0.18, e) : 1 - smooth(0.75, 0.98, e);
+    flow = -Math.min(1, e * 4) * (1 - smooth(0.6, 0.9, e));
+    const fall = under ? 0.55 : 0.42, u = Math.min(1, Math.max(0, (e - 0.12) / fall));
+    y = e < 0.12 ? (under ? 0.8 : -0.85) * sz : under ? sz * (0.75 - 3.3 * u + 2.55 * u * u) : -0.85 * sz * (1 - u * u);
+    if (e >= 0.12) pm.seen = true;
+    if (u >= 1 && !pm.landed) { pm.landed = true; orbi.setFlight(null, true); orbi.setShadow(true); } else if (!pm.landed) orbi.setFlight({ crouch: 0 });
+    if (e > 1.0) { pm = null; gone = false; orbi.setShadow(true); portal.hide(); box.style.clipPath = ''; orbi.setDissolve(0); shown = slotPos(at); return; }
+  }
+  gone = false;
+  pSpin += dt * (0.6 + 7 * open); pPhase += Math.sign(flow || 1) * dt * 1.5;
+  // While he's partway through, bits of him break off at the portal's line.
+  const top = home.y + y + 0.22 * sz, bottom = home.y + y + 0.83 * sz, crossing = mouth.y > top && mouth.y < bottom ? 1 : 0;
+  pEdge += (crossing - pEdge) * (1 - Math.exp(-dt * (crossing ? 30 : 8)));
+  portal.draw({ x: mouth.x, y: mouth.y, w: 0.9 * sz, h: 0.24 * sz, open, spin: pSpin, phase: pPhase, flow: Math.abs(flow), t: now % 1000,
+    edge: { amt: pEdge, w: 0.5 * sz, up: under ? 1 : -1 } });
+  // Only the part of him on this side of the portal's middle line shows.
+  const line = (mouth.y - (home.y + y)) / S;
+  // How much of him is through, which sets how far the pixels have eaten into the rest.
+  const pen = Math.max(0, under ? (0.83 * sz + home.y + y - mouth.y) : (mouth.y - home.y - y - 0.22 * sz)) / (0.61 * sz);
+  orbi.setDissolve(pen > -0.05 ? Math.min(1, 0.25 + 1.35 * Math.max(0, pen)) : 0, line, under ? 1 : -1);
+  box.style.clipPath = under ? `inset(0 0 ${Math.max(0, BOX - line).toFixed(1)}px 0)` : `inset(${Math.max(0, line).toFixed(1)}px 0 0 0)`;
+  box.style.visibility = '';
+  orbi.setDisplayScale(S);
+  box.style.transform = `translate3d(${home.x.toFixed(2)}px,${(home.y + y).toFixed(2)}px,0) scale(${S.toFixed(4)})`;
+  shown = { x: home.x, y: home.y + y, s: S };
+}
 function place() {
+  const now = performance.now() / 1000;
+  if (pm) { placePortal(now); return; }
+  pLast = 0;
+  if (gone) return;
   const dest = slotPos(at);
   let base = dest, u = 0;
   if (flight && reduce && narrow.matches) flight = null;
@@ -970,6 +1269,92 @@ function place() {
 })();
 tint(at);
 
+// ---- Why Ora: the table builds in with the blue pixel burn and burns away as you leave. Only here:
+// the burn and Orbi's telekinesis were too much on every section (owner, 2026-12-14).
+const FX = !reduce && !narrow.matches && !!heroPhones;
+if (FX) {
+  const sec = document.getElementById('compare'), idx = sections.indexOf(sec), table = pixBurn(document.getElementById('table'), { from: 'left', reduce });
+  let shown = false;
+  requestAnimationFrame(function tick() { // first run next frame, once cells/sweep exist
+    const here = at === idx;
+    if (here && !tw.classList.contains('sweeping') && performance.now() < tblLook) gazeAt('cmp', rectMid(tw.getBoundingClientRect())); else if (!here || !tw.classList.contains('sweeping')) gazeAt('cmp', null);
+    if (here !== shown) { shown = here; table.to(here ? 0 : 1, here ? 260 : 0); tblLook = here ? performance.now() + 1400 : 0;
+      clearTimeout(cellsT); sweep.pause(0); sweepOff(); gsap.set(bar, { opacity: 0 }); tkK.v = 0; tkPsy.set(false);
+      if (here) cells.delay(0.32).restart(true); else cellsT = setTimeout(() => { if (!shown) cells.pause(0); }, 700); }
+    requestAnimationFrame(tick);
+  });
+  // ...then every cell plays its own quick beat, row by row (owner, 2026-12-14): the feature slides in,
+  // a cross stamps down, a pill unrolls, a tick pops, and Ora's tick lights its cell, so a glow runs
+  // down Ora's column as the rows land.
+  let cellsT = 0, tblLook = 0;
+  const cells = gsap.timeline({ paused: true });
+  [...document.querySelectorAll('#table tbody tr, #table tfoot tr')].forEach((tr, r) => {
+    const t0 = r * 0.07;
+    cells.fromTo(tr.querySelector('th'), { x: -14, opacity: 0 }, { x: 0, opacity: 1, duration: 0.3, ease: 'power2.out', immediateRender: true }, t0);
+    [...tr.querySelectorAll('td')].forEach((td, c) => {
+      const t = t0 + 0.06 + c * 0.05, ic = td.querySelector('.ic'), pill = td.querySelector('.part');
+      if (pill) cells.fromTo(pill, { clipPath: 'inset(0 100% 0 0 round 999px)', opacity: 0 }, { clipPath: 'inset(0 0% 0 0 round 999px)', opacity: 1, duration: 0.32, ease: 'power2.out', immediateRender: true }, t);
+      else if (ic && ic.classList.contains('n')) cells.fromTo(ic, { scale: 2.3, rotate: -28, opacity: 0 }, { scale: 1, rotate: 0, opacity: 1, duration: 0.26, ease: 'power4.in', immediateRender: true }, t)
+        .fromTo(ic, { x: 0 }, { keyframes: [{ x: -2, duration: 0.04 }, { x: 2, duration: 0.04 }, { x: 0, duration: 0.04 }] }, t + 0.26);
+      else if (ic) cells.fromTo(ic, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.36, ease: 'back.out(3)', immediateRender: true }, t);
+      else cells.fromTo(td, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out', immediateRender: true }, t);
+      if (td.classList.contains('us')) cells.call(() => { td.classList.remove('ping'); void td.offsetWidth; td.classList.add('ping'); }, null, t + 0.05);
+    });
+  });
+  // When they've landed, a highlight runs down the rows, each row's text and marks growing a little
+  // as it passes, and again a few seconds after it reaches the bottom (owner, 2026-12-14).
+  // The highlight is one bar across the whole row (owner, 2026-12-14: not cell by cell), sliding down
+  // a row at a time while the row grows a little; the table glows and Orbi holds it with his mind.
+  const ROWT = 0.95, sweep = gsap.timeline({ paused: true, repeat: -1, repeatDelay: 10 }); // time to read before it runs again (owner, 2026-12-14)
+  const tw = document.getElementById('table'), tbl = tw.querySelector('table'), bar = document.createElement('div'), hrows = [...tw.querySelectorAll('tbody tr')], tkK = { v: 0 };
+  bar.className = 'hlbar'; bar.setAttribute('aria-hidden', 'true'); tw.appendChild(bar);
+  const tkPsy = holdPsy(sec, () => { const r = tw.getBoundingClientRect(); const q = ringQuad(r.left + r.width / 2, r.top + r.height / 2, r.width / 2, r.height / 2, tkK.v, 0, 0.18, 0.62); q.to = [[r.right - 8, r.top + 8, 0], [r.right - 8, r.bottom - 8, 1]]; return [q]; }); // threads to its right-hand corners (owner, 2026-12-14)
+  const sweepOff = () => { hrows.forEach((x) => x.classList.remove('hl')); gsap.to(bar, { opacity: 0, duration: 0.3 }); tw.classList.remove('sweeping'); };
+  // Pixel motes orbit the table's outline while he holds it (owner, 2026-12-14), and only then.
+  const oc = document.createElement('canvas'); oc.className = 'xpfx'; oc.setAttribute('aria-hidden', 'true'); document.body.appendChild(oc);
+  const og = oc.getContext('2d'), OCOL = ['#8ec5ff', '#5aa0ff', '#3d86ff', '#eaf6ff', '#2b6cf0'];
+  const motes = Array.from({ length: 150 }, () => ({ s: Math.random(), v: 0.035 + Math.random() * 0.05, d: 4 + Math.random() * 16, ph: Math.random() * 6.28, z: 4 + (Math.random() * 3 | 0), c: OCOL[Math.random() * OCOL.length | 0] }));
+  let oLast = 0, oClear = true;
+  requestAnimationFrame(function orbit(now) {
+    const dt = Math.min(0.05, (now - (oLast || now)) / 1000); oLast = now;
+    if (tkK.v > 0.01) {
+      const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (oc.width !== W * dpr || oc.height !== H * dpr) { oc.width = W * dpr; oc.height = H * dpr; }
+      og.setTransform(dpr, 0, 0, dpr, 0, 0); og.clearRect(0, 0, W, H); oClear = false;
+      const r = tw.getBoundingClientRect(), per = 2 * (r.width + r.height);
+      for (const m of motes) {
+        m.s = (m.s + m.v * dt * (0.6 + tkK.v * 0.6)) % 1; const d = m.d + Math.sin(now / 500 + m.ph) * 4; let L = m.s * per, x, y;
+        if (L < r.width) { x = r.left + L; y = r.top - d; } else if ((L -= r.width) < r.height) { x = r.right + d; y = r.top + L; }
+        else if ((L -= r.height) < r.width) { x = r.right - L; y = r.bottom + d; } else { L -= r.width; x = r.left - d; y = r.bottom - L; }
+        og.globalAlpha = tkK.v * (0.55 + 0.45 * Math.sin(now / 180 + m.ph * 3)); og.fillStyle = m.c; og.fillRect(Math.round(x / 2) * 2, Math.round(y / 2) * 2, m.z, m.z);
+      }
+      og.globalAlpha = 1;
+    } else if (!oClear) { og.clearRect(0, 0, oc.width, oc.height); oClear = true; }
+    requestAnimationFrame(orbit);
+  });
+  sweep.call(() => { tw.classList.add('sweeping'); tkPsy.set(true); }, null, 0).to(tkK, { v: 1, duration: 0.35 }, 0);
+  hrows.forEach((tr, r) => {
+    const t = 0.15 + r * ROWT; // slow enough to read each row (owner, 2026-12-14)
+    sweep.call(() => { hrows.forEach((x) => x.classList.toggle('hl', x === tr)); if (at === idx) gazeAt('cmp', rectMid(tr.getBoundingClientRect())); gsap.to(bar, { y: tbl.offsetTop + tr.offsetTop, height: tr.offsetHeight, opacity: 1, duration: r ? 0.35 : 0, ease: 'power2.inOut' }); }, null, t);
+    // the whole row's contents grow together (scaling the row itself breaks the table's columns)
+    const marks = [...tr.querySelectorAll('td .ic, td .part')], bare = [...tr.querySelectorAll('td')].filter((td) => !td.querySelector('.ic, .part'));
+    sweep.to(tr.querySelector('th'), { scale: 1.06, transformOrigin: 'left center', duration: 0.3, ease: 'power2.out', yoyo: true, repeat: 1, repeatDelay: ROWT - 0.55 }, t);
+    if (marks.length) sweep.to(marks, { scale: 1.18, duration: 0.3, ease: 'power2.out', yoyo: true, repeat: 1, repeatDelay: ROWT - 0.55 }, t);
+    if (bare.length) sweep.to(bare, { scale: 1.07, duration: 0.3, ease: 'power2.out', yoyo: true, repeat: 1, repeatDelay: ROWT - 0.55 }, t);
+  });
+  const sweepEnd = 0.15 + hrows.length * ROWT;
+  sweep.call(sweepOff, null, sweepEnd).to(tkK, { v: 0, duration: 0.5, onComplete: () => { if (!tw.classList.contains('sweeping')) tkPsy.set(false); } }, sweepEnd);
+  cells.eventCallback('onComplete', () => { if (shown) sweep.restart(true); });
+  // The coach chat builds in with the same burn when Orbi lands there, and burns away as he leaves.
+  const chat = pixBurn(document.getElementById('chatwin'), { from: 'right', reduce });
+  let chatOn = false, chatLook = 0;
+  (function tick2() {
+    const on = at === coachIdx && !flight && !pm;
+    if (on !== chatOn) { chatOn = on; chat.to(on ? 0 : 1, on ? 120 : 0); chatLook = on ? performance.now() + 1300 : 0; }
+    gazeAt('chat', on && performance.now() < chatLook ? rectMid(document.getElementById('chatwin').getBoundingClientRect()) : null);
+    requestAnimationFrame(tick2);
+  })();
+}
+
 // ---- Full-page navigation (computers) -------------------------------------------
 // One scroll gesture moves exactly one section with a quick glide; the
 // coasting tail of a trackpad swipe is ignored. Arrow keys, Page Up/Down,
@@ -989,8 +1374,11 @@ function go(n, dir = Math.sign(n - at)) {
   // Coming up into a tall section, land on its bottom; otherwise its top.
   let y1 = dir < 0 && tall ? topOf(n) + sections[n].offsetHeight - H : topOf(n);
   y1 = Math.max(0, Math.min(max, Math.round(y1)));
+  // Leaving Food or Plans, the phones go back into their portals first; the page follows a beat later,
+  // so you see them consumed (owner, 2026-12-14).
+  const hold = !animating && showcases.get(sections[at])?.leave() ? 320 : 0;
   jumpTo(n);
-  const y0 = scrollY, t0 = performance.now(), id = ++glide;
+  const y0 = scrollY, t0 = performance.now() + hold, id = ++glide;
   // A redirect mid-glide is quicker: the page is already moving.
   const dur = reduce ? 0 : (animating ? 650 : 850);
   if (Math.abs(y1 - y0) < 2) { animating = false; return; }
@@ -998,7 +1386,7 @@ function go(n, dir = Math.sign(n - at)) {
   document.documentElement.style.scrollBehavior = 'auto';
   (function step() {
     if (id !== glide) return; // superseded
-    const k = dur ? Math.min(1, (performance.now() - t0) / dur) : 1;
+    const k = dur ? Math.min(1, Math.max(0, performance.now() - t0) / dur) : 1;
     scrollTo(0, y0 + (y1 - y0) * easeInOut(k));
     if (k < 1) requestAnimationFrame(step);
     else { animating = false; document.documentElement.style.scrollBehavior = ''; }
@@ -1031,10 +1419,12 @@ addEventListener('wheel', (e) => {
     // Remember the gesture, so reaching the chat's end mid-swipe doesn't
     // fling the page; a fresh scroll after a pause moves on.
     gesture = { dir, last: size, start: performance.now(), low: Infinity, inner: true };
-    lastWheel = performance.now();
+    lastWheel = e.timeStamp || performance.now();
     return;
   }
-  const now = performance.now(), gap = now - lastWheel;
+  // The event's own time: when the page is busy (a section starting its effects as you land) events
+  // queue up, and timing them on arrival made a long gap look like a new scroll (owner, 2026-12-14: double scroll).
+  const now = e.timeStamp || performance.now(), gap = now - lastWheel;
   lastWheel = now;
   const notch = gesture && size >= 50 && size === gesture.last && gap >= 40;
   const reversed = gesture && dir !== gesture.dir;
@@ -1042,9 +1432,18 @@ addEventListener('wheel', (e) => {
   // gesture is older than 0.55 s its coast only fades, so a surge well above
   // its recent low is a new finger (the lift surge comes within ~0.2 s).
   const age = gesture ? now - gesture.start : 0;
-  if (gesture && age > 300) gesture.low = Math.min(gesture.low, size);
-  const newSwipe = gesture && age > 550 && size > Math.max(gesture.low * 2.5, 20);
-  const fresh = !gesture || reversed || (!animating && (gap > 200 || (!gesture.inner && (notch || newSwipe))));
+  // A double scroll (owner, 2026-12-14) came two ways, both fixed here:
+  // - A slow swipe ends with the finger easing off, and then the coast surges: that surge read as a
+  //   new swipe. A new swipe starts after the fingers were still, which leaves a short silence (no
+  //   events at all), so a surge only counts after one.
+  // - A busy page merges or delays events: a merged one is big, and a late one leaves a gap. Sizes
+  //   are taken per frame, and a gap after which the scroll just carries on at speed isn't a pause.
+  const rate = size * 16 / Math.max(16, gap);
+  const cont = gesture && !reversed && gesture.last > 6 && size >= gesture.last * 0.4;
+  if (gesture && gap >= 50) gesture.pauseAt = now;
+  if (gesture && age > 300) gesture.low = Math.min(gesture.low, rate);
+  const newSwipe = gesture && age > 550 && now - (gesture.pauseAt ?? -1e9) < 400 && rate > Math.max(gesture.low * 2.5, 20);
+  const fresh = !gesture || reversed || (!animating && ((gap > 200 && !cont) || (!gesture.inner && (notch || newSwipe))));
   // Read inside a tall section with the browser's own scroll. Only a fresh
   // scroll starts that, or the swipe already reading it: the coasting tail of
   // the swipe that glided here is dropped, and a swipe that reaches the
@@ -1101,7 +1500,6 @@ addEventListener('scrollend', () => {
 const rise = (sel, trigger, stagger = .15) => gsap.to(sel, { opacity: 1, y: 0, stagger, duration: .7, ease: 'power3.out', scrollTrigger: { trigger, start: 'top 80%', once: true } });
 if (!reduce) {
   rise('#gym .friend', '#gym', .15);
-  gsap.from('#tilt', { y: 120, opacity: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: '#stage', start: 'top 85%', once: true } });
 }
 
 // ---- Badge shelf + the app's reward pop-up ----------------------------------
@@ -1130,7 +1528,7 @@ gsap.to(xpState, { v: 865, duration: reduce ? 0 : 1.6, ease: 'power2.out', scrol
 // ---- Gear ladder fills and lights each step it passes --------------------------
 const steps = [...document.querySelectorAll('#ladder .step')];
 const ladderState = { v: 0 };
-gsap.to(ladderState, { v: 100, duration: reduce ? 0 : 2.4, ease: 'power1.inOut', scrollTrigger: { trigger: '#ladder', start: 'top 85%', once: true },
+if (!FX) gsap.to(ladderState, { v: 100, duration: reduce ? 0 : 2.4, ease: 'power1.inOut', scrollTrigger: { trigger: '#ladder', start: 'top 85%', once: true },
   onUpdate() { ladderFill.style.width = ladderState.v + '%'; steps.forEach((st, i) => st.classList.toggle('got', stepAt(st, i) <= ladderState.v + 0.5)); } });
 // Where a step sits along the fill, in %: its centre on the line, or its turn in the grid.
 function stepAt(st, i) {
@@ -1138,7 +1536,7 @@ function stepAt(st, i) {
   if (getComputedStyle(track).display === 'grid') return (i + 1) / steps.length * 100;
   return parseFloat(getComputedStyle(st).left) / track.clientWidth * 100;
 }
-if (!reduce) { rise('#sci .sc', '#sci', .1); rise('#table', '#table', 0); rise('.plans .plan', '.plans', .15); }
+if (!reduce) { rise('#sci .sc', '#science', .1); if (!FX) rise('#table', '#table', 0); rise('.plans .plan', '.plans', .15); }
 
 
 // ---- Train together: live clocks, and the weekly ranks animate in -----------
@@ -1156,12 +1554,12 @@ document.querySelectorAll('.clock').forEach(el => {
   };
   ScrollTrigger.create({ trigger: '#board', start: 'top 80%', once: true, onEnter: async () => {
     rows.forEach((r, i) => setTimeout(() => fill(r, +r.dataset.xp, reduce ? 0 : 1.1), reduce ? 0 : i * 120));
-    if (reduce) return;
+    if (reduce || FX) return; // on computers the crew plays live instead (below)
     await new Promise(r => setTimeout(r, 1700));
     // You finish a workout: +215 XP, and pass Jordan.
     const me = rows.find(r => r.classList.contains('me')), jordan = rows[1];
     gsap.to('#gain', { opacity: 1, y: 0, duration: .4, ease: 'back.out(2)' });
-    fill(me, +me.dataset.xp + +me.dataset.gain, .9);
+    fill(me, +me.dataset.xp + +me.dataset.gain, .9); me.dataset.live = +me.dataset.xp + +me.dataset.gain;
     await new Promise(r => setTimeout(r, 700));
     // Screen distances, in the board's own units (it is scaled on big screens).
     const k = me.getBoundingClientRect().height / me.offsetHeight || 1;
@@ -1186,60 +1584,19 @@ document.querySelectorAll('.clock').forEach(el => {
 })();
 if (!reduce) rise('#board', '#board', 0); else document.getElementById('board').style.opacity = 1;
 
-// ---- Live phones: real screens cycle; the chips pick a screen ---------------
-const phones = [...document.querySelectorAll('#stage .phone')];
-const chips = [...document.querySelectorAll('#screenNames button')];
-let logVisible = false, turn = 0, pausedUntil = 0;
-new IntersectionObserver(([e]) => { logVisible = e.isIntersecting; }, { threshold: 0.3 }).observe(document.getElementById('log'));
-function showName(name) { chips.forEach(c => c.classList.toggle('on', c.textContent === name)); }
-/** Slides [next] in on its phone, after a tap ripple at [tapAt] (the spot on
- *  the current screen that leads there). */
-function showScreen(phone, next, tapAt) {
-  const imgs = [...phone.querySelectorAll('.scr img')];
-  const curr = imgs.find(i => i.classList.contains('on'));
-  showName(next.dataset.name);
-  if (curr === next) return;
-  const tap = phone.querySelector('.tap'), glare = phone.querySelector('.glare');
-  if (tapAt && !reduce) {
-    const [tx, ty] = tapAt.split(',').map(Number);
-    tap.style.left = `calc(10px + (100% - 20px) * ${tx / 100})`; tap.style.top = `calc(10px + (100% - 20px) * ${ty / 100})`;
-    tap.classList.remove('go'); void tap.offsetWidth; tap.classList.add('go');
-  }
-  setTimeout(() => {
-    curr.classList.remove('on'); curr.classList.add('off');
-    next.classList.remove('off'); next.classList.add('on');
-    setTimeout(() => curr.classList.remove('off'), 650);
-    if (!reduce) { glare.classList.remove('go'); void glare.offsetWidth; glare.classList.add('go'); }
-  }, tapAt && !reduce ? 380 : 0);
-}
-function advance() {
-  if (!logVisible || document.hidden || performance.now() < pausedUntil) return;
-  const phone = phones[turn++ % phones.length];
-  const imgs = [...phone.querySelectorAll('.scr img')];
-  const at = imgs.findIndex(i => i.classList.contains('on'));
-  showScreen(phone, imgs[(at + 1) % imgs.length], imgs[at].dataset.tap);
-}
-setInterval(advance, 2600);
-chips.forEach(chip => chip.addEventListener('click', () => {
-  const img = document.querySelector(`.scr img[data-name="${chip.textContent}"]`);
-  const phone = img.closest('.phone');
-  pausedUntil = performance.now() + 9000; // let them look before cycling again
-  showScreen(phone, img, null);
-  gsap.fromTo(phone, { scale: 0.97 }, { scale: 1, duration: .5, ease: 'back.out(3)', clearProps: 'scale' });
-}));
 
 // ---- Coach chat: tap a question, Orbi types and answers ---------------------
 const msgs = document.getElementById('msgs'), asks = document.getElementById('asks');
 const ic = (n) => `<img src="/assets/home/icons/${n}.webp" alt="">`;
 const convos = [
-  { chip: 'Bench is stuck', ask: 'My bench has been stuck at 225 for over a month. Why?', reply: 'Your bench sessions look steady, but you were under your calorie target on 5 of the last 7 days, about 2,350 of 2,800 kcal. Eat to your calorie, protein, carbs and fat targets every day this week and keep your bench plan as it is.',
+  { chip: 'Bench is stuck', uses: [0, 1], ask: 'My bench has been stuck at 225 for over a month. Why?', reply: 'Your bench sessions look steady, but you were under your calorie target on 5 of the last 7 days, about 2,350 of 2,800 kcal. Eat to your calorie, protein, carbs and fat targets every day this week and keep your bench plan as it is.',
     card: `<div class="change"><div class="t">${ic('calendar')}Calories vs. target · last 7 days</div><div class="week"><span><i>Mon</i>Under</span><span><i>Tue</i>Under</span><span class="on"><i>Wed</i>Hit</span><span><i>Thu</i>Under</span><span><i>Fri</i>Under</span><span class="on"><i>Sat</i>Hit</span><span><i>Sun</i>Under</span></div></div>` },
-  { chip: 'Squat felt heavy', ask: 'Squat felt heavy today. Still 5×5?', reply: 'Your last two squat sessions slowed down at RPE 9. Keep all 5 sets, but drop the weight and leave 2 reps in the tank.',
+  { chip: 'Squat felt heavy', uses: [2, 4], ask: 'Squat felt heavy today. Still 5×5?', reply: 'Your last two squat sessions slowed down at RPE 9. Keep all 5 sets, but drop the weight and leave 2 reps in the tank.',
     card: `<div class="change"><div class="t">${ic('training')}Back Squat · 5 × 5</div><div class="v"><s>315 lb</s> → <b>295 lb</b> · RPE 8</div><div class="acts"><button data-apply>Apply</button><button class="ghost2">Not today</button></div></div>`,
     after: "Done. If the bar moves well, we'll build back up next week." },
-  { chip: 'Plan my week', ask: 'Plan my week', reply: "You hit 3 of 4 sessions last week. Your bench is close to a PR, so I put a heavy single on Thursday.",
+  { chip: 'Plan my week', uses: [4, 5, 0], ask: 'Plan my week', reply: "You hit 3 of 4 sessions last week. Your bench is close to a PR, so I put a heavy single on Thursday.",
     card: `<div class="change"><div class="t">${ic('calendar')}This week</div><div class="week"><span class="on"><i>Mon</i>Upper</span><span class="on"><i>Tue</i>Lower</span><span><i>Wed</i>Rest</span><span class="pr"><i>Thu</i>PR<b> day</b></span><span><i>Fri</i>Rest</span><span class="on"><i>Sat</i>Lower</span><span><i>Sun</i>Rest</span></div></div>` },
-  { chip: 'Shoulder hurts', ask: 'My shoulder hurts on bench', reply: "Let's not push through pain. Swap to a neutral-grip dumbbell press today and keep it easy, around RPE 7. If it still hurts next time, get it checked by a physio.",
+  { chip: 'Shoulder hurts', uses: [3, 0], ask: 'My shoulder hurts on bench', reply: "Let's not push through pain. Swap to a neutral-grip dumbbell press today and keep it easy, around RPE 7. If it still hurts next time, get it checked by a physio.",
     card: `<div class="change"><div class="t">${ic('safety')}Swap for today</div><div class="v"><s>Bench Press</s> → <b>Neutral-Grip DB Press</b></div><div class="acts"><button data-apply>Apply</button><button class="ghost2">Keep bench</button></div></div>` },
 ];
 let talking = false, chatStarted = false;
@@ -1257,10 +1614,13 @@ async function converse(c) {
   bubble('me', c.ask);
   await wait(450);
   const typing = bubble('o typing', '<i></i><i></i><i></i>');
+  mind.think(c.uses || [], 1700);
+  if (at === sections.indexOf(coachSec)) orbi.setPower(1, 'think'); // he lights up and works it out
   await wait(1100);
   typing.remove();
   if (at === sections.indexOf(document.getElementById('coach')) && !flight) { chatHop = true; orbi.hop({ crouch: 0.08, air: 0.45 }); chatHop = false; }
   const r = bubble('o', c.reply + (c.card || ''));
+  mind.answer(r); if (at === coachIdx) orbi.setPower(0); // only his own glow: elsewhere it cut Rewards' gold off
   r.querySelectorAll('[data-apply]').forEach(btn => btn.addEventListener('click', async () => {
     btn.textContent = 'Applied ✓'; btn.classList.add('done'); btn.disabled = true;
     btn.nextElementSibling?.remove();
@@ -1274,13 +1634,6 @@ async function converse(c) {
 convos.forEach((c, i) => { const b = document.createElement('button'); b.textContent = c.chip; b.dataset.i = i; b.onclick = () => converse(c); asks.appendChild(b); });
 new IntersectionObserver(([e]) => { if (e.isIntersecting && !chatStarted) { chatStarted = true; setTimeout(() => converse(convos[0]), 500); } }, { threshold: 0.5 }).observe(document.getElementById('chatwin'));
 
-// The phones lean toward the cursor.
-const tilt = document.getElementById('tilt');
-if (!reduce) addEventListener('pointermove', (e) => {
-  if (!logVisible) return;
-  const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
-  tilt.style.transform = `rotateY(${x * 14}deg) rotateX(${-y * 10}deg)`;
-}, { passive: true });
 
 // ---- Hero stats count up ------------------------------------------------------
 document.querySelectorAll('[data-count]').forEach(el => {
@@ -1293,11 +1646,599 @@ document.querySelectorAll('[data-count]').forEach(el => {
 // ---- Cheers burst into emoji -------------------------------------------------
 document.querySelectorAll('.cheer').forEach(btn => btn.addEventListener('click', (e) => {
   const icon = `/assets/home/icons/${btn.dataset.icon}.webp`;
-  if (!reduce) for (let i = 0; i < 10; i++) {
-    const s = document.createElement('img'); s.className = 'emoji'; s.src = icon; s.alt = ''; document.body.appendChild(s);
-    s.style.left = (e.clientX - 14) + 'px'; s.style.top = (e.clientY - 14) + 'px';
-    gsap.to(s, { x: (Math.random() - .5) * 220, y: -80 - Math.random() * 160, rotate: (Math.random() - .5) * 90, opacity: 0, duration: 1.1 + Math.random() * .5, ease: 'power2.out', onComplete: () => s.remove() });
+  // The cheer flies over to your friend in a loop of little icons, and lands on them (owner, 2026-12-14:
+  // new ideas for the later sections).
+  const av = btn.closest('.friend')?.querySelector('.avr');
+  if (!reduce && av) {
+    const b0 = btn.getBoundingClientRect(), a0 = av.getBoundingClientRect(), tx = a0.left + a0.width / 2, ty = a0.top + a0.height / 2;
+    for (let i = 0; i < 7; i++) {
+      const s = document.createElement('img'); s.className = 'emoji'; s.src = icon; s.alt = ''; document.body.appendChild(s);
+      const sx = b0.left + b0.width / 2 + (Math.random() - .5) * 20, sy = b0.top + b0.height / 2, mx = (sx + tx) / 2 + (Math.random() - .5) * 80, my = Math.min(sy, ty) - 90 - Math.random() * 60;
+      const st = { u: 0 };
+      s.style.opacity = 0; s.style.transform = `translate(${sx - 14}px, ${sy - 14}px)`; // (owner, 2026-12-14: waiting icons sat in the top-left corner)
+      gsap.to(st, { u: 1, duration: .75 + i * .05, delay: i * .07, ease: 'power1.inOut', onStart() { s.style.opacity = 1; }, onUpdate() {
+        const u = st.u, v = 1 - u, x = v * v * sx + 2 * v * u * mx + u * u * tx, y = v * v * sy + 2 * v * u * my + u * u * ty;
+        s.style.transform = `translate(${x - 14}px, ${y - 14}px) scale(${1 - .4 * u}) rotate(${u * 200 * (i % 2 ? 1 : -1)}deg)`; s.style.opacity = u > .92 ? (1 - u) / .08 : 1;
+      }, onComplete: () => { s.remove(); if (i === 6) land(); } });
+    }
+    const land = () => {
+      gsap.fromTo(av, { scale: 1.35 }, { scale: 1, duration: .6, ease: 'elastic.out(1,.4)' });
+      const ring = document.createElement('i'); ring.className = 'cheerring'; av.appendChild(ring); setTimeout(() => ring.remove(), 800);
+      const plus = document.createElement('b'); plus.className = 'cheerplus'; plus.textContent = '+1 cheer'; av.appendChild(plus);
+      gsap.fromTo(plus, { y: 0, opacity: 1 }, { y: -34, opacity: 0, duration: 1.1, ease: 'power2.out', onComplete: () => plus.remove() });
+    };
   }
   btn.innerHTML = 'Sent!'; btn.disabled = true;
 }));
+
+// ---- New ideas for the later sections (owner, 2026-12-14) ----------------------------------------
+// Science: the research banner drifts on its own and can be dragged (or swiped sideways on a trackpad)
+// with momentum, so you can skim it fast (owner, 2026-12-14). At both ends paper-and-blue pixels
+// stream off the cards on the left as they leave and gather into them on the right as they arrive,
+// faster and denser while you fling it.
+{
+  const win = document.querySelector('#science .rwin'), row = win.querySelector('.row'), sciIdx = sections.indexOf(document.getElementById('science'));
+  let x = 0, v = 0, half = 0, drag = null, last = performance.now(), hover = false;
+  const DRIFT = reduce ? 0 : -34; // px/s
+  const measure = () => { half = row.scrollWidth / 2; }; measure(); addEventListener('resize', measure);
+  const wrap = () => { if (half) { while (x <= -half) x += half; while (x > 0) x -= half; } };
+  win.addEventListener('pointerdown', (e) => { if (e.button) return; drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, xs: x, t: performance.now(), lx: e.clientX, lt: performance.now(), on: false }; v = 0; });
+  addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x0;
+    if (!drag.on) { if (Math.abs(dx) < 6) return; if (Math.abs(e.clientY - drag.y0) > Math.abs(dx)) { drag = null; return; } drag.on = true; win.classList.add('drag'); try { win.setPointerCapture(e.pointerId); } catch (_) {} }
+    const now = performance.now(), dt = Math.max(1, now - drag.lt); v = 0.8 * ((e.clientX - drag.lx) / dt * 1000) + 0.2 * v; drag.lx = e.clientX; drag.lt = now;
+    x = drag.xs + dx; wrap(); e.preventDefault();
+  }, { passive: false });
+  const up = (e) => { if (!drag || e.pointerId !== drag.id) return; if (!drag.on) v = 0; drag = null; win.classList.remove('drag'); };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  win.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); e.stopPropagation(); x -= e.deltaX; v = -e.deltaX * 12; wrap(); }, { passive: false });
+  win.addEventListener('pointerenter', () => { hover = true; }); win.addEventListener('pointerleave', () => { hover = false; });
+  // The ends (owner, 2026-12-14): a pixel portal on each side, upright; the papers come out of the
+  // right one and go into the left one, breaking into a dense band of mixed-blue blocks as they
+  // reach it, like the phones' callout burn. The blocks ride along with the cards.
+  let cv = null, cx = null, ports = null, bits = [], ph = [0, 0];
+  const BLU = ['#0f2f8f', '#1f4fd1', '#2b6cf0', '#3d86ff', '#5aa0ff', '#8ec5ff'], CELL = 7;
+  const hash = (a, b) => { const h = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return h - Math.floor(h); };
+  if (FX) {
+    cv = document.createElement('canvas'); cv.className = 'refpix'; cv.setAttribute('aria-hidden', 'true'); win.parentNode.appendChild(cv); cx = cv.getContext('2d');
+    win.style.maskImage = win.style.webkitMaskImage = 'none'; // each paper masks itself now
+    ports = [0, 1].map(() => { const d = document.createElement('div'); d.className = 'sideportal'; win.parentNode.appendChild(d); return { d, p: createPortal(d) }; });
+  }
+  let flick = 0, acc = 0, openP = 0, maskAt = 0, sciLookTo = 0, sciQ = null, psyUntil = 0; const sciPsy = cv ? holdPsy(document.getElementById('science'), () => sciQ, false) : null; const cards = [...row.querySelectorAll('.ref')]; let offs = null;
+  addEventListener('resize', () => { offs = null; });
+  (function tick(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!drag) { const target = hover ? 0 : DRIFT; v += (target - v) * Math.min(1, dt * (Math.abs(v) > 120 ? 1.6 : 3)); x += v * dt; wrap(); }
+    row.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
+    if (cv) {
+      // The portals open in the middle and split apart, pushing the banner out to both sides as you
+      // arrive; leaving, they close back together and take it in (owner, 2026-12-14).
+      const tgtO = at !== sciIdx ? 0 : flight ? openP : 1; // open once you've arrived; close as soon as you go
+      openP += Math.sign(tgtO - openP) * Math.min(Math.abs(tgtO - openP), dt / (tgtO > openP ? 1.1 : 0.5));
+      const sOpen = openP * openP * (3 - 2 * openP), here = openP > 0.002;
+      const wr = win.getBoundingClientRect(), pr = win.parentNode.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+      const W = Math.round(wr.width), H = Math.round(wr.height), ox = wr.left - pr.left, oy = wr.top - pr.top;
+      if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
+      cv.style.transform = `translate(${ox}px,${oy}px)`;
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
+      const top = 10, bot = H - 18, band = bot - top, PX = [W / 2 - (W * 0.455) * sOpen, W / 2 + (W * 0.455) * sOpen], ZONE = 64;
+      // portals, upright: drawn flat inside a box turned 90 degrees
+      const sp = Math.max(0.6, Math.min(6, Math.abs(v) / 40)) * Math.sign(-v || -1); // + when cards travel left
+      ph[0] += dt * 0.5 * sp; ph[1] -= dt * 0.5 * sp;
+      // He holds them open with his mind (owner, 2026-12-14), and lets go as they close.
+      if (at === sciIdx) psyUntil = now + 700;
+      sciQ = PX.map((X, k) => ringQuad(wr.left + X, wr.top + top + band / 2, 24, band * 0.52, sOpen, k));
+      sciPsy.set(here && now < psyUntil);
+      if (openP < 0.999) sciLookTo = now + 600; // and a beat after they're at the sides (owner, 2026-12-14)
+      gazeAt('sci', here && at === sciIdx && !flight && now < sciLookTo ? { x: wr.left + W / 2, y: wr.top + H / 2 } : null);
+      ports.forEach((o, k) => { o.d.style.transform = `translate(${ox + PX[k]}px,${oy + top + band / 2}px) rotate(90deg)`;
+        o.p.draw({ x: 0, y: 0, w: band * 1.02, h: 46, open: Math.min(1, openP * 4), spin: 0, phase: ph[k], flow: here ? 1 : 0, t: now / 1000 }); });
+      // Through the portal (owner, 2026-12-14): like the phones sinking into the first screen's portal,
+      // a paper turns into a mosaic of blue blocks as it reaches the portal's surface and passes through
+      // it; everything is worked out on the paper itself, so the blocks tilt with it. On the right, papers
+      // come out of the surface the same way, mosaic first.
+      const CL = PX[0], CR = PX[1], BW = 110, CC = 6, PP = 700, glow = [], APP = 90; // APP: how far ahead of a paper the portal starts spilling pixels onto it (owner, 2026-12-14)
+      const appL = v <= 0, appR = v > 0; // which portal the papers are heading into
+      if (!offs) offs = cards.map((c) => [c.offsetLeft, c.offsetWidth, c.offsetTop, c.offsetHeight]);
+      const upd = now - maskAt > 33; if (upd) { maskAt = now; flick = (flick + 1) % 1000; }
+      cards.forEach((c, n) => {
+        const [ol, w, ot, h] = offs[n], L = x + ol, R = L + w, Z = 150;
+        // tilt: the near side swings away as it reaches a portal
+        let ang = 0, org = '';
+        if (L < PX[0] + Z && R > PX[0]) { ang = -Math.min(1, (PX[0] + Z - L) / (Z + w * 0.7)) * 40; org = 'right'; }
+        else if (R > PX[1] - Z && L < PX[1]) { ang = Math.min(1, (R - (PX[1] - Z)) / (Z + w * 0.7)) * 40; org = 'left'; }
+        if (ang) { c.style.transition = 'none'; c.style.transformOrigin = org + ' center'; c.style.transform = `perspective(700px) rotateY(${ang.toFixed(2)}deg)`; c._w = 1; }
+        else if (c._w) { c._w = 0; c.style.transform = c.style.transition = c.style.transformOrigin = ''; }
+        // where each portal's middle crosses this paper, in the paper's own px. The tilt has perspective
+        // (700px, around the transform origin), so a point d px back along the paper shows up at
+        // D = d·cos·P / (P + d·sin) from the origin; this undoes that.
+        const co = Math.cos(ang * Math.PI / 180), si = Math.abs(Math.sin(ang * Math.PI / 180));
+        const back = (D) => { const den = co * PP - D * si; return den <= 0 ? Infinity : D * PP / den; };
+        const aL = org === 'right' ? (R - CL <= 0 ? w : w - back(R - CL)) : CL - L;
+        const aR = org === 'left' ? (CR - L <= 0 ? 0 : back(CR - L)) : CR - L;
+        // the glowing seam where the paper meets the portal's surface
+        if (here) for (const [a, X] of [[aL, CL], [aR, CR]]) if (a > 0 && a < w) {
+          const d = org === 'right' ? w - a : org === 'left' ? a : 0, sc = PP / (PP + d * si);
+          glow.push([X, ot + h / 2, h * sc]); }
+        // Only a paper that is actually in a portal breaks up (owner, 2026-12-14); one that has left it is whole.
+        const inL = aL > (appL ? -APP : -4) && aL < w, inR = aR > 0 && aR < w + (appR ? APP : 4), near = inL || inR, gone = aL >= w || aR <= 0 || aR - aL < 2;
+        const preL = aL < 0 ? Math.max(0, 1 + aL / APP) : 1, preR = aR > w ? Math.max(0, 1 - (aR - w) / APP) : 1; // 0..1 as a paper closes in; 1 once it touches
+        if (gone) { if (!c._g) { c._g = 1; c.style.visibility = 'hidden'; } return; }
+        if (c._g) { c._g = 0; c.style.visibility = ''; }
+        // The hard cut at the portal's middle is a clip set every frame, so a fast swipe can never carry a
+        // paper past the surface between mosaic updates.
+        const cutL = Math.max(0, aL), cutR = Math.max(0, w - aR), clip = cutL > 0 || cutR > 0 ? `inset(-40px ${cutR.toFixed(1)}px -40px ${cutL.toFixed(1)}px)` : '';
+        if (clip !== (c._clip || '')) { c._clip = clip; c.style.clipPath = clip; }
+        if (!near) { if (c._m) { c._m = 0; c.style.maskImage = c.style.webkitMaskImage = ''; if (c._cv) c._cv.style.display = 'none'; } return; }
+        // loose blocks flying into / out of the mouths while this paper crosses a surface
+        if (here && bits.length < 600) {
+          const rate = (50 + Math.min(260, Math.abs(v) * 0.6)) * dt;
+          // ahead of contact the portal throws blocks onto the paper's near edge
+          const reach = PP / (PP + w * si), edgeL = org === 'right' ? R - w * co * reach : L, edgeR = org === 'left' ? L + w * co * reach : R;
+          for (const [pre, kk, ex] of [[aL < 0 && inL ? preL : 0, 0, edgeL], [aR > w && inR ? preR : 0, 1, edgeR]]) if (pre > 0.05 && Math.random() < rate * 1.6 * pre) {
+            const y = ot + h * (0.08 + Math.random() * 0.84);
+            bits.push({ k: kk, into: false, x: ex + (kk ? -1 : 1) * Math.random() * 14 * pre, y, ty: top + band / 2 + (y - top - band / 2) * 0.6, l: 0, L: 0.22 + Math.random() * 0.18, c: BLU[Math.random() * BLU.length | 0], s: CC });
+          }
+          for (const [a, kk] of [[aL, 0], [aR, 1]]) if (a > 0 && a < w && Math.random() < rate) {
+            const y = ot + h * (0.08 + Math.random() * 0.84);
+            bits.push({ k: kk, into: kk === 0 ? v <= 0 : v > 0, x: kk ? CR - 3 - Math.random() * 16 : CL + 3 + Math.random() * 16, y, ty: top + band / 2 + (y - top - band / 2) * 0.35, l: 0, L: 0.3 + Math.random() * 0.25, c: Math.random() < 0.4 ? '#efe9db' : BLU[Math.random() * BLU.length | 0], s: CC });
+          }
+        }
+        if (!upd && c._m && Math.abs(v) < 250) return; // fast swipes redraw the mosaic every frame
+        const cols = Math.ceil(w / CC), rows = Math.ceil(h / CC);
+        if (!c._cv) { const o = document.createElement('canvas'); o.className = 'rmos'; o.setAttribute('aria-hidden', 'true'); c.appendChild(o); c._cv = o; c._g2 = o.getContext('2d'); }
+        const o = c._cv, g2 = c._g2; if (o.width !== cols || o.height !== rows) { o.width = cols; o.height = rows; o.style.width = cols * CC + 'px'; o.style.height = rows * CC + 'px'; }
+        o.style.display = 'block'; g2.clearRect(0, 0, cols, rows);
+        let d = '';
+        for (let r = 0; r < rows; r++) {
+          let run = -1;
+          for (let q = 0; q <= cols; q++) {
+            let keep = false;
+            if (q < cols) {
+              const lx = (q + 0.5) * CC, dL = inL ? lx - aL : Infinity, dR = inR ? aR - lx : Infinity, dist = Math.min(dL, dR), pk = dL < dR ? preL : preR;
+              if (lx >= aL && lx <= aR) {
+                keep = true;
+                if (dist < BW) {
+                  const u = dist / BW, nn = hash(n * 131 + q, r), f = hash(q + flick * 7, r * 3 + n);
+                  if (nn < 0.22 * Math.pow(1 - u, 3) * pk * pk) keep = false; // a few holes right at the surface
+                  else if (nn < (Math.pow(1 - u, 0.8) * 1.2 - 0.05) * Math.pow(pk, 1.4)) { // ahead of contact: a thin spill, thickening as it nears // blue mosaic, solid at the surface
+                    const b = BLU[(hash(r + flick, q * 5 + n) * BLU.length) | 0];
+                    g2.globalAlpha = Math.min(1, 0.8 + (1 - u) * 0.4) * (f < 0.06 ? 0.7 : 1); g2.fillStyle = b; g2.fillRect(q, r, 1, 1);
+                  }
+                }
+              }
+            }
+            if (keep && run < 0) run = q; else if (!keep && run >= 0) { d += `M${run} ${r}h${q - run}v1h${run - q}z`; run = -1; }
+          }
+        }
+        g2.globalAlpha = 1;
+        const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${cols} ${rows}' preserveAspectRatio='none' shape-rendering='crispEdges'><path d='${d || 'M0 0'}' fill='#000'/></svg>`;
+        c.style.maskImage = c.style.webkitMaskImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+        c.style.maskSize = c.style.webkitMaskSize = `${cols * CC}px ${rows * CC}px`; c.style.maskRepeat = c.style.webkitMaskRepeat = 'no-repeat'; c._m = 1;
+      });
+      for (const [X, cy, hh] of glow) {
+        cx.globalAlpha = 0.5; cx.fillStyle = '#3d86ff'; cx.fillRect(X - 5, cy - hh / 2 - 2, 10, hh + 4);
+        cx.globalAlpha = 0.9; cx.fillStyle = '#8ec5ff'; cx.fillRect(X - 2.5, cy - hh / 2, 5, hh);
+        cx.globalAlpha = 1; cx.fillStyle = '#eaf6ff'; cx.fillRect(X - 1, cy - hh / 2, 2, hh);
+        for (let yy = cy - hh / 2; yy < cy + hh / 2 - 4; yy += 6) { const f = hash(yy | 0, (now / 70) | 0);
+          if (f < 0.35) { cx.globalAlpha = 0.85; cx.fillStyle = f < 0.12 ? '#eaf6ff' : '#5aa0ff'; cx.fillRect(X + (f < 0.18 ? -9 : 4), yy, 5, 5); } }
+      }
+      cx.globalAlpha = 1;
+      // blocks pulled in (they shrink, turn blue and vanish into the mouth) or flung out to their place
+      bits = bits.filter((b) => { b.l += dt; const q = b.l / b.L; if (q >= 1) return false;
+        const e = q * q * (3 - 2 * q), mx = PX[b.k] + (b.k ? 16 : -16), my = b.ty;
+        const px = b.into ? b.x + (mx - b.x) * e : mx + (b.x - mx) * e, py = b.into ? b.y + (my - b.y) * e : my + (b.y - my) * e;
+        const sz = b.into ? b.s * (1 - 0.6 * e) : b.s * (0.4 + 0.6 * e);
+        cx.globalAlpha = b.into ? 1 - e * 0.5 : 0.5 + 0.5 * e; cx.fillStyle = (b.into ? e > 0.5 : e < 0.5) ? '#5aa0ff' : b.c;
+        cx.fillRect(Math.round(px), Math.round(py), Math.max(2, sz), Math.max(2, sz)); return true; });
+      cx.globalAlpha = 1; if (bits.length > 600) bits.splice(0, bits.length - 600);
+    }
+    requestAnimationFrame(tick);
+  })(last);
+}
+// Rewards: Orbi levels up in front of you (owner, 2026-12-14). Once he lands, XP streams off the gear
+// ladder into him as it fills; his level climbs from 42 to 50, and each piece of gear goes on him as
+// it unlocks: the effect bursts round him, the Olympus ring settles behind him, his level tag gets
+// the frame (no ring on him: owner, 2026-12-14), and at 50 he hops, takes the OLYMPUS title and the section turns to the Olympus theme.
+if (FX) {
+  const sec = document.getElementById('rewards'), idx = sections.indexOf(sec), fill = document.getElementById('ladderFill');
+  const body = document.body, mk = (cls, html, parent = body) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; e.setAttribute('aria-hidden', 'true'); parent.appendChild(e); return e; };
+  const hud = mk('xphud', '<div class="lv">LV <b>42</b></div><div class="bar"><i></i></div><div class="xpn"><b>0</b> XP</div>');
+  const theme = mk('themebg', '', sec); sec.prepend(theme); const flash = mk('lvflash', '');
+  const lvEl = hud.querySelector('.lv b'), barEl = hud.querySelector('.bar i'), xpEl = hud.querySelector('.xpn b');
+  // Where each unlock sits on the fill, in %, so the level and the ladder agree.
+  const pts = () => [[0, 42], ...steps.map((st, i) => [stepAt(st, i), [43, 45, 48, 50][i]]), [100, 50]];
+  const levelAt = (v) => { const P = pts(); for (let k = 1; k < P.length; k++) if (v <= P[k][0]) { const [a0, l0] = P[k - 1], [a1, l1] = P[k]; return l0 + (l1 - l0) * (a1 > a0 ? (v - a0) / (a1 - a0) : 1); } return 50; };
+  const orbiC = () => { const r = box.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.56, r }; };
+  const toast = (txt, big) => { const c = orbiC(), t = mk('unlock' + (big ? ' big' : ''), txt); t.style.left = (c.x + scrollX) + 'px'; const hb = hud.getBoundingClientRect(); t.style.top = (hb.top + scrollY - (big ? 64 : 52)) + 'px'; // in the section, not stuck to the screen
+    gsap.fromTo(t, { y: 10, scale: .6, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: .5, ease: 'back.out(2)', onComplete: () => gsap.to(t, { opacity: 0, y: '-=18', duration: .6, delay: big ? 1.6 : .9, onComplete: () => t.remove() }) }); };
+  // Smooth XP (owner, 2026-12-14: the square bits looked choppy): soft glowing orbs with tails glide
+  // off the tip of the bar on eased curves into Orbi; each one he swallows rings out from him, gold
+  // motes rise round him while he gains, and he glows gold the whole time.
+  const fxc = document.createElement('canvas'); fxc.className = 'xpfx behind'; fxc.setAttribute('aria-hidden', 'true'); body.appendChild(fxc);
+  const fg = fxc.getContext('2d'); let P = [], fxRaf = 0, fxLast = 0, gaining = false, goldOn = false;
+  const glow = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,248,214,1)'); gr.addColorStop(0.18, 'rgba(255,214,96,0.95)'); gr.addColorStop(0.45, 'rgba(255,170,30,0.35)'); gr.addColorStop(1, 'rgba(255,150,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return c; })();
+  const blueGlow = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(230,245,255,1)'); gr.addColorStop(0.2, 'rgba(124,196,255,0.9)'); gr.addColorStop(0.5, 'rgba(61,139,255,0.3)'); gr.addColorStop(1, 'rgba(61,139,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return c; })();
+  const ease = (u) => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  const bez = (a, b, c, d, u) => { const v = 1 - u; return v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * c + u * u * u * d; };
+  const burst = (n, blue, spread) => { const c = orbiC(); for (let k = 0; k < n; k++) { const a = Math.random() * 6.283, sp = spread * (0.5 + Math.random() * 0.8);
+    P.push({ t: 'spark', x: c.x, y: c.y, vx: Math.cos(a) * sp * 2.2, vy: Math.sin(a) * sp * 1.8 - 40, l: 0, L: 0.7 + Math.random() * 0.6, s: 10 + Math.random() * 14, b: blue && Math.random() < 0.45 }); } };
+  const ring = (big) => { const c = orbiC(); P.push({ t: 'ring', x: c.x, y: c.y, l: 0, L: big ? 0.9 : 0.45, r0: c.r.width * (big ? 0.12 : 0.14), r1: c.r.width * (big ? 0.5 : 0.3), w: big ? 5 : 2.5 }); };
+  const orb = () => { const fr = fill.getBoundingClientRect(), c = orbiC(), got = steps.filter((st) => st.classList.contains('got'));
+    let sx = fr.right, sy = fr.top + fr.height / 2;
+    if (got.length && Math.random() < 0.65) { const g2 = got[Math.random() * got.length | 0].querySelector('.gear').getBoundingClientRect(); sx = g2.left + g2.width * (0.25 + Math.random() * 0.5); sy = g2.top + g2.height * (0.3 + Math.random() * 0.4); }
+    const lift = 140 + Math.random() * 120, side = (Math.random() - 0.5) * 160;
+    P.push({ t: 'orb', sx, sy, c1x: sx + side, c1y: sy - lift, c2x: c.x + (Math.random() - 0.5) * 120, c2y: c.y - 60 - Math.random() * 80, l: 0, L: 0.8 + Math.random() * 0.3, trail: [], s: 15 + Math.random() * 8 }); };
+  let swallowed = 0;
+  const fxTick = (now) => {
+    const dt = Math.min(0.05, (now - (fxLast || now)) / 1000); fxLast = now;
+    const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+    if (fxc.width !== W * dpr || fxc.height !== H * dpr) { fxc.width = W * dpr; fxc.height = H * dpr; }
+    fg.setTransform(dpr, 0, 0, dpr, 0, 0); fg.clearRect(0, 0, W, H); fg.globalCompositeOperation = 'lighter';
+    const c = orbiC();
+    if (gaining && Math.random() < dt * 22) { const a = Math.random() * 6.283, rr = c.r.width * (0.3 + Math.random() * 0.22);
+      P.push({ t: 'mote', x: c.x + Math.cos(a) * rr, y: c.y + Math.sin(a) * rr * 0.9, vy: -(30 + Math.random() * 50), l: 0, L: 0.9 + Math.random() * 0.7, s: 6 + Math.random() * 8, ph: Math.random() * 6 }); }
+    P = P.filter((q) => { q.l += dt; const u = Math.min(1, q.l / q.L);
+      if (q.t === 'orb') { const e = ease(u), cx2 = orbiC();
+        const x = bez(q.sx, q.c1x, q.c2x, cx2.x, e), y = bez(q.sy, q.c1y, q.c2y, cx2.y, e); q.trail.unshift([x, y]); if (q.trail.length > 10) q.trail.pop();
+        q.trail.forEach(([tx, ty], k) => { const s = q.s * (1 - k / 11) * (u > 0.9 ? (1 - u) * 10 * 0.6 + 0.4 : 1); fg.globalAlpha = (1 - k / 10) * 0.85; fg.drawImage(glow, tx - s, ty - s, s * 2, s * 2); });
+        if (u >= 1) { swallowed++; orbi.setShake(0.3, 0.16); if (swallowed % 3 === 0) ring(false); return false; } return true; } // he buzzes only as an orb hits him
+      if (q.t === 'spark') { q.vx *= Math.pow(0.12, dt); q.vy = q.vy * Math.pow(0.12, dt) + 60 * dt; q.x += q.vx * dt; q.y += q.vy * dt; const s = q.s * (1 - u * 0.6);
+        fg.globalAlpha = 1 - u; fg.drawImage(q.b ? blueGlow : glow, q.x - s, q.y - s, s * 2, s * 2); return u < 1; }
+      if (q.t === 'mote') { q.y += q.vy * dt; const s = q.s * (0.6 + 0.4 * Math.sin(q.l * 9 + q.ph)); fg.globalAlpha = Math.sin(u * Math.PI) * 0.9;
+        fg.drawImage(glow, q.x + Math.sin(q.l * 3 + q.ph) * 6 - s, q.y - s, s * 2, s * 2); return u < 1; }
+      if (q.t === 'ray') { const e = 1 - Math.pow(1 - u, 2), r0 = q.len * 0.25 * e, r1 = q.len * (0.35 + 0.65 * e), ca = Math.cos(q.a), sa = Math.sin(q.a);
+        const gr = fg.createLinearGradient(q.x + ca * r0, q.y + sa * r0, q.x + ca * r1, q.y + sa * r1); gr.addColorStop(0, 'rgba(255,250,220,0.95)'); gr.addColorStop(1, 'rgba(255,170,30,0)');
+        fg.globalAlpha = 1 - u; fg.strokeStyle = gr; fg.lineWidth = q.w * (1 - u * 0.5); fg.beginPath(); fg.moveTo(q.x + ca * r0, q.y + sa * r0); fg.lineTo(q.x + ca * r1, q.y + sa * r1); fg.stroke(); return u < 1; }
+      if (q.t === 'ring') { const e = 1 - Math.pow(1 - u, 3), r = q.r0 + (q.r1 - q.r0) * e; fg.globalAlpha = (1 - u) * 0.9; fg.strokeStyle = '#ffd45c'; fg.lineWidth = q.w * (1 - u * 0.6);
+        fg.beginPath(); fg.ellipse(cx2(q).x, cx2(q).y, r, r * 0.92, 0, 0, 6.283); fg.stroke(); return u < 1; }
+      return false; });
+    fg.globalAlpha = 1; fg.globalCompositeOperation = 'source-over';
+    fxRaf = (live || P.length) ? requestAnimationFrame(fxTick) : 0;
+  };
+  const cx2 = (q) => q; // rings stay where they started
+  const fxOn = () => { if (!fxRaf) { fxLast = 0; fxRaf = requestAnimationFrame(fxTick); } };
+  let tl = null, live = false, lastLv = 42, xp = 0, followRaf = 0;
+  const follow = () => { // the tag over his head, the ring behind him, the title under him
+    const { x, r } = orbiC();
+    hud.style.transform = `translate(${x}px, ${r.top + r.height * 0.06}px) translate(-50%, -100%)`;
+    followRaf = live ? requestAnimationFrame(follow) : 0;
+  };
+  const reset = () => {
+    tl?.kill(); tl = null; lastLv = 42; xp = 0; lvEl.textContent = '42'; barEl.style.width = '0%'; xpEl.textContent = '0';
+    hud.classList.remove('on'); hud.classList.remove('framed'); sec.classList.remove('olympus');
+    gaining = false; P = []; if (goldOn) { goldOn = false; orbi.setPower(0, 'gold'); }
+    ladderState.v = 0; fill.style.width = '0%'; steps.forEach((st) => st.classList.remove('got'));
+  };
+  const GEAR = { 43: () => { toast('Effect unlocked'); burst(26, true, 150); ring(true); },
+    45: () => { toast('Ring unlocked'); burst(30, false, 170); ring(true); },
+    48: () => { toast('Frame unlocked'); hud.classList.add('framed'); burst(18, false, 120); ring(false); },
+    // Level 50 (owner, 2026-12-14: more dramatic): a white-gold flash, rays and three shock rings
+    // blasting out, a storm of sparks, the section jolting, then he leaps.
+    50: () => { toast('LEVEL 50 · RANK OLYMPUS', true);
+      const c = orbiC(); flash.style.background = `radial-gradient(circle at ${c.x}px ${c.y}px,#fffbe8 0,#ffd45c 12%,#ff9d0a55 34%,transparent 62%)`;
+      gsap.fromTo(flash, { opacity: 0 }, { opacity: 1, duration: 0.08, ease: 'none', onComplete: () => gsap.to(flash, { opacity: 0, duration: 0.9, ease: 'power2.out' }) });
+      for (let k = 0; k < 28; k++) P.push({ t: 'ray', x: c.x, y: c.y, a: k / 28 * 6.283 + Math.random() * 0.15, len: c.r.width * (0.9 + Math.random() * 1.1), l: 0, L: 0.55 + Math.random() * 0.35, w: 3 + Math.random() * 5 });
+      burst(160, true, 340); [0, 140, 300].forEach((d, k) => setTimeout(() => { if (!live) return; const c2 = orbiC(); P.push({ t: 'ring', x: c2.x, y: c2.y, l: 0, L: 0.9 + k * 0.25, r0: c2.r.width * 0.15, r1: c2.r.width * (0.9 + k * 0.7), w: 9 - k * 2 }); if (k) burst(50, k === 2, 260); }, d));
+      gsap.fromTo(sec.querySelector('.copy') || sec, { x: 0, y: 0 }, { keyframes: [{ x: -9, y: 4, duration: 0.05 }, { x: 8, y: -5, duration: 0.05 }, { x: -6, y: 3, duration: 0.05 }, { x: 4, y: -2, duration: 0.05 }, { x: 0, y: 0, duration: 0.08 }] });
+      sec.classList.add('olympus');
+      setTimeout(() => { if (!live) return; chatHop = true; orbi.hop({ crouch: 0.16, air: 0.75 }); chatHop = false; }, 220); } };
+  const start = () => {
+    reset(); hud.classList.add('on'); let nextOrb = 0; fxOn();
+    tl = gsap.to(ladderState, { v: 100, duration: 5.2, delay: .5, ease: 'power1.inOut',
+      onStart() { gaining = true; goldOn = true; orbi.setPower(1, 'gold'); },
+      onComplete() { setTimeout(() => { if (!live) return; gaining = false; goldOn = false; orbi.setPower(0, 'gold'); }, 1600); },
+      onUpdate() {
+      fill.style.width = ladderState.v + '%'; steps.forEach((st, i) => st.classList.toggle('got', stepAt(st, i) <= ladderState.v + 0.5));
+      const lvf = levelAt(ladderState.v), lv = Math.floor(lvf + 1e-6);
+      barEl.style.width = (lv >= 50 ? 100 : (lvf - lv) * 100) + '%';
+      xp = Math.round(ladderState.v * 48.6); xpEl.textContent = xp.toLocaleString();
+      const now = performance.now(); if (now > nextOrb && ladderState.v < 97) { orb(); nextOrb = now + 70; }
+
+      while (lastLv < lv) { lastLv++; lvEl.textContent = lastLv; gsap.fromTo(hud, { scale: 1.25 }, { scale: 1, duration: .45, ease: 'back.out(3)' }); GEAR[lastLv]?.(); }
+    } });
+  };
+  (function watch() {
+    const landed = at === idx && !flight && !pm && !gone;
+    if (landed !== live) { live = landed; if (live) { start(); follow(); } else reset(); }
+    requestAnimationFrame(watch);
+  })();
+}
+// Train together: your crew, live (owner, 2026-12-14). You join the list; who's training rotates
+// every few seconds, always the ones lower down the week's ranks, so the board keeps reshuffling.
+// A thread runs from each person training to their row, green pulses ride it, and each pulse that
+// lands adds XP; rows overtake each other as it does.
+if (FX) {
+  const sec = document.getElementById('social'), idx = sections.indexOf(sec), rowsEl = document.getElementById('rows'), gym = document.getElementById('gym');
+  const you = document.createElement('div'); you.className = 'friend me reveal';
+  you.innerHTML = '<div class="avr"><img class="a" src="/assets/home/av/boba.webp" alt=""></div><div class="meta"><b>You</b><div>Pull day · <span class="clock">12:40</span></div></div><span class="live">Training now</span><span class="youtag">You</span>';
+  gym.appendChild(you); gsap.set(you, { opacity: 1, y: 0 });
+  { const ck = you.querySelector('.clock'); let t = 760; setInterval(() => { t++; ck.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; }, 1000); }
+  const jl = gym.querySelectorAll('.friend')[1]; if (!jl.querySelector('.live')) { const l = document.createElement('span'); l.className = 'live off'; l.textContent = 'Training now'; jl.querySelector('.cheer').before(l); jl.querySelector('.cheer').style.marginLeft = ''; }
+  const cv = document.createElement('canvas'); cv.className = 'xpfx'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
+  const g = cv.getContext('2d');
+  const dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d'), gr = x.createRadialGradient(24, 24, 0, 24, 24, 24);
+    gr.addColorStop(0, 'rgba(235,255,245,1)'); gr.addColorStop(0.22, 'rgba(124,242,176,0.95)'); gr.addColorStop(0.5, 'rgba(47,209,122,0.3)'); gr.addColorStop(1, 'rgba(47,209,122,0)'); x.fillStyle = gr; x.fillRect(0, 0, 48, 48); return c; })();
+  const people = [...gym.querySelectorAll('.friend')].map((f) => {
+    const name = f.querySelector('.meta b').textContent.trim(), row = [...rowsEl.children].find((r) => r.querySelector('b').textContent.trim() === name);
+    return { f, live: f.querySelector('.live'), row, on: !f.querySelector('.live').classList.contains('off'), next: 0, pulses: [] };
+  }).filter((p) => p.row);
+  const xpOf = (r) => +(r.dataset.live || r.dataset.xp);
+  // Close scores, so every pass is a few pulses' worth (owner, 2026-12-14: a shift every 4-5 s).
+  [2164, 2151, 2139, 2126].forEach((v, i) => { const r = rowsEl.children[i]; if (r) { r.dataset.live = v; r.querySelector('em').textContent = v.toLocaleString(); } });
+  const scaleAll = () => { const xs = people.map((p) => xpOf(p.row)), hi = Math.max(...xs), lo = Math.min(...xs) - 70; people.forEach((p) => gsap.to(p.row.querySelector('u'), { scaleX: 0.94 * (xpOf(p.row) - lo) / (hi - lo), duration: .35, ease: 'power2.out' })); };
+  const sortRows = () => {
+    const rs = [...rowsEl.children], k = (rs[0].getBoundingClientRect().height / rs[0].offsetHeight) || 1;
+    const sorted = [...rs].sort((a, b) => xpOf(b) - xpOf(a)); if (sorted.every((r, i) => r === rs[i])) return;
+    const before = new Map(rs.map((r) => [r, r.getBoundingClientRect().top / k]));
+    sorted.forEach((r, i) => { rowsEl.appendChild(r); r.querySelector('.n').textContent = i + 1; });
+    const moved = new Map();
+    sorted.forEach((r) => { gsap.killTweensOf(r, 'y'); gsap.set(r, { y: 0 }); const d = before.get(r) - r.getBoundingClientRect().top / k; moved.set(r, d);
+      if (Math.abs(d) > 0.5) gsap.fromTo(r, { y: d }, { y: 0, duration: .55, ease: d > 0 ? 'back.out(1.6)' : 'power2.out' }); });
+    const up = sorted.find((r) => moved.get(r) > 0.5); if (up) { up.classList.remove('passed'); void up.offsetWidth; up.classList.add('passed'); }
+  };
+  // Each round (owner, 2026-12-14: the ranks should shift every 4-5 s): one person, never the leader,
+  // trains, and their 5 pulses are sized so they pass the one above as the last lands; one other may
+  // train too, gaining a little but never enough to change places. Then the next round.
+  const PULSES = 5, GAP = 850; let round = null, lastPassed = null, nextRound = 0;
+  const ranked = () => [...people].sort((a, b) => xpOf(b.row) - xpOf(a.row));
+  const newRound = (now) => {
+    const r = ranked(), who = lastPassed && r.indexOf(lastPassed) > 0 && Math.random() < 0.45 ? lastPassed : r[1 + (Math.random() * (r.length - 1) | 0)];
+    const target = r[r.indexOf(who) - 1], others = r.filter((p) => p !== who && p !== target), side = others[Math.random() * others.length | 0];
+    round = { who, target, left: PULSES, spawned: 0 };
+    people.forEach((p) => setOn(p, p === who || p === side)); who.next = now; if (side) side.next = now + 500;
+  };
+  const addFor = (p) => {
+    if (round && p === round.who) { const gap = xpOf(round.target.row) - xpOf(p.row);
+      if (round.left <= 1) { const r = ranked(), up = r[r.indexOf(round.target) - 1], cap = up ? xpOf(up.row) - xpOf(p.row) - 2 : 1e9; // pass, but never tie or pass the next one too
+        return Math.max(gap + 1, Math.min(gap + 2 + (Math.random() * 5 | 0), cap)); }
+      return Math.max(0, Math.min(gap - 1, Math.round(gap / round.left * (0.75 + Math.random() * 0.4)))); }
+    const r = ranked(), i = r.indexOf(p), room = i > 0 ? xpOf(r[i - 1].row) - xpOf(p.row) - 2 : 99;
+    return Math.max(0, Math.min(1 + (Math.random() * 3 | 0), room));
+  };
+  const gain = (p) => {
+    const add = addFor(p), mine = round && p === round.who;
+    if (mine && --round.left <= 0) { lastPassed = round.target; round = null; nextRound = performance.now() + 450; }
+    if (!add) return;
+    const xp = xpOf(p.row) + add; p.row.dataset.live = xp;
+    // +XP rises off their name on the board and in the gym list (owner, 2026-12-14).
+    for (const el of [p.row.querySelector('b'), p.f.querySelector('.meta b')]) { if (!el) continue;
+      const r = el.getBoundingClientRect(); if (!r.width) continue;
+      const f = document.createElement('span'); f.className = 'xpf'; f.textContent = `+${add} XP`; document.body.appendChild(f);
+      const x = r.right + scrollX + 8, y = r.top + scrollY + r.height / 2 - 7;
+      f.animate([{ transform: `translate(${x}px,${y + 6}px) scale(.7)`, opacity: 0 }, { transform: `translate(${x}px,${y - 4}px) scale(1.08)`, opacity: 1, offset: 0.25 }, { transform: `translate(${x}px,${y - 26}px) scale(1)`, opacity: 0 }], { duration: 1100, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => f.remove(); }
+    p.row.querySelector('em').textContent = xp.toLocaleString(); scaleAll();
+    p.row.classList.remove('tick'); void p.row.offsetWidth; p.row.classList.add('tick');
+    sortRows(); // places change the moment someone passes (owner, 2026-12-14)
+  };
+  const setOn = (p, on) => { if (p.on === on) return; p.on = on; p.live.classList.toggle('off', !on); if (on) p.next = 0; };
+
+  const bez = (a, b, c, d, u) => { const v = 1 - u; return v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * c + u * u * u * d; };
+  let live = false, raf = 0, last = 0;
+  const path = (p) => { const a = p.live.getBoundingClientRect(), b = p.row.querySelector('img').getBoundingClientRect();
+    const x0 = a.left + 6, y0 = a.top + a.height / 2, x3 = b.left + b.width / 2, y3 = b.top + b.height / 2;
+    return [x0, y0, x0 + (x3 - x0) * 0.35, y0 - 70, x0 + (x3 - x0) * 0.7, y3 - 60, x3, y3]; };
+  const tick = (now) => {
+    const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+    if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    // Places change only every 4-5 s (owner, 2026-12-14: too fast): the board re-sorts, then the two now
+    // lowest start training.
+    if (live && !round && now > nextRound) newRound(now);
+    let any = false;
+    for (const p of people) {
+      const P = path(p), at2 = (u) => [bez(P[0], P[2], P[4], P[6], u), bez(P[1], P[3], P[5], P[7], u)];
+      if (live && p.on) {
+        g.setLineDash([2, 9]); g.lineDashOffset = -now / 30; g.lineWidth = 2; g.strokeStyle = 'rgba(124,242,176,0.4)';
+        g.beginPath(); g.moveTo(P[0], P[1]); g.bezierCurveTo(P[2], P[3], P[4], P[5], P[6], P[7]); g.stroke(); g.setLineDash([]);
+        const mine = round && p === round.who;
+        if (now > p.next && (!mine || round.spawned < PULSES) && (mine || !round || p !== round.target)) { p.pulses.push({ u: 0, s: 10 + Math.random() * 5 }); if (mine) round.spawned++; p.next = now + (mine ? GAP : 1700 + Math.random() * 600); }
+      }
+      g.globalCompositeOperation = 'lighter';
+      p.pulses = p.pulses.filter((q) => { q.u += dt / 0.7; if (q.u >= 1) { if (live) gain(p); return false; } any = true;
+        const e = q.u < 0.5 ? 2 * q.u * q.u : 1 - Math.pow(-2 * q.u + 2, 2) / 2;
+        for (let k = 0; k < 6; k++) { const [x, y] = at2(Math.max(0, e - k * 0.02)), s = q.s * (1 - k / 7); g.globalAlpha = (1 - k / 6) * 0.9; g.drawImage(dot, x - s, y - s, s * 2, s * 2); }
+        return true; });
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    }
+    raf = live || any ? requestAnimationFrame(tick) : 0; if (!raf) g.clearRect(0, 0, W, H);
+  };
+  (function watch() {
+    const landed = at === idx && !flight && !pm && !gone;
+    if (landed !== live) { live = landed; if (live) { round = null; nextRound = performance.now() + 900; scaleAll(); if (!raf) { last = 0; raf = requestAnimationFrame(tick); } } }
+    requestAnimationFrame(watch);
+  })();
+}
+// Pricing (owner, 2026-12-14): the two plans build in with the pixel burn as you arrive and burn away as
+// you leave, and Orbi holds them with his mind while they do, threads to their corners on his side.
+if (FX) {
+  const sec = document.getElementById('pro'), idx = sections.indexOf(sec), cards = [...sec.querySelectorAll('.plans .plan')];
+  // The Founding offer label sits over the Pro card's edge, where the burn's mask would cut it: it moves
+  // out of the card into the same grid cell, and fades in once the card has built (owner, 2026-12-14).
+  const tag = cards[1].querySelector('.tag');
+  if (tag) { cards[1].parentNode.appendChild(tag); Object.assign(tag.style, { position: 'relative', gridColumn: '2', gridRow: '1', alignSelf: 'start', justifySelf: 'end', top: '-12px', right: '18px', opacity: '0' }); Object.assign(cards[1].style, { gridColumn: '2', gridRow: '1' }); Object.assign(cards[0].style, { gridColumn: '1', gridRow: '1' }); }
+  const burns = cards.map((c, i) => pixBurn(c, { from: i ? 'right' : 'left', reduce })), hold = { v: 0 };
+  // Two threads to each card's corners on his side, drawn over the cards so the Free card's can cross the Pro card.
+  const ps = holdPsy(sec, () => cards.map((c, i) => { const r = c.getBoundingClientRect(), q = ringQuad(r.left + r.width / 2, r.top + r.height / 2, r.width / 2, r.height / 2, hold.v, 0, 0.18, 0.55);
+    const ix = i ? 10 : 34; q.to = [[r.right - ix, r.top + 14, i], [r.right - ix, r.bottom - 14, i]]; return q; }), true, true); // the Free card's ends sit inside it, clear of the Pro card's edge
+  let enterAt = 0;
+  requestAnimationFrame(function look(now) { gazeAt('pro', at === idx && hold.v > 0.05 ? rectMid(cards[now - enterAt < 900 ? 0 : 1].getBoundingClientRect()) : null); requestAnimationFrame(look); });
+  let shown = false, offT = 0;
+  requestAnimationFrame(function tk() {
+    const here = at === idx;
+    if (here !== shown) { shown = here; clearTimeout(offT);
+      burns.forEach((b, i) => b.to(here ? 0 : 1, here ? 420 + i * 200 : i * 80)); enterAt = performance.now();
+      if (tag) gsap.to(tag, { opacity: here ? 1 : 0, duration: here ? 0.35 : 0.15, delay: here ? 1.15 : 0 });
+      ps.set(true); gsap.killTweensOf(hold); gsap.to(hold, { v: 1, duration: 0.3, delay: here ? 0.2 : 0 });
+      gsap.to(hold, { v: 0, duration: 0.5, delay: here ? 1.7 : 0.7 }); offT = setTimeout(() => { if (hold.v < 0.02) ps.set(false); }, here ? 2400 : 1400); }
+    requestAnimationFrame(tk);
+  });
+}
+// Download (owner, 2026-12-14: something unique): pixel fireworks go up over the skyline while you're
+// here, a gold volley as you arrive, for "your next PR"; a scan line runs down the QR code.
+if (FX) {
+  const fin = document.querySelector('footer > .fin'), fIdx = sections.indexOf(fin);
+  // He's happy while you point at a way to get the app (owner, 2026-12-14): ^ ^ eyes and a little hop.
+  fin.querySelectorAll('.badges a, .qmini').forEach((el) => { el.addEventListener('pointerenter', () => { if (at !== fIdx) return; orbi.setHappy(1); if (!flight && !pm) { chatHop = true; orbi.hop({ crouch: 0.06, air: 0.32 }); chatHop = false; } });
+    el.addEventListener('pointerleave', () => orbi.setHappy(0)); });
+  const qm = fin.querySelector('.qmini'); if (qm) { const sl = document.createElement('i'); sl.className = 'qscan'; sl.setAttribute('aria-hidden', 'true'); qm.appendChild(sl); qm.style.setProperty('--qh', (qm.querySelector('img').offsetHeight || 60) + 'px'); }
+  const fc = document.createElement('canvas'); fc.className = 'xpfx behind'; fc.setAttribute('aria-hidden', 'true'); document.body.appendChild(fc);
+  const fx = fc.getContext('2d'), PAL = [['#3d86ff', '#8ec5ff', '#eaf6ff'], ['#ffd45c', '#ffb020', '#fff3c4'], ['#7CF2B0', '#2fd17a', '#eafff4'], ['#5aa0ff', '#ffd45c', '#ffffff']];
+  let rk = [], sp = [], live = false, nextL = 0, raf = 0, last = 0;
+  const launch = (gold, x) => { const W = innerWidth, H = innerHeight; rk.push({ x: x ?? W * (0.06 + Math.random() * 0.88), y: H + 8, ty: H * (0.1 + Math.random() * 0.32), v: 520 + Math.random() * 220, pal: gold ? PAL[1] : PAL[Math.random() * PAL.length | 0] }); };
+  const pop = (r) => { const n = 64 + (Math.random() * 36 | 0), big = 170 + Math.random() * 130;
+    for (let k = 0; k < n; k++) { const a = k / n * 6.283 + Math.random() * 0.2, v = big * (0.55 + Math.random() * 0.45); sp.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 0, L: 1 + Math.random() * 0.7, c: r.pal[k % 3] }); } };
+  const tick = (now) => {
+    const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (fc.width !== W * dpr || fc.height !== H * dpr) { fc.width = W * dpr; fc.height = H * dpr; }
+    fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.clearRect(0, 0, W, H);
+    if (live && now > nextL) { launch(false); nextL = now + 450 + Math.random() * 550; }
+    const sn = (v) => Math.round(v / 5) * 5;
+    rk = rk.filter((r) => { r.y -= r.v * dt; r.v *= Math.pow(0.55, dt); for (let k = 0; k < 6; k++) { fx.globalAlpha = 1 - k / 6; fx.fillStyle = k ? r.pal[0] : '#fff'; fx.fillRect(sn(r.x), sn(r.y + k * 6), 5, 5); }
+      if (r.y <= r.ty) { pop(r); return false; } return true; });
+    sp = sp.filter((q) => { q.l += dt; const u = q.l / q.L; if (u >= 1) return false; q.vx *= Math.pow(0.3, dt); q.vy = q.vy * Math.pow(0.3, dt) + 70 * dt; q.x += q.vx * dt; q.y += q.vy * dt;
+      fx.globalAlpha = (1 - u * u) * (u > 0.6 && Math.random() < 0.3 ? 0.3 : 1); fx.fillStyle = q.c; fx.fillRect(sn(q.x), sn(q.y), 5, 5); return true; });
+    fx.globalAlpha = 1;
+    raf = live || rk.length || sp.length ? requestAnimationFrame(tick) : 0;
+  };
+  (function watch() {
+    const landed = at === fIdx && !flight && !pm && !gone;
+    if (landed !== live) { live = landed; if (live) { const W = innerWidth; [0.22, 0.5, 0.78].forEach((f, k) => setTimeout(() => live && launch(true, W * f), k * 220)); nextL = performance.now() + 1500; if (!raf) { last = 0; raf = requestAnimationFrame(tick); } } }
+    requestAnimationFrame(watch);
+  })();
+}
+// Questions and Ora Updates (owner, 2026-12-14): the questions and the card build in with the pixel
+// burn; an opened answer types itself out behind a pixel cursor; a pixel paper plane loops round the
+// Updates card and dives into the Subscribe button.
+if (FX) {
+  const rest = document.querySelector('footer > .rest'), rIdx = sections.indexOf(rest), faq = rest.querySelector('.faq'), upd = rest.querySelector('.upd'), btn = rest.querySelector('#waitlist-submit');
+  const bu = pixBurn(upd, { from: 'right', reduce }), qs = [...faq.querySelectorAll('details')]; // the list grows as answers open, so it slides in rather than burning
+  rest.querySelectorAll('.faq details').forEach((d) => { const p = d.querySelector('p'), full = p.textContent; let typeT = 0;
+    // The whole answer is laid out from the start, the untyped part invisible, and the cursor takes no
+    // room, so nothing reflows as it types or when it finishes (owner, 2026-12-14).
+    const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    d.addEventListener('toggle', () => { clearInterval(typeT); p.textContent = full; if (!d.open) return;
+      let n = 0; const show = () => { p.innerHTML = esc(full.slice(0, n)) + (n < full.length ? '<span class="tcur" aria-hidden="true"></span><span class="tgh">' + esc(full.slice(n)) + '</span>' : ''); };
+      show(); typeT = setInterval(() => { n = Math.min(full.length, n + 4); show(); if (n >= full.length) clearInterval(typeT); }, 16); }); });
+  const pc = document.createElement('canvas'); pc.className = 'xpfx'; pc.setAttribute('aria-hidden', 'true'); document.body.appendChild(pc);
+  const pg = pc.getContext('2d'); let shown = false, live = false, t0 = 0, raf = 0, trail = [], puff = [];
+  const PLANE = ['....##', '..####', '######', '..####', '....##'];
+  const tick = (now) => {
+    const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (pc.width !== W * dpr || pc.height !== H * dpr) { pc.width = W * dpr; pc.height = H * dpr; }
+    pg.setTransform(dpr, 0, 0, dpr, 0, 0); pg.clearRect(0, 0, W, H);
+    const r = upd.getBoundingClientRect(), b = btn.getBoundingClientRect(), T = 4.2, el = (now - t0) / 1000, u = el < 0 ? -1 : el % (T + 2.2) / T;
+    if (live && u >= 0 && u <= 1) {
+      // in from the left over the card's top, round its right side, then down into the button
+      const P = [[r.left - 60, r.top + 30], [r.left + r.width * 0.3, r.top - 70], [r.right + 70, r.top - 20], [r.right + 40, r.top + r.height * 0.55], [b.left + b.width / 2, b.top + b.height / 2]];
+      const seg = Math.min(3.999, u * 4), i = Math.floor(seg), f = seg - i, A = P[i], B = P[i + 1], Cm = [(A[0] + B[0]) / 2 + (i % 2 ? 30 : -20), (A[1] + B[1]) / 2 - 25];
+      const q = (k, j) => (1 - f) * (1 - f) * A[j] + 2 * (1 - f) * f * (k ? Cm[j] : Cm[j]) + f * f * B[j], x = q(1, 0), y = q(1, 1);
+      trail.unshift([x, y]); if (trail.length > 26) trail.pop();
+      trail.forEach(([tx, ty], k) => { if (k % 3) return; pg.globalAlpha = (1 - k / 26) * 0.7; pg.fillStyle = '#8ec5ff'; pg.fillRect(Math.round(tx / 3) * 3, Math.round(ty / 3) * 3, 3, 3); });
+      const prev = trail[2] || [x - 1, y], ang = Math.atan2(y - prev[1], x - prev[0]);
+      pg.save(); pg.translate(x, y); pg.rotate(ang + Math.PI); pg.globalAlpha = 1;
+      PLANE.forEach((row, ry) => [...row].forEach((ch, rx) => { if (ch === '#') { pg.fillStyle = ry === 2 ? '#ffffff' : '#bfe0ff'; pg.fillRect((rx - 3) * 3, (ry - 2) * 3, 3, 3); } }));
+      pg.restore();
+      if (u > 0.985 && !puff.length) for (let k = 0; k < 18; k++) { const a = k / 18 * 6.283; puff.push({ x: b.left + b.width / 2, y: b.top + b.height / 2, vx: Math.cos(a) * 90, vy: Math.sin(a) * 60, l: 0 }); }
+    } else trail = [];
+    puff = puff.filter((p) => { p.l += 0.016; if (p.l > 0.6) return false; p.x += p.vx * 0.016; p.y += p.vy * 0.016; pg.globalAlpha = 1 - p.l / 0.6; pg.fillStyle = '#8ec5ff'; pg.fillRect(Math.round(p.x / 3) * 3, Math.round(p.y / 3) * 3, 3, 3); return true; });
+    pg.globalAlpha = 1;
+    raf = live || puff.length ? requestAnimationFrame(tick) : 0; if (!raf) pg.clearRect(0, 0, W, H);
+  };
+  (function watch() {
+    const here = at === rIdx, landed = here && !flight && !pm;
+    if (here !== shown) { shown = here; bu.to(here ? 0 : 1, here ? 450 : 0); gsap.killTweensOf(qs); if (here) gsap.fromTo(qs, { x: -26, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: 'power3.out', stagger: 0.09, delay: 0.25 }); }
+    if (landed !== live) { live = landed; if (live) { t0 = performance.now() + 900; trail = []; if (!raf) raf = requestAnimationFrame(tick); } }
+    requestAnimationFrame(watch);
+  })();
+}
+// Pricing: a Monthly / Yearly switch, the digits rolling to the new price; a spotlight follows the
+// pointer across each plan.
+{
+  const pp = document.getElementById('proPrice'), alt = document.getElementById('proAlt'), bill = document.querySelector('.bill');
+  const roll = (str) => [...str].map((ch) => /\d/.test(ch) ? `<span class="dg"><span style="--n:${ch}">${'0123456789'.split('').map((d) => `<i>${d}</i>`).join('')}</span></span>` : `<span class="ch">${ch}</span>`).join('');
+  const PRICES = { m: ['$14.99', '/month', 'or <b>$119.99</b>/year'], y: ['$119.99', '/year', 'or <b>$14.99</b>/month'] };
+  const set = (k) => {
+    const [p, per, other] = PRICES[k];
+    pp.innerHTML = `<span class="num" aria-hidden="true">${roll(p)}</span><span class="sr">${p}</span><small>${per}</small>`;
+    alt.innerHTML = `${other} <span class="save">Save $59.89 a Year</span>`;
+    bill.classList.toggle('yr', k === 'y');
+    bill.querySelectorAll('button').forEach((b) => { const on = b.dataset.bill === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    if (!reduce) pp.querySelectorAll('.dg > span').forEach((col, i) => { const n = +col.style.getPropertyValue('--n'); col.animate([{ transform: `translateY(${-((n + 5) % 10)}em)` }, { transform: `translateY(${-n}em)` }], { duration: 650 + i * 90, easing: 'cubic-bezier(.2,1.3,.4,1)' }); });
+  };
+  // A switch throws a burst of pixel sparks off the new price (owner, 2026-12-14: something cool here).
+  const burst = () => { if (reduce) return; const pl = pp.closest('.plan'), r = pl.getBoundingClientRect(), q = pp.getBoundingClientRect(), k = r.width / pl.offsetWidth || 1;
+    const cx = (q.left - r.left + q.width * 0.35) / k, cy = (q.top - r.top + q.height / 2) / k;
+    for (let n = 0; n < 22; n++) { const d = document.createElement('i'); d.className = 'spk'; d.style.background = ['#8ec5ff', '#ffffff', '#3d8bff', '#ffd36a'][n % 4]; pl.appendChild(d);
+      const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 90, dx = Math.cos(a) * v, dy = Math.sin(a) * v * 0.7 - 10;
+      d.animate([{ transform: `translate(${cx}px,${cy}px) scale(1)`, opacity: 1 }, { transform: `translate(${cx + dx}px,${cy + dy + 30}px) scale(.4)`, opacity: 0 }], { duration: 600 + Math.random() * 400, easing: 'cubic-bezier(.15,.8,.35,1)' }).onfinish = () => d.remove(); } };
+  if (pp && bill) { set('m'); bill.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { const was = bill.classList.contains('yr'); set(b.dataset.bill); if (was !== (b.dataset.bill === 'y')) burst(); })); }
+  // The plans tilt a little toward the pointer.
+  if (!reduce && !narrow.matches) document.querySelectorAll('.plans .plan').forEach((pl) => {
+    pl.addEventListener('pointermove', (e) => { const r = pl.getBoundingClientRect(), dx = (e.clientX - r.left) / r.width - 0.5, dy = (e.clientY - r.top) / r.height - 0.5, m = Math.hypot(dx, dy) || 1;
+      pl.style.rotate = `${(-dy / m).toFixed(3)} ${(dx / m).toFixed(3)} 0 ${(Math.min(1, m * 1.6) * 5).toFixed(2)}deg`; });
+    pl.addEventListener('pointerleave', () => { pl.style.rotate = ''; }); });
+  document.querySelectorAll('.plans .plan').forEach((pl) => pl.addEventListener('pointermove', (e) => {
+    const r = pl.getBoundingClientRect(); pl.style.setProperty('--sx', (e.clientX - r.left) + 'px'); pl.style.setProperty('--sy', (e.clientY - r.top) + 'px');
+  }));
+}
+// Free tools: each card shows a tiny live preview of its tool: on hover, and one card at a time on
+// its own so the grid always has something moving.
+{
+  const DEMO = {
+    '1rm-calculator': '<div class="d-1rm"><em>225 × 5</em><b>≈ 262 lb</b></div>',
+    'rpe-chart': '<div class="d-rpe">' + Array.from({ length: 15 }, (_, i) => `<i style="--i:${i}"></i>`).join('') + '</div>',
+    'plate-calculator': '<div class="d-plate"><i class="bar"></i><i class="p p45 l"></i><i class="p p25 l"></i><i class="p p10 l"></i><i class="p p45 r"></i><i class="p p25 r"></i><i class="p p10 r"></i></div>',
+    'volume-calculator': '<div class="d-vol">' + [72, 100, 54, 84, 64].map((h, i) => `<i style="--h:${h}%;--i:${i}"></i>`).join('') + '</div>',
+    'dots-calculator': '<div class="d-dots"><svg viewBox="0 0 60 34"><path d="M5 30 A25 25 0 0 1 55 30" fill="none" stroke="#ffffff22" stroke-width="5" stroke-linecap="round"/><path class="arc" d="M5 30 A25 25 0 0 1 55 30" fill="none" stroke="#5aa0ff" stroke-width="5" stroke-linecap="round" pathLength="100"/><line class="needle" x1="30" y1="30" x2="30" y2="9" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg></div>',
+    'exercises': '<div class="d-lift"><i class="bar"></i><i class="pl l"></i><i class="pl r"></i></div>',
+    'wiki': '<div class="d-rank">' + Array.from({ length: 7 }, (_, i) => `<i style="--i:${i}"></i>`).join('') + '</div>',
+  };
+  const cards = [...document.querySelectorAll('.freegrid a:not(.all)')];
+  for (const a of cards) {
+    const key = Object.keys(DEMO).find((k) => a.getAttribute('href').includes(k)); if (!key) continue;
+    a.insertAdjacentHTML('beforeend', `<div class="tdemo" aria-hidden="true">${DEMO[key]}</div>`); a.classList.add('hasdemo');
+    a.addEventListener('pointerenter', () => a.classList.add('play')); a.addEventListener('pointerleave', () => a.classList.remove('play'));
+  }
+  if (!reduce) { let k = 0; setInterval(() => {
+    if (document.hidden || cards.some((c) => c.matches(':hover'))) return;
+    cards.forEach((c) => c.classList.remove('auto')); const c = cards[k++ % cards.length]; void c.offsetWidth; c.classList.add('auto'); cardStart(c);
+  }, 2400); }
+  // As a card starts its preview, Orbi holds it with his mind (no threads), pixel motes orbit it, and he
+  // looks at it (owner, 2026-12-14). Hovered: for as long as it's hovered; on its own: a moment.
+  let cardStart = () => {};
+  if (FX) {
+    const sec = document.getElementById('free'), fIdx = sections.indexOf(sec), hold = { v: 0 };
+    let cur = null, until = 0;
+    cardStart = (c) => { if (at !== fIdx || cards.some((x) => x.matches(':hover'))) return; cur = c; until = performance.now() + 1700; };
+    cards.forEach((c) => { c.addEventListener('pointerenter', () => { cur = c; until = Infinity; }); c.addEventListener('pointerleave', () => { if (cur === c) until = performance.now() + 300; }); });
+    const box2 = () => cur && cur.getBoundingClientRect();
+    const ps = holdPsy(sec, () => { const r = box2(); return r ? [ringQuad(r.left + r.width / 2, r.top + r.height / 2, r.width / 2, r.height / 2, hold.v, 0, 0.18, 0.7)] : []; }, false);
+    const oc = document.createElement('canvas'); oc.className = 'xpfx'; oc.setAttribute('aria-hidden', 'true'); document.body.appendChild(oc);
+    const og = oc.getContext('2d'), OCOL = ['#8ec5ff', '#5aa0ff', '#3d86ff', '#eaf6ff', '#2b6cf0'];
+    const motes = Array.from({ length: 70 }, () => ({ s: Math.random(), v: 0.06 + Math.random() * 0.07, d: 3 + Math.random() * 12, ph: Math.random() * 6.28, z: 3 + (Math.random() * 3 | 0), c: OCOL[Math.random() * OCOL.length | 0] }));
+    let last = 0, clear = true, gazing = false;
+    requestAnimationFrame(function tk(now) {
+      const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+      const on = at === fIdx && !flight && !pm && cur && now < until;
+      hold.v += ((on ? 1 : 0) - hold.v) * Math.min(1, dt * (on ? 6 : 3)); if (hold.v < 0.01 && !on) hold.v = 0;
+      ps.set(hold.v > 0.01);
+      const r = box2();
+      if (on && r) { gazeAt('free', rectMid(r)); gazing = true; } else if (gazing) { gazeAt('free', null); gazing = false; }
+      if (hold.v > 0.01 && r) {
+        const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (oc.width !== W * dpr || oc.height !== H * dpr) { oc.width = W * dpr; oc.height = H * dpr; }
+        og.setTransform(dpr, 0, 0, dpr, 0, 0); og.clearRect(0, 0, W, H); clear = false;
+        const per = 2 * (r.width + r.height);
+        for (const m of motes) { m.s = (m.s + m.v * dt) % 1; const d = m.d + Math.sin(now / 450 + m.ph) * 3; let L = m.s * per, x, y;
+          if (L < r.width) { x = r.left + L; y = r.top - d; } else if ((L -= r.width) < r.height) { x = r.right + d; y = r.top + L; }
+          else if ((L -= r.height) < r.width) { x = r.right - L; y = r.bottom + d; } else { L -= r.width; x = r.left - d; y = r.bottom - L; }
+          og.globalAlpha = hold.v * (0.55 + 0.45 * Math.sin(now / 160 + m.ph * 3)); og.fillStyle = m.c; og.fillRect(Math.round(x / 2) * 2, Math.round(y / 2) * 2, m.z, m.z); }
+        og.globalAlpha = 1;
+      } else if (!clear) { og.clearRect(0, 0, oc.width, oc.height); clear = true; }
+      requestAnimationFrame(tk);
+    });
+  }
+}
 </script><script src="/assets/stats.js" defer></script><script src="/assets/skyline.js" data-mode="home" defer></script></body></html>

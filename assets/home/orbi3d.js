@@ -34,7 +34,7 @@ function bodyMap() {
     const ao = 1 - 0.1 * smooth(-0.35, -1, y);
     for (let px = 0; px < W; px++) {
       const i = (py * W + px) * 4;
-      img.data[i] = BODY[0] * ao; img.data[i + 1] = BODY[1] * ao; img.data[i + 2] = BODY[2] * ao; img.data[i + 3] = 255;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = 255 * ao; img.data[i + 3] = 255; // tinted by the material's colour, so he can turn gold
     }
   }
   g.putImageData(img, 0, 0);
@@ -66,20 +66,77 @@ function makeScreen() {
   // Alpha: the stadium shape, softly antialiased.
   const mask = document.createElement('canvas'); mask.width = W; mask.height = H;
   const m = mask.getContext('2d'); m.fillStyle = '#000'; m.fillRect(0, 0, W, H); m.fillStyle = '#fff'; stadium(m); m.fill();
-  function draw(open) {
+  // fx: { k: 0..1, mode: 'think' | 'psy', t: seconds }. Thinking, data runs across the glass, a scan
+  // line sweeps it and rings spin round each eye; in psy mode (the first screen) the eyes burn
+  // brighter and send waves out (owner, 2026-12-14).
+  let happy = 0; // 0..1: his eyes curve up into ^ ^ (owner, 2026-12-14)
+  function draw(open, fx, hk) {
+    if (hk !== undefined) happy = hk;
+    const k = fx ? fx.k : 0, t = fx ? fx.t : 0, think = fx && fx.mode === 'think', wave = fx && !think ? Math.max(k, fx.ripple || 0) : 0;
+    // Gold (Rewards): his eyes burn gold too (owner, 2026-12-14), blending in with the power.
+    const gk = fx && fx.mode === 'gold' ? Math.min(1, k * 1.6) : 0, mixC = (a, b) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * gk).toString(16).padStart(2, '0')).join(''); };
     g.clearRect(0, 0, W, H);
     g.drawImage(base, 0, 0);
+    if (k > 0.01 && think) {
+      g.save(); stadium(g); g.clip();
+      // Rows of data streaming sideways, in pixel dashes.
+      for (let row = 0, y = 10; y < H - 6; row++, y += 14) {
+        const sp = 140 + ((row * 37) % 5) * 70, dir = row % 2 ? 1 : -1;
+        for (let j = 0; j < 9; j++) {
+          const len = 18 + ((row * 13 + j * 29) % 7) * 14, x = ((j * 157 + row * 61 + dir * t * sp) % (W + 200) + W + 200) % (W + 200) - 100;
+          g.fillStyle = `rgba(${(row + j) % 4 ? '80,160,255' : '190,230,255'},${(0.28 * k).toFixed(3)})`;
+          for (let q = 0; q < len; q += 8) g.fillRect(Math.round((x + q) / 6) * 6, y, 5, 5);
+        }
+      }
+      // A bright scan line sweeping up and down.
+      const sy = (0.5 + 0.5 * Math.sin(t * 3.1)) * H, sg = g.createLinearGradient(0, sy - 30, 0, sy + 30);
+      sg.addColorStop(0, 'rgba(120,200,255,0)'); sg.addColorStop(0.5, `rgba(170,225,255,${(0.45 * k).toFixed(3)})`); sg.addColorStop(1, 'rgba(120,200,255,0)');
+      g.fillStyle = sg; g.fillRect(0, sy - 30, W, 60);
+      g.restore();
+    }
     for (const side of [-1, 1]) {
-      const cx = px(side * EYE_X), cy = py(EYE_Y), rx = EYE_W * unit, ry = Math.max(2, EYE_H * unit * open);
-      g.save();
+      const cx = px(side * EYE_X), cy = py(EYE_Y), rx = EYE_W * unit * (think ? 1 - 0.25 * k : 1 + 0.06 * k), ry = Math.max(2, EYE_H * unit * open * (think ? 1 - 0.3 * k : 1 + 0.06 * k));
+      if (k > 0.01 || wave > 0.01) {
+        g.save(); g.lineCap = 'round';
+        if (think) {
+          // Two arcs spinning round the eye, opposite ways: working.
+          g.shadowColor = '#4aa8ff'; g.shadowBlur = 24;
+          for (const [r, w, sp, len, col] of [[1.55, 12, 5.2, 1.7, '#bfe6ff'], [1.95, 7, -3.4, 2.6, '#5fb0ff']]) {
+            g.strokeStyle = col; g.globalAlpha = k; g.lineWidth = w;
+            for (const off of [0, Math.PI]) { g.beginPath(); g.ellipse(cx, cy, rx * r, EYE_H * unit * 0.72 * r, 0, t * sp + off, t * sp + off + len / 2); g.stroke(); }
+          }
+        } else {
+          // Waves of light leaving the eyes.
+          g.shadowColor = mixC('#5fb0ff', '#ffaa1a'); g.shadowBlur = 20;
+          for (let n = 0; n < 3; n++) {
+            const ph = (t * 0.6 + n / 3) % 1;
+            g.strokeStyle = mixC('#9fd6ff', '#ffd66e'); g.globalAlpha = wave * (1 - ph) * 0.7; g.lineWidth = 8 * (1 - ph) + 2;
+            g.beginPath(); g.ellipse(cx, cy, rx * (1.2 + ph * 1.4), ry * (1.1 + ph * 0.9), 0, 0, Math.PI * 2); g.stroke();
+          }
+        }
+        g.restore();
+      }
+      if (happy > 0.02) {
+        // Happy: the eye folds up into a glowing arc, like a smile.
+        const hw = EYE_W * unit * 1.05, hh = EYE_H * unit * 0.55, lw = Math.max(6, EYE_W * unit * 0.42);
+        // ...and a pink blush on his cheeks (owner, 2026-12-14).
+        { const bx = cx + side * EYE_W * unit * 0.55, by = cy + EYE_H * unit * 0.6, br = EYE_W * unit * 1.25, bg2 = g.createRadialGradient(bx, by, 0, bx, by, br);
+          bg2.addColorStop(0, `rgba(255,125,185,${(0.95 * happy).toFixed(3)})`); bg2.addColorStop(0.55, `rgba(255,105,175,${(0.5 * happy).toFixed(3)})`); bg2.addColorStop(1, 'rgba(255,100,170,0)');
+          g.save(); g.fillStyle = bg2; g.beginPath(); g.ellipse(bx, by, br, br * 0.55, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
+        g.save(); g.globalAlpha = happy; g.lineCap = 'round'; g.lineWidth = lw; g.strokeStyle = '#eaf6ff';
+        for (const [blur, color] of [[70, '#2f86ff'], [34, '#6fb6ff'], [12, '#cfe8ff']]) { g.shadowColor = color; g.shadowBlur = blur; g.beginPath(); g.ellipse(cx, cy + hh * 0.6, hw, hh, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+        g.restore();
+        if (happy > 0.98) continue;
+      }
+      g.save(); g.globalAlpha = 1 - happy;
       // Light, not paint: a wide soft bloom, then the bright core.
-      g.fillStyle = '#eaf6ff';
-      for (const [blur, color] of [[70, '#2f86ff'], [34, '#6fb6ff'], [12, '#cfe8ff']]) {
-        g.shadowColor = color; g.shadowBlur = blur;
+      g.fillStyle = mixC('#eaf6ff', '#fff4d6');
+      for (const [blur, color, gc] of (k > 0.01 && !think ? [[110, '#2f86ff', '#ff9a0a'], [60, '#6fb6ff', '#ffc23c'], [22, '#dff1ff', '#fff0c0']] : [[70, '#2f86ff', '#ff9a0a'], [34, '#6fb6ff', '#ffc23c'], [12, '#cfe8ff', '#ffeab0']])) {
+        g.shadowColor = mixC(color, gc); g.shadowBlur = blur;
         g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill();
       }
       const core = g.createRadialGradient(cx - rx * 0.2, cy - ry * 0.25, 1, cx, cy, Math.max(rx, ry));
-      core.addColorStop(0, '#ffffff'); core.addColorStop(0.7, '#f1f8ff'); core.addColorStop(1, '#bfe0ff');
+      core.addColorStop(0, mixC('#ffffff', '#fffbe8')); core.addColorStop(0.7, mixC('#f1f8ff', '#ffe7a0')); core.addColorStop(1, mixC('#bfe0ff', '#ffc84a'));
       g.shadowBlur = 0; g.fillStyle = core;
       g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill();
       g.restore();
@@ -296,7 +353,7 @@ export function createOrbi(parent, opts = {}) {
   }
   const body = new THREE.Mesh(
     bell,
-    new THREE.MeshPhysicalMaterial({ map, ...solid, envMapIntensity: 0.55 }),
+    new THREE.MeshPhysicalMaterial({ map, color: new THREE.Color().setRGB(BODY[0] / 255, BODY[1] / 255, BODY[2] / 255, THREE.SRGBColorSpace), ...solid, envMapIntensity: 0.55 }),
   );
   body.scale.set(1, RY, 1);
   inner.add(body);
@@ -356,6 +413,25 @@ export function createOrbi(parent, opts = {}) {
   shadow.position.y = 0.001;
   scene.add(shadow);
   scene.add(glow);
+  // A halo behind him, for when he lights up.
+  const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(120,190,255,0.9)'); gr.addColorStop(0.35, 'rgba(47,134,255,0.45)'); gr.addColorStop(1, 'rgba(47,134,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+  })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+  aura.scale.set(2.7, 2.7, 1); aura.position.set(0, RY + 0.2, -1.2); // centred on him, not his base (owner, 2026-12-14) aura.visible = false; bounce.add(aura);
+  // A gold halo for when he gains XP (owner, 2026-12-14: "make orbi glow gold").
+  const goldAura = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,236,160,0.95)'); gr.addColorStop(0.35, 'rgba(255,184,40,0.5)'); gr.addColorStop(1, 'rgba(255,170,20,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+  })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+  goldAura.position.copy(aura.position); goldAura.visible = false; bounce.add(goldAura);
+  const EM_BLUE = new THREE.Color(0x1d5bff), EM_GOLD = new THREE.Color(0xffa418), emNow = new THREE.Color(0x1d5bff);
+  const C_BODY = body.material.color.clone(), C_HANDLE = handle.material.color.clone(), G_BODY = new THREE.Color(0xf0a81c), G_HANDLE = new THREE.Color(0xf6c14a); let goldK = 0;
+  body.material.emissive = new THREE.Color(0x1d5bff); handle.material.emissive = new THREE.Color(0x1d5bff);
 
   // ---- interaction state
   let lookX = 0, lookY = 0, curX = 0, curY = 0;
@@ -370,11 +446,12 @@ export function createOrbi(parent, opts = {}) {
   // even when the mouse hasn't moved.
   let pointer = null;
   const onPointer = (e) => { if (followPointer) pointer = { x: e.clientX, y: e.clientY }; };
+  let gaze = null; // a point the page asks him to look at, over the pointer
   function aim() {
-    if (!pointer) return;
+    const pointer2 = gaze || pointer; if (!pointer2) return;
     const r = renderer.domElement.getBoundingClientRect();
-    lookX = THREE.MathUtils.clamp((pointer.x - (r.left + r.width / 2)) / (innerWidth / 2), -1, 1);
-    lookY = THREE.MathUtils.clamp((pointer.y - (r.top + r.height / 2)) / (innerHeight / 2), -1, 1);
+    lookX = THREE.MathUtils.clamp((pointer2.x - (r.left + r.width / 2)) / (innerWidth / 2), -1, 1);
+    lookY = THREE.MathUtils.clamp((pointer2.y - (r.top + r.height / 2)) / (innerHeight / 2), -1, 1);
   }
   addEventListener('pointermove', onPointer, { passive: true });
   const el = renderer.domElement;
@@ -443,7 +520,32 @@ export function createOrbi(parent, opts = {}) {
         const k = (now - blinkStart) / 0.16;
         if (k >= 1) { blinkStart = -1; nextBlink = now + 2.5 + Math.random() * 3; } else open = 1 - Math.sin(k * Math.PI) * 0.92;
       }
-      if (Math.abs(open - eyeOpen) > 0.02 || (open === 1 && eyeOpen !== 1)) { eyeOpen = open; screen.draw(open); }
+      power += (powerWant - power) * Math.min(1, dt * (powerWant > power ? 5 : 2.5));
+      happyK += (happyWant - happyK) * Math.min(1, dt * 9); if (Math.abs(happyWant - happyK) < 0.005) happyK = happyWant;
+      ripple += (rippleWant - ripple) * Math.min(1, dt * 5);
+      if (power > 0.01 || ripple > 0.01 || powerShown) {
+        eyeOpen = open; powerShown = power > 0.01 || ripple > 0.01;
+        // A screen change on the first screen ripples his eyes and nothing else (owner, 2026-12-14).
+        const fx = power > 0.01 ? { k: power, mode: powerMode, t: now, ripple } : ripple > 0.01 ? { k: 0, mode: 'psy', t: now, ripple } : null;
+        screen.draw(open, fx, happyK);
+      } else if (Math.abs(open - eyeOpen) > 0.02 || (open === 1 && eyeOpen !== 1) || Math.abs(happyK - happyShown) > 0.01) { eyeOpen = open; happyShown = happyK; screen.draw(open, null, happyK); }
+      // His body lights up from inside, pulsing faster while he thinks, and a halo opens behind him.
+      const pulse = powerMode === 'think' ? 0.75 + 0.25 * Math.sin(now * 9) : 0.8 + 0.2 * Math.sin(now * 2.2);
+      const thinking = powerMode === 'think';
+      const gold = powerMode === 'gold';
+      emNow.lerp(gold ? EM_GOLD : EM_BLUE, Math.min(1, dt * 6)); body.material.emissive.copy(emNow); handle.material.emissive.copy(emNow);
+      // Real gold (owner, 2026-12-14: the glow over blue read as pink): his body and handle turn gold.
+      goldK += ((gold ? power : 0) - goldK) * Math.min(1, dt * 5);
+      body.material.color.lerpColors(C_BODY, G_BODY, goldK); handle.material.color.lerpColors(C_HANDLE, G_HANDLE, goldK);
+      body.material.emissiveIntensity = handle.material.emissiveIntensity = gold ? power * (0.16 + 0.06 * Math.sin(now * 7)) : thinking ? power * pulse * 0.55 : power * 0.08;
+      goldAura.visible = gold && power > 0.01; goldAura.material.opacity = gold ? Math.min(1, power * (0.95 + 0.25 * Math.sin(now * 5))) : 0;
+      goldAura.scale.setScalar(3.3 + 0.25 * Math.sin(now * 3.1));
+      auraU.uGold.value += ((gold ? 1 : 0) - auraU.uGold.value) * Math.min(1, dt * 6);
+      face.material.emissiveIntensity = 1.15 + power * 0.5;
+      aura.material.opacity = gold ? 0 : Math.min(1, power * pulse * (thinking ? 0.75 : 1.3)); aura.visible = !gold && power > 0.01;
+      aura.scale.setScalar(thinking ? 2.7 : 3.4 + 0.2 * Math.sin(now * 2.2));
+      // The same aura when he thinks (owner, 2026-12-14).
+      if (shell) { shell.visible = power > 0.01; auraU.uK.value = power; auraU.uT.value = now; auraPx.value = 4 * renderer.getPixelRatio(); }
       // Spin inertia, then ease back to facing the viewer.
       if (!dragging) {
         spin += spinVel * dt;
@@ -459,16 +561,99 @@ export function createOrbi(parent, opts = {}) {
     curY += (lookY - curY) * Math.min(1, dt * 4);
     bounce.scale.set(pose.sx, pose.sy, pose.sx);
     bounce.position.y = pose.lift;
+    // A brief vibration of his body as he pushes the cards out (owner, 2026-12-14: not a shake;
+    // the sparks, glow and shadow stay still).
+    // Stronger (owner, 2026-12-14: too subtle): a buzz that holds for a moment, then dies away.
+    const vu = (now - vibAt) / vibLen, va = vu >= 0 && vu < 1 ? 0.05 * vibAmp * Math.min(1, (1 - vu) * 2.2) : 0;
+    inner.position.x = va * (Math.random() * 2 - 1); inner.position.y = RY + va * 0.6 * (Math.random() * 2 - 1); inner.position.z = va * 0.5 * (Math.random() * 2 - 1);
     turn.rotation.y = curX * 0.55 + spin + pose.spin;
     turn.rotation.x = curY * 0.22;
+    turn.rotation.z = Math.sin(now * 3.4) * 0.15 * happyK; // happy: rocking side to side, being cute (owner, 2026-12-14)
     const g = 1 - Math.min(pose.lift / 1.6, 0.6);
     glow.scale.set(g, g, g);
     shadow.scale.set(g, g, g);
-    shadow.material.opacity = Math.max(0.25, 1 - pose.lift / 1.2);
-    glow.material.opacity = Math.min(1, pose.glow + 0.25);
+    // His shadow and floor glow belong to the floor he stands on: gone while the page carries him
+    // through the air or through a portal, back as he lands (owner, 2026-12-14).
+    const onGround = groundOn && !(ext && ext.u != null) ? 1 : 0;
+    ground += (onGround - ground) * Math.min(1, dt * (onGround ? 7 : 16));
+    shadow.material.opacity = Math.max(0.25, 1 - pose.lift / 1.2) * ground;
+    glow.material.opacity = Math.min(1, pose.glow + 0.25) * ground;
+    shadow.visible = glow.visible = ground > 0.01;
     renderer.render(scene, camera);
   }
+  // Going through a portal he's eaten away in 4 px blocks from its surface inward, lit at the edge,
+  // and put back together the same way coming out (owner, 2026-12-14). uLine: the portal's line in
+  // canvas pixels from the bottom; uDir: 1 when the portal is below him, -1 above.
+  const dis = { uDis: { value: 0 }, uLine: { value: 0 }, uDir: { value: 1 }, uSpan: { value: 1 }, uCellD: { value: 4 } };
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material; m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, dis);
+      sh.fragmentShader = 'uniform float uDis, uLine, uDir, uSpan, uCellD;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+        if (uDis > 0.0) {
+          // As the phones break up: a wide band of blocks ahead of the portal, some gone, the rest
+          // turned blue or pale cyan at random, lit where they meet the gap.
+          vec2 c = floor(gl_FragCoord.xy / uCellD);
+          float n = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);
+          float n2 = fract(sin(dot(c, vec2(39.3468, 11.135))) * 24634.6345);
+          float left = (gl_FragCoord.y - uLine) * uDir / uSpan - mix(-0.6, 1.25, uDis) + n * 0.65;
+          if (left < 0.0) discard;
+          float band = 1.0 - smoothstep(0.0, 0.42, left);
+          vec3 blk = n2 < 0.55 ? vec3(0.12, 0.32, 0.95) : n2 < 0.85 ? vec3(0.22, 0.52, 1.0) : vec3(0.62, 0.88, 1.0);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, blk, band * (0.45 + 0.5 * n2));
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.16, 0.5, 1.0), uDis * 0.3);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.7, 0.93, 1.0), 1.0 - smoothstep(0.0, 0.05, left));
+        }`);
+    };
+    m.needsUpdate = true;
+  });
+  let shownAt = 1, ground = 1, groundOn = true, power = 0, powerWant = 0, powerMode = 'think', powerShown = false, shell = null, auraPx = null, ripple = 0, rippleWant = 0, vibAt = -9, vibAmp = 1, vibLen = 0.75, happyK = 0, happyWant = 0, happyShown = 0;
+  const auraU = { uK: { value: 0 }, uT: { value: 0 }, uGold: { value: 0 } };
+  /** k 0..1: how far he's been eaten; line: the portal's line in his box's own px (0 at its top). */
+  function setDissolve(k, line = 0, dir = 1) {
+    const pr = renderer.getPixelRatio(), H = renderer.domElement.height;
+    dis.uDis.value = k; dis.uDir.value = dir; dis.uLine.value = H - line * pr * H / (560 * pr);
+    dis.uSpan.value = 0.61 * H; dis.uCellD.value = Math.max(1, 4 * H / 560 / shownAt);
+  }
   frame();
+  // His telekinetic aura (owner, 2026-12-14): a soft glow behind him, and sparks of light leaving
+  // every part of his body and handle, outward in all directions, fading as they go.
+  {
+    const N = 1100, seed = new Float32Array(N * 4), pos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      let x, y, z;
+      if (i < N * 0.8) { // the bell
+        const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u);
+        x = r * Math.cos(a); y = u * RY; z = r * Math.sin(a);
+      } else { // the handle arch
+        const v = Math.random(), a = Math.PI * v; x = -Math.cos(a) * 0.5; y = 0.75 + Math.sin(a) * 0.47; z = (Math.random() - 0.5) * 0.3;
+      }
+      pos.set([x, y, z], i * 3); seed.set([Math.random(), 0.25 + Math.random() * 0.5, Math.random(), Math.random()], i * 4);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('seed', new THREE.BufferAttribute(seed, 4));
+    const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
+      uniforms: { ...auraU, uPx: { value: 4 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: `uniform float uT, uK, uPx; attribute vec4 seed; varying float vA; varying float vHot;
+        void main() {
+          vec3 n = normalize(position * vec3(1.0, 1.0 / ${RY.toFixed(4)}, 1.0) + vec3(0.0, 0.0001, 0.0));
+          if (position.y > 0.7) n = normalize(vec3(position.x, position.y - 0.75, position.z) + vec3(0.0, 0.2, 0.0));
+          float life = fract(seed.x + uT * seed.y);
+          vec3 p = position + n * (0.03 + life * (0.3 + 0.45 * seed.z)) + vec3(0.0, life * 0.06, 0.0);
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          vec3 vn = normalize(mat3(modelViewMatrix) * n);
+          vA = min(1.0, 1.6 * uK * (1.0 - life) * smoothstep(0.0, 0.1, life)) * (1.0 - 0.85 * smoothstep(0.35, 0.85, vn.z)); // keep his face clear
+          vHot = step(0.8, seed.w);
+          gl_Position = projectionMatrix * mv; gl_PointSize = uPx * (vHot > 0.5 ? 1.0 : 1.0);
+        }`,
+      fragmentShader: `uniform float uGold; varying float vA; varying float vHot;
+        void main() { vec3 c = mix(mix(vec3(0.25, 0.6, 1.0), vec3(1.0, 0.74, 0.22), uGold), mix(vec3(0.8, 0.94, 1.0), vec3(1.0, 0.95, 0.7), uGold), vHot); gl_FragColor = vec4(c * vA, vA); }`,
+    }));
+    // On its own group, so the sparks stay put when his body vibrates.
+    const auraG = new THREE.Group(); auraG.position.y = RY; turn.add(auraG);
+    pts.frustumCulled = false; pts.visible = false; auraG.add(pts); shell = pts;
+    auraPx = pts.material.uniforms.uPx;
+  }
   if (hopOnLoad) setTimeout(hop, 700);
 
   /** Drive a flight from the page: setFlight({ crouch: k }) to squat,
@@ -483,11 +668,23 @@ export function createOrbi(parent, opts = {}) {
   /** The page shows the canvas scaled by [s]; render only the pixels that needs
    *  (in quarter steps, so a flight between slots doesn't resize every frame). */
   function setDisplayScale(s) {
+    shownAt = s;
     // Up to 3x, so he stays sharp when a big screen scales him past his box.
     const pr = Math.min(3, Math.max(0.5, Math.ceil(Math.min(devicePixelRatio, 3) * s * 4) / 4));
     if (pr === renderer.getPixelRatio()) return;
     renderer.setPixelRatio(pr);
     resize();
   }
-  return { hop, setFlight, setDisplayScale, setLook: (x, y) => { lookX = x; lookY = y; }, canvas: el };
+  // Where his eyes are on screen (client px), for effects that come out of them.
+  const EP = new THREE.Vector3();
+  function eyePoints() {
+    const r = el.getBoundingClientRect(); if (!r.width) return null;
+    face.updateWorldMatrix(true, false);
+    return [-1, 1].map((sd) => {
+      const X = sd * EYE_X, Y = EYE_Y, z = Math.sqrt(Math.max(0, 1 - X * X - (Y / RY) ** 2));
+      EP.set(X, Y, z).multiplyScalar(1.004).applyMatrix4(face.matrixWorld).project(camera);
+      return [r.left + (EP.x + 1) / 2 * r.width, r.top + (1 - EP.y) / 2 * r.height];
+    });
+  }
+  return { hop, eyePoints, setFlight, setDisplayScale, setDissolve, setRipple: (k) => { rippleWant = k; }, setShake: (k, len) => { if (k) { vibAt = clock.getElapsedTime(); vibAmp = k; vibLen = len || 0.75; } }, setPower: (k, mode) => { powerWant = k; if (mode) powerMode = mode; }, setShadow: (on) => { groundOn = on; }, setHappy: (k) => { happyWant = k; }, setGaze: (p) => { gaze = p; }, setLook: (x, y) => { lookX = x; lookY = y; }, canvas: el };
 }
