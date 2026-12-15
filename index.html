@@ -170,7 +170,7 @@
 <link rel="preload" as="script" href="/assets/skyline.js?v=2026-12-14u" fetchpriority="high">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 <!-- Fetched alongside the page instead of after the module is read, so the first screen is ready sooner. -->
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js" crossorigin><link rel="modulepreload" href="/assets/home/orbi3d.js?v=2026-12-15a"><link rel="modulepreload" href="/assets/home/portal2d.js?v=2026-12-14g"><link rel="modulepreload" href="/assets/home/mind.js?v=2026-12-14g"><link rel="modulepreload" href="/assets/home/psy.js?v=2026-12-14o"><link rel="modulepreload" href="/assets/home/pix.js?v=2026-12-14c"><link rel="modulepreload" href="/assets/home/phones3d.js?v=2026-12-15b">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js" crossorigin><link rel="modulepreload" href="/assets/home/orbi3d.js?v=2026-12-15b"><link rel="modulepreload" href="/assets/home/portal2d.js?v=2026-12-14g"><link rel="modulepreload" href="/assets/home/mind.js?v=2026-12-14g"><link rel="modulepreload" href="/assets/home/psy.js?v=2026-12-14o"><link rel="modulepreload" href="/assets/home/pix.js?v=2026-12-14c"><link rel="modulepreload" href="/assets/home/phones3d.js?v=2026-12-15c">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
 <style>
@@ -1032,12 +1032,12 @@ html.pre #hero .copy,html.pre #hero .hph,html.pre #orbi{visibility:hidden}
 <div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="popName"><div class="card"><div class="rays"></div><img class="hero" id="popImg" alt=""><div class="k">New Badge</div><div class="n" id="popName"></div><div style="color:var(--sub);font-size:14px" id="popHow"></div><button class="cta" id="popClose" style="margin-top:16px">Nice!</button></div></div>
 
 <script type="module">
-import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-15a';
+import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-15b';
 import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14g';
 import { createMind } from '/assets/home/mind.js?v=2026-12-14g';
 import { createPsy } from '/assets/home/psy.js?v=2026-12-14o';
 import { pixBurn } from '/assets/home/pix.js?v=2026-12-14c';
-import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-15b';
+import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-15c';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
