@@ -296,6 +296,9 @@ export function createOrbi(parent, opts = {}) {
     jump = 0.48, // peak of the hop, as a share of Orbi's height (the app's is 0.48)
   } = opts;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // opts.rect: where the page has put him (client px), so he needn't measure himself every frame
+  // (each measure laid the page out again).
+  const elRect = () => (opts.rect ? opts.rect() : renderer.domElement.getBoundingClientRect());
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -449,7 +452,7 @@ export function createOrbi(parent, opts = {}) {
   let gaze = null; // a point the page asks him to look at, over the pointer
   function aim() {
     const pointer2 = gaze || pointer; if (!pointer2) return;
-    const r = renderer.domElement.getBoundingClientRect();
+    const r = elRect();
     lookX = THREE.MathUtils.clamp((pointer2.x - (r.left + r.width / 2)) / (innerWidth / 2), -1, 1);
     lookY = THREE.MathUtils.clamp((pointer2.y - (r.top + r.height / 2)) / (innerHeight / 2), -1, 1);
   }
@@ -678,7 +681,7 @@ export function createOrbi(parent, opts = {}) {
   // Where his eyes are on screen (client px), for effects that come out of them.
   const EP = new THREE.Vector3();
   function eyePoints() {
-    const r = el.getBoundingClientRect(); if (!r.width) return null;
+    const r = elRect(); if (!r.width) return null;
     face.updateWorldMatrix(true, false);
     return [-1, 1].map((sd) => {
       const X = sd * EYE_X, Y = EYE_Y, z = Math.sqrt(Math.max(0, 1 - X * X - (Y / RY) ** 2));

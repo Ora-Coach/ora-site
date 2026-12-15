@@ -167,9 +167,12 @@
 }
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Figtree:wght@800&family=Roboto:wght@400;500;700;900&family=Luckiest+Guy&display=swap" rel="stylesheet">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<link rel="preload" as="script" href="/assets/skyline.js?v=2026-12-14t" fetchpriority="high">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<!-- Fetched alongside the page instead of after the module is read, so the first screen is ready sooner. -->
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js" crossorigin><link rel="modulepreload" href="/assets/home/orbi3d.js?v=2026-12-14u"><link rel="modulepreload" href="/assets/home/portal2d.js?v=2026-12-14f"><link rel="modulepreload" href="/assets/home/mind.js?v=2026-12-14e"><link rel="modulepreload" href="/assets/home/psy.js?v=2026-12-14n"><link rel="modulepreload" href="/assets/home/pix.js?v=2026-12-14b"><link rel="modulepreload" href="/assets/home/phones3d.js?v=2026-12-14zz17">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
 <style>
 :root{--navy:#05080F;--blue:#156CF6;--blue2:#3D8BFF;--ink:#EAF2FF;--sub:#9DB2D3;--hue:#0b2a6b}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -719,6 +722,11 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 /* Orbi peeks in from a corner of these stages, so he doesn't cover the phones' screens. */
 @media (min-width:861px){#food .stage.ph3d-on .planpeek,#plan .stage.ph3d-on .planpeek{left:-25%;transform:none;bottom:2%}}#hero.nophones canvas.ph3d{display:none}
 @media (max-width:860px){#hero canvas.ph3d{display:none}}
+/* On load the first screen waits (html.pre: the sky shows, the rest is hidden) until Orbi, the phones and the
+   fonts are ready, then everything comes in together (owner, 2026-12-14). oraGo() in the hero script starts it. */
+html.pre #hero .copy,html.pre #hero .hph,html.pre #orbi{visibility:hidden}
+#orbi.in canvas{animation:orbiIn .8s .25s cubic-bezier(.25,1.45,.45,1) backwards}
+@keyframes orbiIn{from{opacity:0;scale:.5;translate:0 18%}}
 /* The entrance plays whenever the first screen comes into view: on load and on every way back up. */
 @media (prefers-reduced-motion:no-preference){
  #hero.play h1 .w{animation:wIn .75s var(--d) cubic-bezier(.25,1.6,.45,1) backwards}
@@ -770,12 +778,12 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 <link rel="preload" as="image" href="/assets/home/ph/ios-training.webp?v=2026-12-13" media="(min-width:861px)" crossorigin><link rel="preload" as="image" href="/assets/home/ph/and-nutrition.webp?v=2026-12-13" media="(min-width:861px)" crossorigin>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
-<script>(function(){function f(){var b=innerWidth<=860?1:Math.max(1,Math.min(innerWidth/1500,innerHeight/940,1.8));document.documentElement.style.setProperty('--big',b.toFixed(3))}f();addEventListener('resize',f)})()</script>
+<script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('pre');(function(){function f(){var b=innerWidth<=860?1:Math.max(1,Math.min(innerWidth/1500,innerHeight/940,1.8));document.documentElement.style.setProperty('--big',b.toFixed(3))}f();addEventListener('resize',f)})()</script>
 <nav><a href="/" class="home"><img src="/assets/home/ora_logo.webp" alt="Ora"></a><a class="l" href="#coach">Orbi</a><a class="l" href="#style">Customize</a><a class="l" href="#food">Food</a><a class="l" href="#plan">Plans</a><a class="l" href="#science">Science</a><a class="l" href="#rewards">Rewards</a><a class="l" href="#pro">Pricing</a><a class="l" href="#free">Free Tools</a><a class="cta" href="/get/" data-get>Get Ora</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
 <div id="orbi" role="img" aria-label="Orbi, Ora's coach. Drag to spin him, tap to make him hop."></div>
 
 <main id="main" tabindex="-1">
-<section id="hero" class="play" data-hue="#0b2a6b"><div class="copy">
+<section id="hero" data-hue="#0b2a6b"><div class="copy">
   <h1><span class="line"><span class="w" style="--d:0.15s">One</span> <span class="w" style="--d:0.20s">app</span> <span class="w" style="--d:0.25s">to</span> <span class="w" style="--d:0.30s">eat,</span> <span class="w" style="--d:0.35s">lift</span> <span class="w" style="--d:0.40s">and</span> <span class="w" style="--d:0.45s">level</span> <span class="w" style="--d:0.50s">up.</span></span><br><span class="line b"><span class="w" style="--d:0.62s">With</span> <span class="w" style="--d:0.67s">a</span> <span class="w" style="--d:0.72s">coach</span> <span class="w" style="--d:0.77s">that</span> <span class="w" style="--d:0.82s">sees</span> <span class="w" style="--d:0.87s">it</span> <span class="w" style="--d:0.92s">all.</span></span></h1>
   <p class="lead"><b>Orbi</b>, your AI coach, reads your lifts and your food together. Every workout earns XP, and your friends can push you in leagues and duels.</p>
   <div class="brow"><div class="badges"><a class="ios" href="https://apps.apple.com/app/id6777463062"><img src="/assets/get/app-store.svg" alt="Download on the App Store" width="180" height="60"></a><a class="and" href="https://play.google.com/store/apps/details?id=com.oracoach.app"><img src="/assets/get/google-play.png" alt="Get it on Google Play" width="201" height="60"></a></div></div>
@@ -807,9 +815,15 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
   // Set on the sky alone, and only when it changes: on the page root it restyled every element on every scroll event.
   let awayV = '', sky = null;
   const away = () => { const v = Math.min(1, Math.max(0, scrollY / innerHeight * 1.3 - .3)).toFixed(2); sky = sky || document.getElementById('ora-sky'); if (!sky || v === awayV) return; awayV = v; sky.style.setProperty('--away', v); };
-  addEventListener('load', away);
+  addEventListener('load', away); addEventListener('ora-sky', away);
   addEventListener('scroll', away, { passive: true }); away();
+  // Start the entrance: everything on the first screen at once. Called by the module once Orbi and the
+  // phones are ready; this fallback starts it anyway if the module never runs.
+  window.oraGo = () => { const r = document.documentElement; if (r.dataset.go) return; r.dataset.go = 1; r.classList.remove('pre'); hero.classList.add('play'); document.getElementById('orbi').classList.add('in'); dispatchEvent(new Event('ora-go')); };
+  if (!document.documentElement.classList.contains('pre')) oraGo(); else setTimeout(oraGo, 4500);
 })();
+</script>
+<script src="/assets/skyline.js?v=2026-12-14t" data-mode="home">
 </script>
 
 <section id="coach" data-hue="#0e3a8a"><div class="slot mid" data-slot></div><div class="copy">
@@ -1018,12 +1032,12 @@ footer .small{max-width:1080px;margin:0 auto;padding-top:22px;border-top:1px sol
 <div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="popName"><div class="card"><div class="rays"></div><img class="hero" id="popImg" alt=""><div class="k">New Badge</div><div class="n" id="popName"></div><div style="color:var(--sub);font-size:14px" id="popHow"></div><button class="cta" id="popClose" style="margin-top:16px">Nice!</button></div></div>
 
 <script type="module">
-import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14t';
+import { createOrbi } from '/assets/home/orbi3d.js?v=2026-12-14u';
 import { createPortal } from '/assets/home/portal2d.js?v=2026-12-14f';
-import { createMind } from '/assets/home/mind.js?v=2026-12-14d';
-import { createPsy } from '/assets/home/psy.js?v=2026-12-14l';
+import { createMind } from '/assets/home/mind.js?v=2026-12-14e';
+import { createPsy } from '/assets/home/psy.js?v=2026-12-14n';
 import { pixBurn } from '/assets/home/pix.js?v=2026-12-14b';
-import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zz15';
+import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-14zz17';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('orbi');
@@ -1040,8 +1054,9 @@ function later(stage, make) {
 }
 const idle = (fn, ms) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: ms }) : setTimeout(fn, 60));
 const buildLater = () => { const g = laterQ.shift(); if (g) { g(); idle(buildLater, 1500); } };
-const startLater = () => setTimeout(() => idle(buildLater, 1500), 1500);
-if (document.readyState === 'complete') startLater(); else addEventListener('load', startLater);
+// They start once the first screen's entrance has finished, so building them can't stutter it.
+const startLater = () => setTimeout(() => idle(buildLater, 1500), 2600);
+if (document.documentElement.dataset.go) startLater(); else addEventListener('ora-go', startLater, { once: true });
 const showcases = new Map(); // section -> its phones, which go back into their portals before the page moves on
 if (!matchMedia('(max-width: 860px)').matches) {
   if (!(heroPhones = createPhones(document.getElementById('hero'), [
@@ -1069,7 +1084,7 @@ if (!matchMedia('(max-width: 860px)').matches) {
   let sv = 0; const SECRET_NAMES = ['Limited-time themes', 'Secret themes', 'More to unlock'];
   later(document.querySelector('#style .stage'), (st) => createLineup(st, { screens: THEMES.map((t) => t ? [t[1], `/assets/home/cz/${t[0]}.webp?v=2026-12-14b`] : [SECRET_NAMES[sv % 3], null, sv++]) }));
 }
-const orbi = createOrbi(box, { hopOnLoad: !reduce, jump: 0.22, target: 1.2, onHop: () => { if (!chatHop) window.__hops = (window.__hops || 0) + 1; } }); // test hook: travel jumps only
+const orbi = createOrbi(box, { rect: () => { const w = BOX * boxAt.s; return { left: boxAt.x, top: boxAt.y - SY, width: w, height: w }; }, hopOnLoad: false, jump: 0.22, target: 1.2, onHop: () => { if (!chatHop) window.__hops = (window.__hops || 0) + 1; } }); // test hook: travel jumps only
 let chatHop = false;
 window.__nav = () => ({ at, gone, pm: pm && pm.kind, flight: !!flight, animating, sc: [...showcases.values()].map((x) => x?.state?.()) }); // test hook
 const BOX = 560;
@@ -1095,9 +1110,12 @@ function slotPos(i) {
 // so the per-frame check below doesn't force a layout of the whole page every frame.
 let secBox = null;
 const secRO = new ResizeObserver(() => { secBox = null; }); sections.forEach((s) => secRO.observe(s)); addEventListener('resize', () => { secBox = null; });
+// The scroll position is kept from scroll events too: reading scrollY lays the page out again
+// whenever anything has changed since the last frame.
+let SY = scrollY; const keepSY = () => { SY = scrollY; }; addEventListener('scroll', keepSY, { passive: true }); addEventListener('scrollend', keepSY);
 function secRect(i) {
-  if (!secBox) secBox = sections.map((s) => { const r = s.getBoundingClientRect(); return [r.top + scrollY, r.bottom + scrollY]; });
-  const [t, b] = secBox[i]; return { top: t - scrollY, bottom: b - scrollY };
+  if (!secBox) { SY = scrollY; secBox = sections.map((s) => { const r = s.getBoundingClientRect(); return [r.top + SY, r.bottom + SY]; }); }
+  const [t, b] = secBox[i]; return { top: t - SY, bottom: b - SY };
 }
 function sectionAtMiddle(keep) {
   const mid = innerHeight / 2, m = innerHeight * 0.08;
@@ -1126,7 +1144,16 @@ function tint(i) { const h = sections[i].dataset.hue; if (h && h !== hue) hue = 
 // nothing ever snaps.
 const CROUCH = 0.1, AIR = 0.75, AIR_PHONE = 0.6;
 let animating = false, lastWheel = 0;
-let at = sectionAtMiddle(null), flight = null, shown = slotPos(at), arcU = 0;
+let at = sectionAtMiddle(null), flight = null, shown = slotPos(at), arcU = 0, boxAt = shown; // boxAt: where his box is drawn (page px)
+// The first screen's entrance (owner, 2026-12-14: the sky is there at once, then everything comes in
+// together): it starts once the fonts are in, Orbi has drawn (his shaders built) and the phones are
+// ready, or after 2.5 s whatever is still loading. Opened further down the page, it starts at once.
+// He hops as he lands.
+addEventListener('ora-go', () => { if (!reduce && at === 0) setTimeout(() => orbi.hop(), 950); }, { once: true });
+{ const frames = new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+  const all = Promise.all([document.fonts ? document.fonts.ready : 0, frames, heroPhones ? heroPhones.whenReady : 0]);
+  const go = () => requestAnimationFrame(() => window.oraGo?.());
+  if (at !== 0) window.oraGo?.(); else Promise.race([all, new Promise((res) => setTimeout(res, 2500))]).then(go); }
 // The Customize section has no slot. Heading down into it he falls into a pixel portal that opens
 // under his feet; heading on down he falls out of one that opens above his next spot. Going back up
 // runs the same in reverse: he jumps up into one over his head and shoots up out of one at his feet
@@ -1171,7 +1198,8 @@ heroPower(at === 0);
 // The cards come out of him once he has landed here and go back into him as he leaves.
 const coachIdx = sections.indexOf(coachSec);
 let feedT = 0;
-const orbiAt = () => { const r = box.getBoundingClientRect(); return { x: r.left + scrollX + r.width * 0.5, y: r.top + scrollY + r.height * 0.55 }; };
+// From where place() last put him (page px), not measured: measuring forced a layout every frame.
+const orbiAt = () => { const w = BOX * boxAt.s; return { x: boxAt.x + w * 0.5, y: boxAt.y + w * 0.55 }; };
 const mind = createMind(box.parentNode, { slot: coachSec.querySelector('[data-slot]'), section: coachSec, reduce, orbiAt, home: () => at === coachIdx && !flight && !pm,
   // A trickle from a card: he processes it for a moment. Pushing the cards out: aura on and a tremble.
   onFeed: () => { if (talking || at !== coachIdx) return; orbi.setPower(0.6, 'think'); clearTimeout(feedT); feedT = setTimeout(() => { if (!talking && at === coachIdx) orbi.setPower(0); }, 1000); },
@@ -1191,7 +1219,7 @@ const heroEl = document.getElementById('hero');
 function jumpTo(i) {
   if (i === at) return;
   const sameSlot = slots[i] === slots[at], was = at;
-  at = i; tint(i);
+  at = i; tint(i); window.oraGo?.();
   heroEl.classList.toggle('play', i === 0); heroPower(i === 0);
   const now0 = performance.now() / 1000, down = i > was;
   if (isAway(i)) { // into a portal where he is (or he's already in one)
@@ -1263,7 +1291,7 @@ function placePortal(now) {
   box.style.visibility = '';
   orbi.setDisplayScale(S);
   box.style.transform = `translate3d(${home.x.toFixed(2)}px,${(home.y + y).toFixed(2)}px,0) scale(${S.toFixed(4)})`;
-  shown = { x: home.x, y: home.y + y, s: S };
+  shown = { x: home.x, y: home.y + y, s: S }; boxAt = shown;
 }
 function place() {
   const now = performance.now() / 1000;
@@ -1290,6 +1318,7 @@ function place() {
   const lift = Math.sin(Math.PI * u) * arcHeight();
   const t = `translate3d(${base.x.toFixed(2)}px,${(base.y - lift).toFixed(2)}px,0) scale(${base.s.toFixed(4)})`;
   if (t !== box.style.transform) box.style.transform = t;
+  boxAt = { x: base.x, y: base.y - lift, s: base.s };
 }
 
 (function loop() {
@@ -1710,6 +1739,8 @@ document.querySelectorAll('.cheer').forEach(btn => btn.addEventListener('click',
 {
   const win = document.querySelector('#science .rwin'), row = win.querySelector('.row'), sciIdx = sections.indexOf(document.getElementById('science'));
   let x = 0, v = 0, half = 0, drag = null, last = performance.now(), hover = false;
+  // Off screen the banner holds still: it was moved, clipped and re-masked every frame wherever you were.
+  let sciSeen = false; new IntersectionObserver((es) => { sciSeen = es[es.length - 1].isIntersecting; }, { rootMargin: '15% 0px' }).observe(document.getElementById('science'));
   const DRIFT = reduce ? 0 : -34; // px/s
   const measure = () => { half = row.scrollWidth / 2; }; measure(); addEventListener('resize', measure);
   const wrap = () => { if (half) { while (x <= -half) x += half; while (x > 0) x -= half; } };
@@ -1739,6 +1770,7 @@ document.querySelectorAll('.cheer').forEach(btn => btn.addEventListener('click',
   addEventListener('resize', () => { offs = null; });
   (function tick(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!sciSeen && !drag) { requestAnimationFrame(tick); return; }
     if (!drag) { const target = hover ? 0 : DRIFT; v += (target - v) * Math.min(1, dt * (Math.abs(v) > 120 ? 1.6 : 3)); x += v * dt; wrap(); }
     row.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
     if (cv) {
@@ -1884,7 +1916,7 @@ if (FX) {
   // Where each unlock sits on the fill, in %, so the level and the ladder agree.
   const pts = () => [[0, 42], ...steps.map((st, i) => [stepAt(st, i), [43, 45, 48, 50][i]]), [100, 50]];
   const levelAt = (v) => { const P = pts(); for (let k = 1; k < P.length; k++) if (v <= P[k][0]) { const [a0, l0] = P[k - 1], [a1, l1] = P[k]; return l0 + (l1 - l0) * (a1 > a0 ? (v - a0) / (a1 - a0) : 1); } return 50; };
-  const orbiC = () => { const r = box.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.56, r }; };
+  const orbiC = () => { const w = BOX * boxAt.s, l = boxAt.x, t = boxAt.y - SY, r = { left: l, top: t, width: w, height: w, right: l + w, bottom: t + w }; return { x: l + w / 2, y: t + w * 0.56, r }; };
   const toast = (txt, big) => { const c = orbiC(), t = mk('unlock' + (big ? ' big' : ''), txt); t.style.left = (c.x + scrollX) + 'px'; const hb = hud.getBoundingClientRect(); t.style.top = (hb.top + scrollY - (big ? 64 : 52)) + 'px'; // in the section, not stuck to the screen
     gsap.fromTo(t, { y: 10, scale: .6, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: .5, ease: 'back.out(2)', onComplete: () => gsap.to(t, { opacity: 0, y: '-=18', duration: .6, delay: big ? 1.6 : .9, onComplete: () => t.remove() }) }); };
   // Smooth XP (owner, 2026-12-14: the square bits looked choppy): soft glowing orbs with tails glide
@@ -2276,4 +2308,4 @@ if (FX) {
     });
   }
 }
-</script><script src="/assets/stats.js" defer></script><script src="/assets/skyline.js?v=2026-12-14s" data-mode="home" defer></script></body></html>
+</script><script src="/assets/stats.js" defer></script></body></html>
