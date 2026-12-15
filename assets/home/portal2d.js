@@ -13,20 +13,22 @@ export function createPortal(parent) {
   fr.className = 'oportal front'; fr.setAttribute('aria-hidden', 'true');
   parent.appendChild(el); parent.appendChild(fr);
   const g = el.getContext('2d'), g2 = fr.getContext('2d');
-  let img = null, img2 = null;
+  let img = null, img2 = null, shown = true, lastW = '', lastH = '', lastT = '';
   const seeds = Array.from({ length: N }, () => [Math.random(), Math.random(), Math.random()]);
   const bits = Array.from({ length: 46 }, () => [Math.random(), Math.random(), Math.random()]);
 
   /** x, y: its middle in page px; w, h: its size when open; open 0..1; spin: the spiral's turn;
    *  phase: the pixel stream's (runs up to pull in, down to fling out); flow 0..1: how many show. */
   function draw({ x, y, w, h, open, spin, phase, flow, t, edge }) {
-    if (open <= 0.001 && flow <= 0.001 && !(edge && edge.amt > 0.01)) { el.style.display = fr.style.display = 'none'; return; }
+    if (open <= 0.001 && flow <= 0.001 && !(edge && edge.amt > 0.01)) { hide(); return; }
     const A0 = w / 2 / BLK, B0 = h / 2 / BLK, A = A0 * open, B = B0 * open; // half sizes, in blocks
     const cw = 2 * Math.ceil(Math.max(A0 * (1 + SPREAD) + PAD, A0 * REACH + 2)), ch = 2 * Math.ceil(Math.max(B0 * (1 + SPREAD) + PAD, B0 * REACH + 2, 30));
     if (el.width !== cw || el.height !== ch) { el.width = fr.width = cw; el.height = fr.height = ch; img = g.createImageData(cw, ch); img2 = g2.createImageData(cw, ch); }
-    for (const c of [el, fr]) {
-      c.style.display = 'block'; c.style.width = cw * BLK + 'px'; c.style.height = ch * BLK + 'px';
-      c.style.transform = `translate3d(${(x - cw * BLK / 2).toFixed(1)}px,${(y - ch * BLK / 2).toFixed(1)}px,0)`;
+    // Styles are written only when they change: a write every frame restyles the page.
+    const sw = cw * BLK + 'px', sh = ch * BLK + 'px', tf = `translate3d(${(x - cw * BLK / 2).toFixed(1)}px,${(y - ch * BLK / 2).toFixed(1)}px,0)`;
+    if (sw !== lastW || sh !== lastH || tf !== lastT || !shown) {
+      lastW = sw; lastH = sh; lastT = tf; shown = true;
+      for (const c of [el, fr]) { c.style.display = 'block'; c.style.width = sw; c.style.height = sh; c.style.transform = tf; }
     }
     let D = img.data; D.fill(0); img2.data.fill(0);
     const put = (i, j, r, gg, b, a) => {
@@ -38,14 +40,16 @@ export function createPortal(parent) {
     if (A > 0.6) {
       // A true ellipse: the flat portal comes to clean points at its ends (owner, 2026-12-14: the
       // rounder-cornered shape looked cut off at the sides).
-      const ov = (px, py) => Math.hypot(px / A, py / B);
+      // Math.sqrt, not Math.hypot: same values, but hypot allocates on every call, and this runs
+      // several times per block per frame (it was most of the page's garbage collection).
+      const ov = (px, py) => { const u = px / A, v = py / B; return Math.sqrt(u * u + v * v); };
       const RA = A * (1 + SPREAD) + 3, RB = B * (1 + SPREAD) + 3; // as far as the ripples reach
       const i0 = Math.max(0, Math.floor(cw / 2 - RA)), i1 = Math.min(cw, Math.ceil(cw / 2 + RA));
       const j0 = Math.max(0, Math.floor(ch / 2 - RB)), j1 = Math.min(ch, Math.ceil(ch / 2 + RB));
       for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
         const px = i - cw / 2 + 0.5, py = ch / 2 - j - 0.5, r = ov(px, py);
         // How many blocks past the rim, straight out from it, so rim and rings are even all round.
-        const gr = Math.hypot(ov(px + 0.5, py) - ov(px - 0.5, py), ov(px, py + 0.5) - ov(px, py - 0.5)) || 1e-6;
+        const gx = ov(px + 0.5, py) - ov(px - 0.5, py), gy = ov(px, py + 0.5) - ov(px, py - 0.5), gr = Math.sqrt(gx * gx + gy * gy) || 1e-6;
         const d = (r - 1) / gr, ang = Math.atan2(py / B, px / A);
         if (Math.abs(d) <= 0.8) {
           const k = 0.5 + 0.5 * Math.sin(ang * 2 - t * 1.5);
@@ -101,5 +105,6 @@ export function createPortal(parent) {
     }
     g.putImageData(img, 0, 0); g2.putImageData(img2, 0, 0);
   }
-  return { draw, hide: () => { el.style.display = fr.style.display = 'none'; } };
+  function hide() { if (!shown) return; shown = false; el.style.display = fr.style.display = 'none'; }
+  return { draw, hide };
 }

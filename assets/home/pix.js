@@ -9,8 +9,19 @@ export function pixBurn(el, { from = 'left', cell = 5, speed = 2.2, hidden = tru
   let cols = 0, rows = 0, n = null, hs = null, was = null, bits = [], thr = null, W = 0, H = 0;
   // Which side the blocks come from (and go back to): the band sweeps across from that side.
   const dir = from === 'right' ? -1 : 1;
+  // Its size and place on the page are measured when a burn starts and again only if it resizes.
+  // Measured every frame, after this and the other burns had written their masks, it made the
+  // browser lay the page out again several times a frame while a section came in.
+  let box = null, moved = '';
+  new ResizeObserver(() => { box = null; }).observe(el);
+  addEventListener('resize', () => { box = null; });
+  function measure() {
+    const r = el.getBoundingClientRect();
+    box = { w: el.offsetWidth, h: el.offsetHeight, x: r.left + scrollX, y: r.top + scrollY, rw: r.width, rh: r.height };
+  }
   function grid() {
-    W = el.offsetWidth; H = el.offsetHeight;
+    if (!box) measure();
+    W = box.w; H = box.h;
     const c2 = Math.max(1, Math.ceil(W / cell)), r2 = Math.max(1, Math.ceil(H / cell));
     if (c2 === cols && r2 === rows && n) return;
     cols = c2; rows = r2; n = new Float32Array(cols * rows); hs = new Float32Array(cols * rows); was = new Uint8Array(cols * rows).fill(v < 1 ? 1 : 0);
@@ -48,6 +59,7 @@ export function pixBurn(el, { from = 'left', cell = 5, speed = 2.2, hidden = tru
   function unmask() { const s = el.style; s.maskImage = s.webkitMaskImage = ''; thr = null; }
   function frame() {
     raf = 0;
+    if (!last) box = null; // a new run: it may have moved since the last one
     const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t;
     v = want > v ? Math.min(want, v + speed * dt) : Math.max(want, v - speed * 0.85 * dt);
     grid();
@@ -55,12 +67,13 @@ export function pixBurn(el, { from = 'left', cell = 5, speed = 2.2, hidden = tru
     if (v <= 0 && !bits.length) { unmask(); if (cv) cv.style.display = 'none'; last = 0; return; }
     mask(v >= 1 ? 9 : t2);
     if (!cv) { cv = document.createElement('canvas'); cv.className = 'pixburn'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv); g = cv.getContext('2d'); }
-    const r = el.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), W2 = cols * cell + PAD * 2, H2 = rows * cell + PAD * 2;
+    const dpr = Math.min(2, devicePixelRatio || 1), W2 = cols * cell + PAD * 2, H2 = rows * cell + PAD * 2;
     // The element may be scaled by its section (--big); the overlay matches its drawn size.
-    const sx = r.width / (W || 1), sy = r.height / (H || 1);
+    const sx = box.rw / (W || 1), sy = box.rh / (H || 1);
     if (cv.width !== Math.round(W2 * dpr) || cv.height !== Math.round(H2 * dpr)) { cv.width = Math.round(W2 * dpr); cv.height = Math.round(H2 * dpr); cv.style.width = W2 + 'px'; cv.style.height = H2 + 'px'; }
-    cv.style.display = '';
-    cv.style.transform = `translate3d(${(r.left + scrollX - PAD * sx).toFixed(1)}px, ${(r.top + scrollY - PAD * sy).toFixed(1)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+    if (cv.style.display) cv.style.display = '';
+    const tf = `translate3d(${(box.x - PAD * sx).toFixed(1)}px, ${(box.y - PAD * sy).toFixed(1)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+    if (tf !== moved) { moved = tf; cv.style.transform = tf; }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W2, H2);
     if (v > 0 && v < 1) for (let k = 0; k < n.length; k++) {
       const d = n[k] - t2, h = hs[k];

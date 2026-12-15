@@ -23,6 +23,7 @@ export function createMind(parent, { slot, section, cards, reduce, home, orbiAt,
   const bits = [];
 
   function measure() {
+    rested = false;
     const r = slot.getBoundingClientRect(), sr = section.getBoundingClientRect();
     if (!r.width || small.matches) { S = null; return; }
     S = { cx: r.left + scrollX + r.width / 2, cy: r.top + scrollY + r.height * 0.6, foot: r.top + scrollY + r.height * 0.83, w: r.width,
@@ -103,13 +104,20 @@ export function createMind(parent, { slot, section, cards, reduce, home, orbiAt,
     }
   }
 
+  let rested = false;
   function frame() {
     raf = 0; if (!S) return;
     const t = performance.now() / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t;
     // Lit cards slow the ring, so the ones in use are easy to read.
     spin += dt * (litUntil > t ? 0.04 : 0.13);
     const want = !home || home() ? 1 : 0, was = spread;
-    if (!seen && !want && !reduce && spread === 0 && !bits.length && litUntil <= t) { place(t); paint(t, dt); last = 0; return; } // one last frame (cards hidden, canvases cleared), then rest
+    if (!seen && !want && !reduce && spread === 0 && !bits.length && litUntil <= t) {
+      // One last frame (cards hidden, canvases cleared), then rest. Other code still asks for frames
+      // while it rests; those draw nothing (they used to clear two full-screen canvases each time).
+      if (!rested) { rested = true; place(t); paint(t, dt); }
+      last = 0; return;
+    }
+    rested = false;
     // He pushes them out with his powers on, and lets go once they are all out.
     const pushing = !reduce && want === 1 && spread < 1;
     if (pushing !== pushingWas) { pushingWas = pushing; onPush?.(pushing); }
@@ -132,7 +140,9 @@ export function createMind(parent, { slot, section, cards, reduce, home, orbiAt,
   function draw() { if (!raf && S) raf = requestAnimationFrame(frame); }
 
   new IntersectionObserver((es) => { near = es[es.length - 1].isIntersecting; if (near) draw(); }, { rootMargin: '200px' }).observe(section);
-  new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; if (seen) draw(); }).observe(section);
+  // -2px: a section that only touches the screen's edge (the next one, while you sit on the one above)
+  // counts as on screen to the browser; it isn't.
+  new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; if (seen) draw(); }, { rootMargin: '-2px 0px' }).observe(section);
   addEventListener('resize', measure);
   new ResizeObserver(measure).observe(section);
   small.addEventListener?.('change', measure);

@@ -10,11 +10,21 @@ import * as THREE from 'three';
 /** Compiles every shader in [scene] (its hidden parts too) without stalling the page: the browser
  *  builds them in the background and the promise settles once they are ready to draw. A plain first
  *  render would compile them on the spot and freeze the page for up to a second. */
-function compileQuiet(renderer, scene, camera) {
+function compileQuiet(renderer, scene, camera, warm = false) {
   const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
   let p; try { p = renderer.compileAsync(scene, camera); } catch (e) { p = Promise.resolve(); }
   hid.forEach((o) => { o.visible = false; });
-  return Promise.resolve(p).catch(() => {});
+  p = Promise.resolve(p).catch(() => {});
+  return warm ? p.then(() => warmUp(renderer, scene)) : p;
+}
+// Even compiled in the background, each shader still holds up the page for 20-50 ms the first time
+// it is used (the browser finishes it then). Food, Plans and Customize used to pay that as they slid
+// in; here it is paid ahead, one shader at a time, while the page is otherwise idle.
+function warmUp(renderer, scene) {
+  const progs = new Set();
+  scene.traverse((o) => { (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []).forEach((m) => { const pr = renderer.properties.get(m).currentProgram; if (pr) progs.add(pr); }); });
+  const q = [...progs], idle = window.requestIdleCallback || ((f) => setTimeout(f, 40));
+  return new Promise((res) => { const next = () => { const pr = q.shift(); if (!pr) return res(); try { pr.getUniforms(); } catch (e) {} idle(next, { timeout: 400 }); }; idle(next, { timeout: 400 }); });
 }
 
 function rrect(w, h, r) {
@@ -65,6 +75,20 @@ for (const k of Object.values(KINDS)) k.h = k.H / k.W; // height in widths, for 
 // Every phone of a kind has the same shape, so its parts are built once and shared (the lineup has
 // 30 phones; building each one's own took a quarter of a second). Geometry can be shared between scenes.
 const GEO_CACHE = new Map();
+/** Indexed geometries with the same attributes, joined into one. */
+// True while the page is gliding between sections (set by the page): background uploads wait.
+const busy = () => !!window.oraBusy?.();
+function mergeGeos(list) {
+  const out = new THREE.BufferGeometry(), names = Object.keys(list[0].attributes), idx = []; let base = 0;
+  for (const name of names) {
+    const sz = list[0].attributes[name].itemSize, arr = new Float32Array(list.reduce((n, g2) => n + g2.attributes[name].array.length, 0)); let o = 0;
+    for (const g2 of list) { arr.set(g2.attributes[name].array, o); o += g2.attributes[name].array.length; }
+    out.setAttribute(name, new THREE.BufferAttribute(arr, sz));
+  }
+  for (const g2 of list) { const ix = g2.index.array; for (let i = 0; i < ix.length; i++) idx.push(ix[i] + base); base += g2.attributes.position.count; g2.dispose(); }
+  out.setIndex(idx);
+  return out;
+}
 const GEO = (kind, n, make) => { const key = kind + "|" + n, gc = GEO_CACHE.get(key); if (gc) return gc; const g2 = make(); GEO_CACHE.set(key, g2); return g2; };
 function phone(kind, tex) {
   const k = KINDS[kind], { W, H, D, edge } = k, g = new THREE.Group(), body = new THREE.Group();
@@ -118,7 +142,9 @@ function phone(kind, tex) {
   const yb = -H / 2 - 0.01;
   const usb = new THREE.Mesh(GEO(kind, 16, () => flat(rrect(8.9, 3.2, 1.6), 24)), dark); usb.rotation.x = Math.PI / 2; usb.position.set(0, yb, 0); body.add(usb);
   const holes = k.port === 'ios' ? [-1, 1].flatMap(s => [0, 1, 2, 3, 4, 5].map(i => s * (9 + i * 2.1))) : [9, 11.2, 13.4, 15.6, 17.8, 20, -12];
-  for (const x of holes) { const h = new THREE.Mesh(GEO(kind, 8, () => new THREE.CircleGeometry(0.62, 16)), dark); h.rotation.x = Math.PI / 2; h.position.set(x, yb, 0); body.add(h); }
+  // All the holes are one mesh (the same circles, placed in the geometry): as separate meshes they
+  // were most of the draw calls, a dozen per phone and again for each reflection.
+  body.add(new THREE.Mesh(GEO(kind, 'holes', () => mergeGeos(holes.map((x) => new THREE.CircleGeometry(0.62, 16).rotateX(Math.PI / 2).translate(x, yb, 0)))), dark));
   // The back: matte glass, and the camera plateau/bar, so a turned phone looks right from behind.
   const back = new THREE.Group(); back.rotation.y = Math.PI; back.position.z = -D / 2 - 0.02; body.add(back);
   back.add(new THREE.Mesh(GEO(kind, 17, () => flat(rrect(W - 0.5, H - 0.5, k.r - 0.25), 64)), new THREE.MeshPhysicalMaterial({ color: k.frame, roughness: 0.55, metalness: 0.1, clearcoat: 0.3 })));
@@ -356,7 +382,7 @@ export function createPhones(hero, sets) {
   let isReady; const whenReady = new Promise((res) => { isReady = res; }); // the page's entrance waits for this
   // Each screen goes to the graphics card as soon as it arrives, one per frame, instead of all on the frame that first shows it.
   const upQ = []; let upRaf = 0;
-  const pump = () => { upRaf = 0; const t = upQ.shift(); if (t) { renderer.initTexture(t); upRaf = requestAnimationFrame(pump); } };
+  const pump = () => { upRaf = 0; if (busy()) { upRaf = requestAnimationFrame(pump); return; } const t = upQ.shift(); if (t) { renderer.initTexture(t); upRaf = requestAnimationFrame(pump); } }; // not while the page glides
   const queueUp = (t) => { if (!t.image) return; upQ.push(t); if (!upRaf) upRaf = requestAnimationFrame(pump); };
   const got = () => { if (++loaded === images.length) compileQuiet(renderer, scene, camera).then(() => { tex.forEach((set) => renderer.initTexture(set[0])); ready = true; isReady(); if (hero.classList.contains('play')) arrive(0); draw(); }); };
   const load = (src, cb) => { const t = new THREE.TextureLoader().load(src, cb, undefined, cb); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -673,7 +699,7 @@ export function createShowcase(stage, { layout, screens, chips = [] }) {
   // Shaders compile in the background and the screens go to the graphics card one per frame, all before
   // the first frame is drawn, so reaching the section never stalls.
   let ready = false, prepping = false;
-  const prep = () => { if (prepping) return; prepping = true; compileQuiet(renderer, scene, camera).then(() => {
+  const prep = () => { if (prepping) return; prepping = true; compileQuiet(renderer, scene, camera, true).then(() => {
     const q = texs.filter((t) => t.image); const next = () => { const t = q.shift(); if (t) { renderer.initTexture(t); requestAnimationFrame(next); } else { ready = true; draw(); } }; next(); }); };
   // Each phone hangs from a pivot (its bottom centre). With a floor, a mirrored copy hangs below it.
   const root = new THREE.Group(), mirror = new THREE.Group(), mirrorIn = new THREE.Group(); scene.add(root); mirror.add(mirrorIn);
@@ -1418,7 +1444,7 @@ export function createLineup(stage, { screens }) {
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
   // Shaders compile in the background before the first frame (a plain first render froze the page).
   let ready = false, prepping = false;
-  const prep = () => { if (prepping || !pw) return; prepping = true; compileQuiet(renderer, scene, camera).then(() => { ready = true; draw(); }); };
+  const prep = () => { if (prepping || !pw) return; prepping = true; compileQuiet(renderer, scene, camera, true).then(() => { ready = true; draw(); }); };
   function frame() {
     raf = 0; if (!pw) return;
     if (!ready) { prep(); return; }
@@ -1477,7 +1503,7 @@ export function createLineup(stage, { screens }) {
   let warmed = false;
   function warm() {
     if (!warmed && pw) { warmed = true; prep(); }
-    if (!seen) upload();
+    if (!seen && !busy()) upload(); // never mid-glide: an upload holds up that frame
     if (!warmed || queue.length || tex.some((e) => e.t && !e.t.image)) setTimeout(warm, seen ? 40 : 160);
   }
   // Near the top of the page now, so it waits for the first screen to settle before it starts.
