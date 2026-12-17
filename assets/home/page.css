@@ -47,3 +47,5 @@ main:focus{outline:none}
 }
 /* Cards sit over the animated skyline (/assets/skyline.js): a solid navy backing under their tint keeps the city lights from showing through. */
 .card,.toc a{background-color:#0d1526e6}
+/* Phones: a dark fade under the floating logo and Login, so text scrolling past doesn't run into them; footer links get a bigger tap area. */
+@media (max-width:860px){body:after{content:'';position:fixed;left:0;right:0;top:0;height:100px;z-index:19;pointer-events:none;background:linear-gradient(180deg,#05080f,#05080ff5 62%,#05080f00)}footer div a{padding:5px 0}}

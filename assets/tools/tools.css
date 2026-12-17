@@ -152,7 +152,7 @@ table.scale td:first-child{font:700 17px Fredoka}
 .vx{border:0;background:none;color:#7f93b4;font:600 22px/1 Roboto;cursor:pointer;width:32px;height:32px;border-radius:8px}
 .vx:hover{background:#ffffff12;color:#fff}
 .addrow{display:flex;gap:10px;margin-top:12px}
-.addrow select{flex:1;min-width:0;background:#05080F;color:#fff;border:1px solid #ffffff26;border-radius:12px;padding:10px 12px;font:500 15px Roboto}
+.addrow select{flex:1;min-width:0;background:#05080F;color:#fff;border:1px solid #ffffff26;border-radius:12px;padding:10px 12px;font:500 16px Roboto}
 .vol{display:grid;gap:8px;margin:18px 0 8px}
 .vb{display:grid;grid-template-columns:96px 1fr 120px;align-items:center;gap:12px}
 .vm{font-weight:600;color:#fff;font-size:14.5px}
