@@ -774,10 +774,36 @@ html.pre #hero .copy,html.pre #hero .hph,html.pre #orbi{visibility:hidden}
 .faq .tgh{visibility:hidden}.faq .tcur{position:relative;display:inline-block;width:0;height:1em;vertical-align:-2px}.faq .tcur::after{content:'';position:absolute;left:1px;top:1px;width:.5em;height:.9em;background:#5aa0ff;animation:blink .5s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.qscan{display:none}}
+/* Phones (2026-12-17 mobile pass). */
+.czrow,.navscrim{display:none}
+@media (max-width:860px){
+ /* The research row is wider than the screen on purpose; a 1fr track grew to fit it and pushed the whole Science section ~8000 px wide. */
+ section{grid-template-columns:minmax(0,1fr)}.refs{min-width:0}
+ /* A dark fade under the logo and Login, so text scrolling past doesn't run into them. */
+ .navscrim{display:block;position:fixed;left:0;right:0;top:0;height:104px;z-index:19;pointer-events:none;background:linear-gradient(180deg,#040814 0,#040814f5 62%,#04081400);opacity:0;transition:opacity .25s}
+ .navdim .navscrim{opacity:1}
+ /* Customize: the 3D lineup is computers only, so phones swipe through the themes instead of an empty screen. */
+ #style{grid-template-columns:minmax(0,1fr);height:auto;min-height:0;padding-bottom:56px}#style .copy{max-width:100%}#style h2{padding-right:0}
+ #style .czrow{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:28px -6vw 0;padding:6px 6vw 10px;scroll-padding:0 6vw;scrollbar-width:none;overscroll-behavior-x:contain}
+ #style .czrow::-webkit-scrollbar{display:none}
+ #style .czrow figure{flex:none;width:min(42vw,170px);margin:0;scroll-snap-align:center;text-align:center}
+ #style .czrow img{display:block;width:100%;height:auto;aspect-ratio:792/1721;border-radius:22px;border:5px solid #1a1f29;box-shadow:0 14px 30px #000a,0 0 0 1px #ffffff1f;background:#0b1424}
+ #style .czrow figcaption{margin-top:9px;font:700 13px/1.2 Roboto,system-ui,sans-serif;color:#cfe0ff}
+ #style .czrow .more{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;aspect-ratio:792/1721;align-self:flex-start;box-sizing:border-box;padding:0 16px;border-radius:22px;border:1px dashed #3d8bff66;background:#0b1730cc;color:#cfe0ff;font-size:13.5px;line-height:1.35}
+ #style .czrow .more b{font:800 34px/1 Figtree,Roboto,sans-serif;color:#4b93ff}
+ }
+/* Train Together rows: on a narrow phone the name, the status and Cheer don't fit on one line. */
+@media (max-width:440px){
+ .friend{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;row-gap:2px}
+ .friend>.avr,.friend>.av{grid-row:1/3}.friend .meta{grid-column:2;grid-row:1}
+ .friend .meta{align-self:end}.friend .live{grid-column:2;grid-row:2;margin:0;justify-self:start;align-self:start}
+ .friend:not(:has(.live)) .meta{grid-row:1/3;align-self:center}
+ .friend .cheer{grid-column:3;grid-row:1/3;margin:0!important}
+}
 </style><link rel="stylesheet" href="/assets/get/get.css?v=2026-12-11b"><script src="/assets/get/get.js?v=2026-12-11"></script>
 <link rel="preload" as="image" href="/assets/home/ph/ios-training.webp?v=2026-12-13" media="(min-width:861px)" crossorigin><link rel="preload" as="image" href="/assets/home/ph/and-nutrition.webp?v=2026-12-13" media="(min-width:861px)" crossorigin>
 </head><body>
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main">Skip to content</a><div class="navscrim" aria-hidden="true"></div>
 <script>/* A reload starts at the first screen: Chrome's own scroll restore left the page ~50 px down while it loaded, so the next section's heading showed under the first screen, then slid away. */if('scrollRestoration'in history&&!location.hash)history.scrollRestoration='manual';if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('pre');(function(){function f(){var b=innerWidth<=860?1:Math.max(1,Math.min(innerWidth/1500,innerHeight/940,1.8));document.documentElement.style.setProperty('--big',b.toFixed(3))}f();addEventListener('resize',f)})()</script>
 <nav><a href="/" class="home"><img src="/assets/home/ora_logo.webp" alt="Ora"></a><a class="l" href="#coach">Orbi</a><a class="l" href="#style">Customize</a><a class="l" href="#food">Food</a><a class="l" href="#plan">Plans</a><a class="l" href="#science">Science</a><a class="l" href="#rewards">Rewards</a><a class="l" href="#pro">Pricing</a><a class="l" href="#free">Free Tools</a><a class="cta" href="/get/" data-get>Get Ora</a></nav><a class="login" href="https://app.oracoach.app/app/">Login</a>
 <div id="orbi" role="img" aria-label="Orbi, Ora's coach. Drag to spin him, tap to make him hop."></div>
@@ -841,6 +867,7 @@ html.pre #hero .copy,html.pre #hero .hph,html.pre #orbi{visibility:hidden}
   <h2>Your app, <span class="grad">your look.</span></h2>
   <p class="lead">Earn themes that recolor the whole app, then make your profile yours.</p>
   <div class="pills czp"><span>App Themes</span><span>Card Frames</span><span>Avatar Rings</span><span>Profile Song</span><span>Gym Personality</span><span>Prompts</span></div>
+  <div class="czrow" role="region" aria-label="App themes" tabindex="0"><figure><img src="/assets/home/cz/ora.webp?v=2026-12-14b" alt="Ora's profile screen in the Dark theme" width="792" height="1721" loading="lazy" decoding="async"><figcaption>Dark</figcaption></figure><figure><img src="/assets/home/cz/ocean.webp?v=2026-12-14b" alt="Ora's profile screen in the Ocean theme" width="792" height="1721" loading="lazy" decoding="async"><figcaption>Ocean</figcaption></figure><figure><img src="/assets/home/cz/midnight.webp?v=2026-12-14b" alt="Ora's profile screen in the Midnight theme" width="792" height="1721" loading="lazy" decoding="async"><figcaption>Midnight</figcaption></figure><figure><img src="/assets/home/cz/sunset.webp?v=2026-12-14b" alt="Ora's profile screen in the Sunset theme" width="792" height="1721" loading="lazy" decoding="async"><figcaption>Sunset</figcaption></figure><figure><img src="/assets/home/cz/forest.webp?v=2026-12-14b" alt="Ora's profile screen in the Forest theme" width="792" height="1721" loading="lazy" decoding="async"><figcaption>Forest</figcaption></figure><figure><img src="/assets/home/cz/sakura.webp?v=2026-12-14b" alt="Ora's profile screen in the Sakura theme" width="792" height="1721" loading="lazy" decoding="async"><figcaption>Sakura</figcaption></figure><figure><img src="/assets/home/cz/carbon.webp?v=2026-12-14b" alt="Ora's profile screen in the Carbon theme" width="792" height="1721" loading="lazy" decoding="async"><figcaption>Carbon</figcaption></figure><figure><img src="/assets/home/cz/aurora.webp?v=2026-12-14b" alt="Ora's profile screen in the Aurora theme" width="792" height="1721" loading="lazy" decoding="async"><figcaption>Aurora</figcaption></figure><figure><img src="/assets/home/cz/ember.webp?v=2026-12-14b" alt="Ora's profile screen in the Ember theme" width="792" height="1721" loading="lazy" decoding="async"><figcaption>Ember</figcaption></figure><figure><img src="/assets/home/cz/galaxy.webp?v=2026-12-14b" alt="Ora's profile screen in the Galaxy theme" width="792" height="1721" loading="lazy" decoding="async"><figcaption>Galaxy</figcaption></figure><figure><img src="/assets/home/cz/gold_rush.webp?v=2026-12-14b" alt="Ora's profile screen in the Gold Rush theme" width="792" height="1721" loading="lazy" decoding="async"><figcaption>Gold Rush</figcaption></figure><figure><img src="/assets/home/cz/olympus.webp?v=2026-12-14b" alt="Ora's profile screen in the Olympus theme" width="792" height="1721" loading="lazy" decoding="async"><figcaption>Olympus</figcaption></figure><figure class="more"><b>+15</b><span>more to earn, plus secret and limited-time themes</span></figure></div>
 </div><div class="stage lineup"></div></section>
 
 <section id="food" data-hue="#0d4360"><div class="copy">
@@ -1026,6 +1053,13 @@ html.pre #hero .copy,html.pre #hero .hph,html.pre #orbi{visibility:hidden}
     document.body.classList.toggle('showstick', seen.size === 0);
   });
   document.querySelectorAll('#hero .brow, #join').forEach((el) => io.observe(el));
+})();
+// Phones: fade the top edge once the page moves, so scrolling text doesn't collide with the logo and Login.
+(() => {
+  let on = false, queued = false;
+  const check = () => { queued = false; const v = scrollY > 24; if (v !== on) { on = v; document.body.classList.toggle('navdim', v); } };
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(check); } }, { passive: true });
+  check();
 })();
 </script>
 
