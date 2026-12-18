@@ -20,7 +20,7 @@ compiled app artifacts. See `ARCHITECTURE.md` for the split-domain architecture.
   `data-mode="home"`, which also draws the steel pole Orbi stands on and his blue light on the first screen; Team, Support, 404, the Wiki and the lifting tools use the
   calmer `data-mode="calm"`), full-page section navigation on desktop, and the
   beta waitlist (`assets/waitlist.js`). three.js and GSAP load from jsDelivr at
-  pinned versions; every other asset is in `assets/home/`.
+  pinned versions; every other asset is in `assets/home/`. Phones (under 861 px) don't run the 3D phone scenes: they show still pictures of the same 3D phones, `assets/home/cz3d/` (the Customize swipe row) and `assets/home/ph3d/` (the Food and Plans pairs), rendered from `phones3d.js`. Re-render them after changing the phone models or those screens.
 - `/invite/?code=ORA-XXXXXX` - friend invite landing page (Bring a Friend links from the app): shows the code with Copy, Open in Ora (`ora://friend?code=`), App Store / Google Play buttons (the device's store first) and how to enter the code. `noindex`; the code never leaves the page.
 - `/group/?code=CODE` - group invite landing page (group share links from the app): shows the code with Copy, an Open in Ora button (`ora://group?code=`), the store buttons and how to join with the code. `noindex`; the code never leaves the page.
 - `/duel/?code=ORA-XXXXXX` - duel invite landing page (duel share links; the code is the sender's friend code): code with Copy, Open in Ora (`ora://duel?code=`), the store buttons and how to add the friend and duel. `noindex`; the code never leaves the page.

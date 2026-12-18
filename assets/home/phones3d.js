@@ -1541,3 +1541,6 @@ export function createLineup(stage, { screens }) {
   layoutNow();
   return { layout: layoutNow };
 }
+
+// For the still pictures phones get instead of the 3D scenes (rendered by a separate tool).
+export { phone, studio, KINDS };
