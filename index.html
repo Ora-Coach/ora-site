@@ -739,6 +739,8 @@ html.pre #hero .copy,html.pre #hero .hph,html.pre #orbi{visibility:hidden}
 @keyframes wIn{from{opacity:0;transform:translateY(.55em) scale(.6) rotate(-6deg)}60%{opacity:1}}
 @keyframes up{from{opacity:0;transform:translateY(16px)}}
 @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.85)}}
+/* With the pixel burn (html.hpix, set by the page module) the first screen's text builds in from blue pixels instead. */
+html.hpix #hero.play h1 .w,html.hpix #hero.play .lead,html.hpix #hero.play .badges a,html.hpix #hero.play .mrow{animation:none}
 @media (max-width:860px){
  /* Orbi's box is wider than a phone here; clipping it at the body keeps the page from zooming out. */
  html{overflow-x:clip}body{position:relative;overflow-x:clip}
@@ -1076,6 +1078,22 @@ import { pixBurn } from '/assets/home/pix.js?v=2026-12-14c';
 import { createPhones, createShowcase, createLineup } from '/assets/home/phones3d.js?v=2026-12-15c';
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// First screen: the headline, the line under it, the store badges and the links build in with the site's blue
+// pixel burn (owner, 2026-12-20: "use the particle fade in effect instead of the generic animation ... so that it
+// makes our website look unique on first impression"), in place of the word pop-in. They burn away when the first
+// screen is left and build back on every way up. Only if the entrance hasn't started yet; else the CSS one stays.
+if (!reduce && !document.documentElement.dataset.go) {
+  const hero = document.getElementById('hero'), q = (s) => hero.querySelector(s);
+  const parts = [[q('h1'), 'left', 80], [q('.lead'), 'right', 380], [q('.badges'), 'center', 640], [q('.mrow .meet'), 'left', 820], [q('.mrow .micro'), 'right', 820]].filter((p) => p[0]);
+  const burns = parts.map(([el, from]) => pixBurn(el, { from }));
+  document.documentElement.classList.add('hpix');
+  let on = false;
+  const sync = () => {
+    const now = hero.classList.contains('play'); if (now === on) return; on = now;
+    burns.forEach((b, i) => b.to(now ? 0 : 1, now ? parts[i][2] : i * 60));
+  };
+  new MutationObserver(sync).observe(hero, { attributes: true, attributeFilter: ['class'] }); sync();
+}
 const box = document.getElementById('orbi');
 const PH = (n) => `/assets/home/ph/${n}.webp?v=2026-12-13`;
 let heroPhones = null;
