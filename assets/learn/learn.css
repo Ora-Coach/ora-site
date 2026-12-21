@@ -1,0 +1,45 @@
+/* Learn articles (/learn/): a contents rail on computers, one reading column on phones. Builds on page.css and tools.css. */
+main.lw{max-width:1120px}
+main.lw+footer{max-width:1120px}
+.lcols{display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px;align-items:start}
+.ltoc{position:sticky;top:110px;padding:16px 18px;border-radius:18px;background:#0d1526e6;border:1px solid var(--line);font-size:14.5px;line-height:1.4}
+.ltoc b{display:block;font:400 13px 'Luckiest Guy';letter-spacing:1.3px;color:var(--blue2);margin-bottom:8px}
+.ltoc a{display:block;padding:6px 0;color:var(--sub);text-decoration:none}.ltoc a:hover{color:#fff}
+.lbody>:first-child{margin-top:0}
+.lbody h2{scroll-margin-top:100px;font-size:27px;margin-top:46px}
+.lbody p,.lbody li{max-width:70ch}
+.lbody .tbl{max-height:none;background:#0d1526e6;margin:16px 0}
+.lbody .tbl td{vertical-align:top}
+.lbody table.txt td,.lbody table.txt th{text-align:left}
+.short{padding:20px 24px;border-radius:20px;background:linear-gradient(180deg,#156cf633,#156cf614),#0d1526e6;border:1px solid #3d8bff66}
+.short b{display:block;font:400 13px 'Luckiest Guy';letter-spacing:1.3px;color:#9cc6ff;margin-bottom:4px}.short p{margin:0;font-size:17.5px}
+.byl{font-size:14px;color:#8fa3c4;margin:14px 0 26px}
+.fig{padding:18px 20px 14px;border-radius:20px;background:#0d1526e6;border:1px solid var(--line);margin:16px 0}
+.fig h3{margin:0;font:700 19px Fredoka;color:#fff}.fig>p{margin:2px 0 8px;color:var(--sub);font-size:14.5px}
+.fig svg{display:block;width:100%;height:auto}
+.wk{display:grid;grid-template-columns:repeat(8,1fr);text-align:center;font-variant-numeric:tabular-nums}
+.wk div{font-size:13px;line-height:1.35;color:var(--sub)}.wk b{display:block;color:#fff;font-size:15px}.wk .miss{color:#ffc0b8}
+.lbody .calc{display:block}
+.lin{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}.lin.five{grid-template-columns:repeat(5,1fr)}
+.lin label{display:block;background:#0b1424;border:1px solid #ffffff1f;border-radius:14px;padding:10px 12px}
+.lin label:focus-within{border-color:var(--blue2);box-shadow:0 0 0 3px #3d8bff33}
+.lin span{display:block;font-size:12.5px;font-weight:700;color:var(--sub)}
+.lin input{width:100%;background:none;border:0;outline:0;color:#fff;font:700 24px Fredoka;padding:2px 0}
+.lin select{width:100%;background:#0b1424;border:0;outline:0;color:#fff;font:700 17px Roboto;padding:7px 0}
+.lset{font:700 16px Roboto;color:#fff;margin:4px 0 8px}
+.out{padding:16px 18px;border-radius:16px;background:#05080F;border:1px solid var(--line)}
+.out b{display:block;font:700 25px/1.2 Fredoka;color:#fff}.out p{margin:6px 0 0;color:var(--sub);font-size:15px}
+.wtabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 12px}
+.wtabs button{border:1px solid #ffffff26;background:#0d1526;color:var(--sub);font:600 15px Roboto;padding:11px 16px;border-radius:12px;cursor:pointer}
+.wtabs button[aria-selected=true]{background:#fff;color:#05080F;border-color:#fff}
+.days{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.day{padding:16px 18px;border-radius:18px;background:#0d1526e6;border:1px solid var(--line)}
+.day h4{margin:0 0 6px;font:700 17px Fredoka;color:#fff}
+.day div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}.day div span{color:var(--sub);white-space:nowrap}
+.wsum{font-size:15px;color:var(--sub);margin:12px 0 0}
+.lw .hub b{font-size:21px}.lw .hub>a{background-color:#0d1526e6}.lw .hub>a:last-child:nth-child(odd){grid-column:1/-1}
+#dptable td:nth-child(3){white-space:nowrap}
+.own{margin:22px 0;padding:18px 22px;border-radius:18px;background:#13233f;border:1px solid #3d8bff55}.own b{display:block;font:400 13px 'Luckiest Guy';letter-spacing:1.3px;color:#9cc6ff;margin-bottom:4px}.own p{margin:0;max-width:none}
+.lw :focus-visible{outline:2px solid #9cc6ff;outline-offset:2px}
+@media (max-width:960px){.lcols{display:block}.ltoc{position:static;margin-bottom:22px}.ltoc a{padding:9px 0}}
+@media (max-width:640px){.lin,.lin.five{grid-template-columns:1fr 1fr}.days{grid-template-columns:1fr}.fig{padding:16px 10px 12px}.fig h3,.fig>p{padding:0 6px}.wk div{font-size:11.5px}.wk b{font-size:13px}.lbody .tbl{overflow-x:auto}.lbody table.txt{min-width:560px}.lbody .tbl.fit table{min-width:0}}
