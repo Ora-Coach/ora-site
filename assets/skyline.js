@@ -1,9 +1,9 @@
 /* Ora night skyline: an animated pixel-art background with small easter eggs.
    <script src="/assets/skyline.js" data-mode="home" defer></script>
    data-mode: "home" (everything, text on the left) or "calm" (lower, dimmer, no train; for reading pages).
-   data-train="1" adds the train to a calm page. Respects prefers-reduced-motion (draws one still frame). */
+   data-train="1" adds the train to a calm page. data-still="1" keeps the city from panning as the page scrolls. Respects prefers-reduced-motion (draws one still frame). */
 (() => {
-  const me = document.currentScript, MODE = (me && me.dataset.mode) || 'calm', CALM = MODE !== 'home', TRAIN_ON = !CALM || (me && me.dataset.train === '1');
+  const me = document.currentScript, MODE = (me && me.dataset.mode) || 'calm', CALM = MODE !== 'home', TRAIN_ON = !CALM || (me && me.dataset.train === '1'), STILL = !!(me && me.dataset.still === '1');
   // Home: Orbi stands on a steel pole in the middle of the city (the first screen), lit by his own glow.
   const HERO = !CALM && document.querySelector('#hero [data-slot]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -23,7 +23,7 @@
   let docH = 0; const docRO = new ResizeObserver(() => { docH = 0; }); docRO.observe(document.documentElement); addEventListener('resize', () => { docH = 0; });
   // scrollY is kept from scroll events: reading it in the draw loop forces a style and layout pass whenever the page changed something that frame.
   let sy = scrollY; addEventListener('scroll', () => { sy = scrollY; }, { passive: true });
-  const scrollP = () => { if (!docH) docH = document.documentElement.scrollHeight; const m = docH - innerHeight; return m > 0 ? Math.min(1, Math.max(0, sy / m)) : 0; };
+  const scrollP = () => { if (STILL) return 0; if (!docH) docH = document.documentElement.scrollHeight; const m = docH - innerHeight; return m > 0 ? Math.min(1, Math.max(0, sy / m)) : 0; };
   const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
