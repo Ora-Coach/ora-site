@@ -3,6 +3,21 @@
   const num = (id) => { const v = parseFloat(document.getElementById(id).value); return Number.isFinite(v) ? v : NaN; };
   const f = (x) => (Math.round(x * 10) / 10).toLocaleString('en-US');
 
+  // Contents panel: mark the section being read.
+  const links = [...document.querySelectorAll('.ltoc a')];
+  if (links.length) {
+    const heads = links.map((a) => document.getElementById(a.hash.slice(1)));
+    const mark = () => {
+      let k = 0;
+      heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 180) k = i; });
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) k = heads.length - 1;
+      links.forEach((a, i) => { a.classList.toggle('on', i === k); if (i === k) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
+    };
+    let queued = false;
+    addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; mark(); }); } }, { passive: true });
+    mark();
+  }
+
   // Compare two sets: Epley with reps in reserve, the same public formula as /tools/1rm-calculator/.
   const cmp = document.getElementById('cmpset');
   if (cmp) {

@@ -1,18 +1,20 @@
 /* Learn articles (/learn/): a contents rail on computers, one reading column on phones. Builds on page.css and tools.css. */
-main.lw{max-width:1120px}
-main.lw+footer{max-width:1120px}
-.lcols{display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px;align-items:start}
-.ltoc{position:sticky;top:110px;padding:16px 18px;border-radius:18px;background:#0d1526e6;border:1px solid var(--line);font-size:14.5px;line-height:1.4}
-.ltoc b{display:block;font:400 13px 'Luckiest Guy';letter-spacing:1.3px;color:var(--blue2);margin-bottom:8px}
-.ltoc a{display:block;padding:6px 0;color:var(--sub);text-decoration:none}.ltoc a:hover{color:#fff}
+main.lw,main.lw+footer{max-width:1560px}
+.lcols{display:grid;grid-template-columns:330px minmax(0,1fr);gap:56px;align-items:start}
+.ltoc{position:sticky;top:104px;max-height:calc(100vh - 124px);overflow-y:auto;scrollbar-width:thin;padding:20px 14px 14px;border-radius:24px;background:linear-gradient(180deg,#156cf626,#156cf60a),#0d1526;border:1px solid #3d8bff55}
+.ltoc b{display:block;font:700 22px Fredoka;color:#fff;margin:0 10px 10px}
+.ltoc a{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:14px;color:#cfdbef;font-weight:500;font-size:17px;line-height:1.3;text-decoration:none}
+.ltoc a:hover{color:#fff;background:#ffffff0d}
+.ltoc i{flex:none;width:28px;height:28px;border-radius:50%;background:#156cf62e;border:1px solid #3d8bff55;color:#9cc6ff;font:700 14px/26px Fredoka;text-align:center}
+.ltoc a.on{color:#fff;background:#156cf640}.ltoc a.on i{background:#156CF6;border-color:#3D8BFF;color:#fff}
 .lbody>:first-child{margin-top:0}
-.lbody h2{scroll-margin-top:100px;font-size:27px;margin-top:46px}
-.lbody p,.lbody li{max-width:70ch}
+.lbody h2{scroll-margin-top:100px;font-size:30px;margin-top:46px}
+.lbody{font-size:18px}.lbody p,.lbody li{max-width:96ch}
 .lbody .tbl{max-height:none;background:#0d1526e6;margin:16px 0}
 .lbody .tbl td{vertical-align:top}
 .lbody table.txt td,.lbody table.txt th{text-align:left}
 .short{padding:20px 24px;border-radius:20px;background:linear-gradient(180deg,#156cf633,#156cf614),#0d1526e6;border:1px solid #3d8bff66}
-.short b{display:block;font:400 13px 'Luckiest Guy';letter-spacing:1.3px;color:#9cc6ff;margin-bottom:4px}.short p{margin:0;font-size:17.5px}
+.short b{display:block;font:400 13px 'Luckiest Guy';letter-spacing:1.3px;color:#9cc6ff;margin-bottom:4px}.short p{margin:0;font-size:19px;max-width:none}
 .byl{font-size:14px;color:#8fa3c4;margin:14px 0 26px}
 .fig{padding:18px 20px 14px;border-radius:20px;background:#0d1526e6;border:1px solid var(--line);margin:16px 0}
 .fig h3{margin:0;font:700 19px Fredoka;color:#fff}.fig>p{margin:2px 0 8px;color:var(--sub);font-size:14.5px}
@@ -37,9 +39,10 @@ main.lw+footer{max-width:1120px}
 .day h4{margin:0 0 6px;font:700 17px Fredoka;color:#fff}
 .day div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}.day div span{color:var(--sub);white-space:nowrap}
 .wsum{font-size:15px;color:var(--sub);margin:12px 0 0}
-.lw .hub b{font-size:21px}.lw .hub>a{background-color:#0d1526e6}.lw .hub>a:last-child:nth-child(odd){grid-column:1/-1}
+.lw .hub b{font-size:21px}.lw .hub>a{background-color:#0d1526e6}
 #dptable td:nth-child(3){white-space:nowrap}
 .own{margin:22px 0;padding:18px 22px;border-radius:18px;background:#13233f;border:1px solid #3d8bff55}.own b{display:block;font:400 13px 'Luckiest Guy';letter-spacing:1.3px;color:#9cc6ff;margin-bottom:4px}.own p{margin:0;max-width:none}
 .lw :focus-visible{outline:2px solid #9cc6ff;outline-offset:2px}
-@media (max-width:960px){.lcols{display:block}.ltoc{position:static;margin-bottom:22px}.ltoc a{padding:9px 0}}
-@media (max-width:640px){.lin,.lin.five{grid-template-columns:1fr 1fr}.days{grid-template-columns:1fr}.fig{padding:16px 10px 12px}.fig h3,.fig>p{padding:0 6px}.wk div{font-size:11.5px}.wk b{font-size:13px}.lbody .tbl{overflow-x:auto}.lbody table.txt{min-width:560px}.lbody .tbl.fit table{min-width:0}}
+@media (min-width:1000px){.lw .hub{grid-template-columns:repeat(6,1fr)}.lw .hub>a{grid-column:span 2;padding:24px}.lw .hub>a:nth-child(n+4){grid-column:span 3}.lw .hub img{width:72px}.lw .hub b{font-size:23px}.lw .hub span{font-size:16px}}
+@media (max-width:1000px){.lcols{display:block}.ltoc{position:static;max-height:none;margin-bottom:24px}}
+@media (max-width:640px){.lbody{font-size:16.5px}.lbody h2{font-size:26px}.short p{font-size:17.5px}.lin,.lin.five{grid-template-columns:1fr 1fr}.days{grid-template-columns:1fr}.fig{padding:16px 10px 12px}.fig h3,.fig>p{padding:0 6px}.wk div{font-size:11.5px}.wk b{font-size:13px}.lbody .tbl{overflow-x:auto}.lbody table.txt{min-width:560px}.lbody .tbl.fit table{min-width:0}}
