@@ -24,7 +24,7 @@
 
 <div class="card tldr"><strong>The short version</strong>
 <ul>
-<li>Your training and food log live on your phone. Cloud Backup also saves a copy to your Ora account. It's on by default once you finish setup, and you can turn it off anytime.</li>
+<li>Your training and food log live on your phone. Cloud Backup is off until you turn it on. Ora asks once at the end of setup.</li>
 <li>Orbi, the AI coach, is off until you turn it on. Its replies come from Anthropic's Claude, and Ora doesn't keep your chats on its servers unless Cloud Backup is on.</li>
 <li>Other members see your username, name, avatar and level, never your email or your workouts unless you choose to share them.</li>
 <li>No ads, no third-party analytics or tracking tools, and we never sell your data. This website counts its own visits without cookies.</li>
@@ -42,7 +42,17 @@
 
 <h2 id="training">Your training</h2>
 <p>Your workouts, programs, sets, check-ins, notes (including any pain you log), Orbi chats, and the age, height and weight you enter are stored on your phone, and Ora works offline.</p>
-<p><strong>Cloud Backup is optional and on by default.</strong> The last page of setup says it's on, and it starts when you finish setup. A copy of that data, including your notes, food log and Orbi chats, is then stored in Ora's database on Google Firebase so you can restore it on a new phone or after a reinstall. Turn it off anytime in Settings, Cloud Backup. If you skipped setup, or set up Ora before Cloud Backup was on by default, it stays off until you turn it on. Steps and other readings from Apple Health or Health Connect are not backed up.</p>
+<p><strong>Cloud Backup is optional and off until you turn it on.</strong> At the end of setup, Ora asks if you want it, and only tapping Back Up My Data turns it on. You can also turn it on after a workout or in Settings, and restoring a backup turns it on for that phone unless you turned it off there. While it's on, a copy of your data is stored in Ora's database on Google Firebase, so you can restore it on a new phone or after a reinstall. Turn it off anytime in Settings, Cloud Backup.</p>
+<p>What Cloud Backup saves:</p>
+<ul>
+<li><strong>Training:</strong> workouts, programs, training blocks, saved workouts, check-ins and notes, with any pain or soreness you log in them</li>
+<li><strong>You:</strong> your profile, goals, settings, and the injuries and limits you enter</li>
+<li><strong>Weigh-ins:</strong> the weights you type into Ora, with their dates</li>
+<li><strong>Food:</strong> your food log, water, own foods, saved meals and recipes</li>
+<li><strong>Gyms:</strong> their names and machines, never their location</li>
+<li><strong>Orbi:</strong> your chats, as you wrote them, and what Orbi remembers about you</li>
+</ul>
+<p>What Cloud Backup doesn't save: gym locations, detailed pain and soreness reports, Lift Check answers, body fat and measurements, steps and other readings from Apple Health or Health Connect, and your Pregnancy or Postpartum Mode answers. If a chat used a pain report, the backup shows that it did and when, but not the report's details.</p>
 
 <h2 id="food">Your food</h2>
 <p>Your food diary, your own foods, saved meals and recipes, your Daily Targets and your Food Streak are stored on your phone, like your training. They're included in Cloud Backup while it's on, in the file Import &amp; Export saves, and in what Delete Account removes.</p>
@@ -63,7 +73,7 @@
 </ul>
 <p>Five other tools use the same AI model, only when you use them:</p>
 <ul>
-<li><strong>Program import:</strong> the text of the program you import</li>
+<li><strong>Program import:</strong> the text and any screenshots of the program you import. Before a screenshot leaves your phone, Ora shrinks it and removes its hidden details, such as location, camera and time</li>
 <li><strong>Voice commands:</strong> the text of what you said, not the audio</li>
 <li><strong>Workout log import:</strong> lines from your log that Ora's own rules couldn't read</li>
 <li><strong>Describe a Meal</strong> (part of Ora Pro): the text of the meal you type or say. Speech is turned into text the same way as voice logging (see <a href="#device">Steps, location and voice</a>), and only the text is sent.</li>
@@ -79,6 +89,7 @@
 <li><strong>Friends and private groups</strong> see your gym check-ins ("training now"), which end after 3 hours and never include your location.</li>
 <li><strong>Weekly ranks</strong> show friends and groups your name, avatar, level, title and weekly XP, never your workouts. The Cardio Scoreboard also shows friends your step and cardio-minute totals for the day, week and month (never sessions, times or notes); you can turn this off in Social settings under “Show My Steps and Cardio on Friends’ Scoreboard”.</li>
 <li><strong>Leagues and the Global board</strong> show other members where you rank, with your username and weekly XP. Each week's top lifters may also be named in Ora Updates, our newsletter, by username and weekly XP only. You can leave all of these in Social settings by turning off “Show Me in Leagues and Global”.</li>
+<li><strong>Weekly Crew Wrapped</strong> can name you to your friends for things like most points or most consistent that week. It uses only what you already share with them and never shows your numbers. Turning off “Show Me in Leagues and Global” keeps you out of it.</li>
 <li><strong>Cheers and nudges</strong> send your friends a notification.</li>
 <li><strong>Food Streak sharing</strong> is off until you turn on “Share My Food Streak” in Social settings. Then friends see only how many days in a row you've logged food, a post when you reach a milestone, and whether you both logged a full day today so you can send each other a Fuel High Five (which sends a notification). They never see your foods, meals, calories, macros, weight, targets, grades or diet phase.</li>
 <li><strong>Posts to groups</strong> about finished workouts or step goals are off until you turn them on.</li>
@@ -91,7 +102,7 @@
 <li><strong>Apple Health and Health Connect:</strong> with your permission, Ora reads steps, active and total calories, distance, workouts recorded by other apps, your weight and your sleep. It also uses your phone's motion sensor for live steps. If you also turn on “Save Workouts” (Activity Connections) and allow it, Ora saves each strength workout you finish, with its start and end time, to Apple Health or Health Connect, and nothing else. Ora uses the data it reads to show it to you in the app, for your step goals and, if Orbi is on, to give Orbi context with your messages (see <a href="#orbi">Orbi</a>). Your step and cardio-minute totals also appear on friends' Cardio Scoreboard unless you turn that off (see <a href="#social">Friends and groups</a>), and step-goal posts reach your groups only if you turn them on. Sleep and other readings from Health are not saved to Ora's servers or Cloud Backup. Ora never uses this data for ads, and never sells it.</li>
 <li><strong>Location:</strong> Ora uses your location only if you turn on "Remember where this gym is" for a gym, and asks for permission only then. It saves that gym's position on your phone. When a workout starts, it checks whether you're at one of those gyms so it can suggest it. Ora reads your location only while you're using the app, never in the background. Your location stays on your phone: it isn't sent to Ora's servers, cloud backup or Orbi, and friends never see it. A file you export with Import &amp; Export includes your saved gyms' positions. Turning the switch off deletes that gym's saved position.</li>
 <li><strong>Notifications:</strong> push notifications go through Firebase Cloud Messaging, which stores a device token for your account.</li>
-<li><strong>Camera and photos:</strong> Ora uses the camera only to scan a food barcode, take a meal photo for Snap a Meal or film a set to send your coach, and your photo library only when you pick a meal photo. Barcodes are read on your phone. Meal photos are sent as described under <a href="#orbi">Orbi</a> and aren't kept by Ora.</li>
+<li><strong>Camera and photos:</strong> Ora uses the camera only to scan a food barcode, take a meal photo for Snap a Meal or film a set to send your coach, and your photo library only when you pick a meal photo or screenshots of a program to import. Barcodes are read on your phone. Meal photos are sent as described under <a href="#orbi">Orbi</a> and aren't kept by Ora.</li>
 <li><strong>Voice logging and Describe a Meal:</strong> on Android, speech is recognized on your phone. On iPhone, Ora uses Apple's speech recognition, which may send audio to Apple.</li>
 <li><strong>Microphone:</strong> Ora uses the microphone only for voice logging, saying a meal in Describe a Meal, Talk to Orbi calls and the sound when you film a set to send your coach, and listens only while you're doing one of those. Talk to Orbi calls are described under <a href="#orbi">Orbi</a>.</li>
 </ul>
